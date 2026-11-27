@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La luz como señal — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>La luz como señal</h1>
+
+<p>Antes de modular la luz hay que poder escribirla. La buena noticia es que no hace falta aprender nada nuevo: un láser de telecomunicaciones es, para lo que nos importa, un <strong>oscilador</strong>, y su salida se describe igual que una portadora de radio. Lo único que cambia es la frecuencia, que es absurdamente alta.</p>
+
+<h2>Una portadora de 193 THz</h2>
+
+<p>Los enlaces de fibra de larga distancia trabajan alrededor de una longitud de onda de $\lambda = 1550\ \text{nm}$ (infrarrojo cercano; el ojo no la ve). Ahí la fibra de sílice tiene su mínimo de atenuación, cerca de 0,2 dB por kilómetro. La frecuencia correspondiente es</p>
+
+$$f_0 = \frac{c}{\lambda} = \frac{3\times10^{8}\ \text{m/s}}{1{,}55\times10^{-6}\ \text{m}} \approx 193\ \text{THz}.$$
+
+<p>El campo eléctrico de esa luz, en un punto fijo de la guía, es una senoide:</p>
+
+$$E(t) = A\cos\!\left(2\pi f_0 t + \varphi\right).$$
+
+<p>Tiene las tres perillas de cualquier portadora: amplitud $A$, fase $\varphi$ y frecuencia $f_0$. <span class="glosa">Modular</span> es mover alguna de ellas al ritmo de los datos. Un transmisor coherente mueve <strong>amplitud y fase a la vez</strong>, y deja la frecuencia quieta.</p>
+
+<h2>La envolvente compleja</h2>
+
+<p>Nadie quiere arrastrar un coseno de 193 THz por todas las cuentas. Se hace lo mismo que en radio: separar la portadora de lo que la modula.</p>
+
+$$E(t) = \operatorname{Re}\!\left\{\tilde{A}(t)\, \e^{\,\j 2\pi f_0 t}\right\}, \qquad \tilde{A}(t) = A(t)\,\e^{\,\j\varphi(t)} = I(t) + \j\,Q(t).$$
+
+<p>$\tilde{A}(t)$ es la <strong>envolvente compleja</strong> (o fasor, cuando es constante). Su parte real $I$ es la componente <span class="glosa">en fase</span> y su parte imaginaria $Q$ la componente <span class="glosa">en cuadratura</span>. Es exactamente la señal en banda base que tu DSP sintetiza: cuando el DSP «decide transmitir el símbolo $3 - \j$», lo que pide es que la envolvente compleja de la luz valga $3 - \j$ (en alguna escala) en ese instante.</p>
+
+<figure class="fig" id="fig-portadora">
+<figcaption><span class="rotulo">Figura 2.1</span> A la izquierda, el fasor: un punto del plano complejo. A la derecha, el campo real que representa, comparado con una referencia. Cambiar la fase corre la onda; cambiar la amplitud la estira. La potencia solo depende de la longitud del fasor.</figcaption>
+</figure>
+
+<p>La separación funciona porque las dos escalas de tiempo no tienen nada que ver. Una señal de 130 GBd ocupa unos 130 GHz alrededor de la portadora: menos del 0,1 % de $f_0$. En lo que dura un símbolo, el campo óptico oscila unas 1500 veces. Para la portadora, la modulación es un cambio lentísimo.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Todo el DSP coherente vive en el mundo de $\tilde{A}(t)$: muestras complejas, algo más de una por símbolo. El modulador es el dispositivo que convierte «el número complejo que calculé» en «la envolvente compleja de un haz de luz». El receptor coherente hace el camino inverso. La portadora de 193 THz nunca aparece en el chip.</p>
+</div>
+
+<h2>Campo y potencia</h2>
+
+<p>La potencia óptica es proporcional al cuadrado del módulo de la envolvente:</p>
+
+$$P(t) \;\propto\; |\tilde{A}(t)|^2 = I^2(t) + Q^2(t).$$
+
+<p>(La constante de proporcionalidad depende de la geometría de la guía y no nos va a importar: trabajamos con campos normalizados de modo que $P = |\tilde A|^2$.)</p>
+
+<p>Esta distinción entre <strong>campo</strong> y <strong>potencia</strong> atraviesa todo el sitio, por una razón física: los fotodiodos responden a la potencia, no al campo. Un fotodiodo entrega una corriente $i = R\,P$, donde $R$ es su <span class="glosa">responsividad</span> (cerca de 1 A/W a 1550 nm). Es un detector cuadrático: mide $|\tilde A|^2$ y <strong>tira la fase</strong>.</p>
+
+<ul>
+<li>En un enlace de <span class="glosa">detección directa</span> (IM-DD, <span class="en">intensity modulation, direct detection</span>) se pone un fotodiodo y listo. Solo se puede transmitir información en la potencia. Es simple y barato; domina los enlaces cortos de centros de datos.</li>
+<li>En un enlace <span class="glosa">coherente</span>, el receptor suma la señal con un láser local (el oscilador local, OL) <em>antes</em> del fotodiodo. Al elevar al cuadrado aparece un término cruzado, $2\operatorname{Re}\{\tilde A_s \tilde A_{\text{OL}}^{*}\}$, que es lineal en el campo de la señal. Con dos mezclas desfasadas 90° se recuperan $I$ y $Q$ por separado. Por eso el coherente puede usar las dos dimensiones del plano complejo.</li>
+</ul>
+
+<div class="nota ojo">
+<span class="rotulo">Ojo con los dB</span>
+<p>Los decibeles ópticos son siempre de potencia. Si el campo cae a la mitad, la potencia cae a la cuarta parte: $-6$ dB, no $-3$. Y cuando esa luz llega a un fotodiodo, la corriente es proporcional a la potencia óptica, así que la potencia <em>eléctrica</em> cae $12$ dB. De ahí la regla «1 dB óptico = 2 dB eléctricos» que vas a ver en hojas de datos (vuelve en el capítulo 11).</p>
+</div>
+
+<p>Las potencias absolutas se dan en dBm ($0\ \text{dBm} = 1\ \text{mW}$). Para tener una escala: el láser de un transmisor entrega del orden de $+13$ a $+17$ dBm (20 a 50 mW); después de atravesar el modulador quedan típicamente entre $-10$ y $0$ dBm, y el receptor trabaja cómodo con unos $-20$ dBm. Buena parte de esa caída es responsabilidad del modulador, y la vamos a ir desarmando capítulo a capítulo.</p>
+
+<h2>Dos polarizaciones</h2>
+
+<p>El campo eléctrico de la luz es un vector, perpendicular a la dirección de propagación. En una fibra monomodo caben <strong>dos orientaciones independientes</strong>, que llamamos X e Y. Cada una puede llevar su propia envolvente compleja:</p>
+
+$$\tilde{\mathbf{A}}(t) = \begin{pmatrix} \tilde A_X(t) \\ \tilde A_Y(t) \end{pmatrix} = \begin{pmatrix} I_X + \j Q_X \\ I_Y + \j Q_Y \end{pmatrix}.$$
+
+<p>Son cuatro señales reales: $I_X$, $Q_X$, $I_Y$, $Q_Y$. De ahí salen los <strong>cuatro carriles</strong> de todo transceptor coherente: cuatro DAC, cuatro <span class="en">drivers</span>, cuatro moduladores Mach-Zehnder de un lado; cuatro ADC del otro. La fibra mezcla y rota las polarizaciones por el camino, y deshacer esa mezcla es uno de los trabajos centrales del ecualizador del receptor, pero eso es otra historia.</p>
+
+<h2>La luz en una guía: fase acumulada</h2>
+
+<p>Dentro de un chip fotónico la luz viaja por <span class="glosa">guías de onda</span>: canales de un material con índice de refracción más alto que su entorno, que la confinan igual que una fibra pero en una sección de alrededor de un micrón. Lo único que necesitamos saber de ellas es cuánta fase acumula la luz al recorrerlas.</p>
+
+<p>En un material de índice $n$ la longitud de onda se acorta a $\lambda/n$. Al recorrer una longitud $L$, la fase acumulada es</p>
+
+$$\phi = \frac{2\pi}{\lambda}\, n\, L.$$
+
+<p>Poné números: $L = 1\ \text{cm}$, $n = 2{,}2$ y $\lambda = 1{,}55\ \mu\text{m}$ dan unos 14 000 ciclos completos. Es un número enorme, y eso tiene una consecuencia práctica: <strong>un cambio minúsculo de $n$ produce un cambio apreciable de fase</strong>. Para correr la fase en $\pi$ alcanza con</p>
+
+$$\Delta n = \frac{\lambda}{2L} = \frac{1{,}55\times10^{-6}}{2\times10^{-2}} \approx 8\times10^{-5},$$
+
+<p>unas ocho partes en cien mil. Toda la modulación electro-óptica se apoya en esto: no hace falta cambiar mucho el material, hace falta cambiarlo un poquito a lo largo de muchas longitudes de onda. El capítulo 4 cuenta cómo se logra con un voltaje. Antes, el capítulo 3 muestra para qué sirve poder mover una fase.</p>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>La luz de un láser es una portadora de ~193 THz; lo que importa es su envolvente compleja $\tilde A = I + \j Q$, la misma señal que maneja el DSP.</li>
+<li>Potencia $= |\tilde A|^2$. Los fotodiodos miden potencia y pierden la fase; el receptor coherente la recupera mezclando con un oscilador local.</li>
+<li>Dos polarizaciones × (I, Q) = cuatro carriles.</li>
+<li>La fase acumulada en una guía es $2\pi nL/\lambda$: un cambio de índice de $10^{-4}$ en un centímetro ya da un desfase del orden de $\pi$.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un atenuador baja la potencia óptica 3 dB. ¿Cuánto baja la amplitud del campo? ¿Y la corriente del fotodiodo?</summary>
+<div><p>La potencia cae a la mitad, así que el campo cae a $1/\sqrt2 \approx 0{,}71$. La corriente del fotodiodo es proporcional a la potencia óptica: también cae a la mitad (y la potencia eléctrica, a la cuarta parte: 6 dB eléctricos).</p></div>
+</details>
+<details><summary>Un fotodiodo solo, ¿puede distinguir el símbolo $+1$ del símbolo $-1$?</summary>
+<div><p>No: los dos tienen $|\tilde A|^2 = 1$. Difieren en la fase (0° y 180°), que el fotodiodo no ve. Para distinguirlos hace falta una referencia de fase: el oscilador local del receptor coherente.</p></div>
+</details>
+<details><summary>¿Cuántos períodos de la portadora entran en un símbolo a 64 GBd?</summary>
+<div><p>$193\times10^{12} / 64\times10^{9} \approx 3000$. La envolvente es lentísima comparada con la portadora, y por eso se pueden tratar por separado.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap02.js"></script>
+</body>
+</html>

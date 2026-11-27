@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El lado eléctrico — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El lado eléctrico</h1>
+
+<p>Los capítulos anteriores trataron al modulador como si recibiera su voltaje de la nada. Entre la última muestra digital del DSP y el electrodo hay tres cosas analógicas —el <strong>DAC</strong>, el <strong>driver</strong> y el <strong>encapsulado</strong>— y cada una agrega su límite. Este capítulo las recorre, porque cuando en una reunión se discute «cuánta excursión» o «cuánto pre-énfasis», lo que se está repartiendo son los márgenes de estos tres bloques.</p>
+
+<h2>El DAC</h2>
+
+<p>Los cuatro conversores digital-analógico forman parte del mismo chip que el DSP. Sus números típicos:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Característica</th><th>Valor típico</th><th>Por qué importa</th></tr></thead>
+<tbody>
+<tr><td>Resolución nominal</td><td>8 bits</td><td>Es el ancho de palabra que entrega el DSP.</td></tr>
+<tr><td>Resolución efectiva (ENOB)</td><td>4 a 6 bits a alta frecuencia</td><td>Es la que cuenta: incluye ruido, <span class="en">jitter</span> y distorsión.</td></tr>
+<tr><td>Frecuencia de muestreo</td><td>De 1,1 a 1,5 muestras por símbolo, y bajando</td><td>Muy poco sobremuestreo: no hay lugar para filtros analógicos suaves.</td></tr>
+<tr><td>Salida</td><td>300 a 600 mVppd sobre 100 Ω, acoplada en alterna</td><td>Es el fondo de escala que se reparte entre señal y correcciones.</td></tr>
+<tr><td>Ancho de banda analógico</td><td>Menor que la mitad de la tasa de símbolos, a menudo</td><td>Suele ser lo más lento de la cadena.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Para tener una referencia de la evolución: los DAC y ADC del DSP de 400ZR, en 7 nm, eran de 8 bits y hasta 97 GS/s; en la generación de 800G, en 5 nm, se publicaron ADC de 200 GS/s con más de 60 GHz de ancho de banda analógico; la de 1,6 T es del orden de 300 GS/s.</p>
+
+<p>La resolución efectiva se define a partir de la relación señal a ruido y distorsión medida:</p>
+
+$$\text{ENOB} = \frac{\text{SNDR}\,[\text{dB}] - 1{,}76}{6{,}02}.$$
+
+<p>Un DAC con 35 dB de SNDR tiene 5,5 bits efectivos, por más que su palabra sea de 8.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Acoplado en alterna</span>
+<p>La conexión entre el DAC y el driver bloquea la continua (el corte inferior está por debajo de 1 MHz). Dos consecuencias. Una: el bias <em>no puede</em> viajar por el camino de la señal; va por electrodos o calefactores aparte, manejados por el control de bias. Dos: la señal de datos no debe tener energía apreciable en frecuencias muy bajas, cosa que el entramado y el aleatorizado del DSP garantizan.</p>
+</div>
+
+<h3>Dónde recortar</h3>
+
+<p>El fondo de escala del DAC es fijo. La señal con filtro de pulso tiene picos raros y altos (capítulo 9). Si se escala para que entre el pico más alto, casi todos los códigos del DAC quedan sin usar y el ruido de cuantización, relativo a la señal, es grande. Si se escala más fuerte, la señal usa mejor los códigos pero los picos se salen del rango y hay que <strong>recortarlos</strong>, lo que agrega una distorsión propia. Entre los dos ruidos hay un óptimo.</p>
+
+<figure class="fig" id="fig-recorte">
+<figcaption><span class="rotulo">Figura 12.1</span> Relación señal a ruido de un DAC ideal de pocos bits con una señal gaussiana, en función de dónde se recorta. A la izquierda manda el recorte; a la derecha, la cuantización. Con menos bits efectivos conviene recortar más.</figcaption>
+</figure>
+
+<p>La figura explica varias cosas que se ven en la práctica. El nivel de recorte óptimo depende de la resolución efectiva: con DAC peores conviene recortar más agresivamente. Cualquier bloque que agrande los picos —el arcoseno, el pre-énfasis, el conformado probabilístico— empuja el punto de trabajo hacia la derecha y cuesta relación señal-ruido. Y cada bit efectivo vale unos 5 dB, así que la mejora del DAC entre generaciones se traduce casi directamente en margen para corregir.</p>
+
+<p>Un detalle al comparar con la fórmula del ENOB de más arriba: aquella supone un seno que ocupa todo el fondo de escala, y da 32 dB para 5 bits. Una señal gaussiana, aun recortada en su punto óptimo, usa peor los códigos: con 5 bits efectivos queda en unos 25 dB.</p>
+
+<h2>El driver</h2>
+
+<p>El DAC entrega medio volt; el modulador quiere varios. En el medio va el <span class="en">driver</span>: un amplificador de cuatro canales, diferencial, casi siempre en SiGe BiCMOS, con tres exigencias difíciles de cumplir a la vez.</p>
+
+<ul>
+<li><strong>Ganancia y excursión.</strong> De 12 a 24 dB, ajustable, con 2,5 a 4,5 Vppd de salida.</li>
+<li><strong>Ancho de banda.</strong> Comparable a la tasa de símbolos: más de 85 GHz en un driver para 128 GBd. Suele incluir un realce deliberado en alta frecuencia (hasta unos 15 dB programables) para compensar las pérdidas de lo que lo rodea.</li>
+<li><strong>Linealidad.</strong> La señal es multinivel y ya viene conformada: cualquier compresión deforma la constelación. Se especifica como distorsión armónica total, de pocos por ciento a la excursión nominal.</li>
+</ul>
+
+<p>Y todo eso con alrededor de 1 W por canal, que en un módulo enchufable es una parte seria del presupuesto térmico.</p>
+
+<p>Las tres exigencias tiran para lados distintos: más excursión con la misma alimentación significa acercarse a la saturación, y ahí la linealidad se cae. Como además la saturación de un amplificador de banda ancha depende de la frecuencia, el resultado es la <strong>no linealidad con memoria</strong> del capítulo 9. En los módulos 400ZR de silicio con potencia de salida alta, la distorsión del driver es lo que domina el EVM del transmisor, más que el seno del modulador.</p>
+
+<h3>El presupuesto de excursión</h3>
+
+<p>Juntando las piezas, la excursión sobre la curva del modulador es un producto de tres números: lo que entrega el DAC, la ganancia del driver y el $\Vpi$ <em>a la frecuencia que interesa</em>.</p>
+
+<figure class="fig" id="fig-presupuesto">
+<figcaption><span class="rotulo">Figura 12.2</span> Del DAC al electrodo. Probá un modulador de silicio ($\Vpi$ de 5 o 6 V): para llegar a media curva haría falta más voltaje que los 4 a 4,5 Vppd que entrega un driver real. Con uno de 1,5 V sobra con un driver modesto. La respuesta en frecuencia cuenta: a −6 dB, el $\Vpi$ efectivo es el doble.</figcaption>
+</figure>
+
+<p>Este cálculo explica por qué bajar $\Vpi$ tiene tanto valor de sistema. Cada reducción a la mitad son 6 dB menos de ganancia, un driver más lineal y de menor consumo, o más excursión y por lo tanto menos pérdida de modulación. Y explica por qué con moduladores de $\Vpi$ alto se termina trabajando con el 30 o 40 % de la curva y pérdidas de modulación de 12 a 15 dB.</p>
+
+<h2>El encapsulado: CDM e IC-TROSA</h2>
+
+<p>Llevar varios volts con 100 GHz de ancho de banda del driver al modulador a través de conectores y pistas es casi imposible. La industria lo resolvió metiendo los dos en la misma caja.</p>
+
+<p>El <strong>CDM</strong> (<span class="en">coherent driver modulator</span>) contiene el driver de cuatro canales y el modulador IQ de doble polarización, con sus fotodiodos monitores y su control térmico. Desde afuera se ven cuatro entradas diferenciales de RF, los controles de bias y ganancia, una fibra de entrada (láser) y otra de salida. La OIF lo normaliza en clases según el ancho de banda:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Clase</th><th class="num">Tasa nominal</th><th class="num">−3 dB de la máscara</th><th class="num">Consumo máximo</th></tr></thead>
+<tbody>
+<tr><td>40</td><td class="num">64 GBd</td><td class="num">35 GHz</td><td class="num">4,5 W</td></tr>
+<tr><td>60</td><td class="num">96 GBd</td><td class="num">55 GHz</td><td class="num">5,5 W</td></tr>
+<tr><td>80</td><td class="num">128 GBd</td><td class="num">75 GHz</td><td class="num">6,5 W</td></tr>
+</tbody>
+<caption>Clases del acuerdo OIF-HB-CDM-02.0. Común a todas: entrada de 300 a 600 mVppd, pérdida de inserción de hasta 16 dB por polarización, tamaño máximo de 12 × 5,5 × 30 mm.</caption>
+</table>
+</div>
+
+<p>Tres detalles de esa norma son especialmente interesantes vistos desde el DSP:</p>
+
+<ul>
+<li><strong>No especifica $\Vpi$ ni distorsión.</strong> Lo primero porque es interno; lo segundo porque lo deja «a criterio de la aplicación». La linealidad del conjunto es algo que cada integrador mide y corrige.</li>
+<li><strong>Pide una respuesta que suba.</strong> La máscara admite hasta 7 dB de realce y la recomendación es una respuesta suavemente ascendente hasta el borde de banda y una caída abrupta después. Así el CDM compensa por adelantado la pérdida de las pistas que lo unen al DSP, y el pre-énfasis digital tiene menos que hacer.</li>
+<li><strong>Tolera muchísimo skew estático, y casi nada de variación.</strong> Admite hasta 50 ps de skew entre I y Q, más de sesenta veces los 0,75 ps que la norma de línea permite a la salida, pero su <em>variación</em> con temperatura y envejecimiento debe quedar por debajo de 1,5 ps. La división del trabajo es explícita: el valor fijo lo compensa el DSP por calibración; la óptica solo tiene que ser estable.</li>
+</ul>
+
+<p>El paso siguiente de integración es el <strong>IC-TROSA</strong>, que agrega en la misma caja el receptor coherente y, en una de sus variantes, el láser. Es el bloque óptico típico de un módulo 400ZR: junto con el DSP y un microcontrolador, casi no hace falta nada más.</p>
+
+<h2>Cuánto consume todo</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Bloque</th><th class="num">Potencia</th></tr></thead>
+<tbody>
+<tr><td>Módulo 400ZR completo (QSFP-DD)</td><td class="num">15 a 23 W</td></tr>
+<tr><td>Módulo 800ZR completo (QSFP-DD u OSFP)</td><td class="num">28 a 31 W</td></tr>
+<tr><td>CDM (driver + modulador + control térmico)</td><td class="num">4,5 a 6,5 W</td></tr>
+<tr><td>Driver, por canal</td><td class="num">~0,75 a 1 W</td></tr>
+<tr><td>Láser sintonizable</td><td class="num">hasta ~3 W</td></tr>
+</tbody>
+<caption>Valores de hojas de datos y normas. El resto, la mayor parte, es el DSP.</caption>
+</table>
+</div>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Los parámetros con que el DSP «ve» el lado eléctrico son pocos, y conviene reconocerlos en los registros de configuración: la <strong>escala digital</strong> antes del DAC (cuánto del fondo de escala se usa), el <strong>nivel de recorte</strong>, la <strong>ganancia del driver</strong> (que programa el firmware, pero cambia la excursión y por lo tanto la predistorsión), los <strong>coeficientes de pre-énfasis</strong> por carril y los <strong>retardos de skew</strong>. Cambiar uno casi siempre obliga a revisar otro: más pre-énfasis sube los picos, lo que mueve el recorte óptimo, lo que cambia la potencia media, lo que cambia la ganancia del lazo de bias.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El DAC tiene 8 bits nominales y 4 a 6 efectivos, medio volt de salida y poco sobremuestreo. Su fondo de escala se reparte entre la señal y todas las correcciones.</li>
+<li>Hay un nivel de recorte óptimo, que depende de los bits efectivos. Todo lo que agranda los picos cuesta relación señal-ruido.</li>
+<li>El driver lleva medio volt a varios volts con decenas de gigahertz de banda. Su saturación es la no linealidad más difícil del transmisor.</li>
+<li>Driver y modulador van juntos en un CDM. La norma fija la interfaz eléctrica y deja la linealidad y el skew estático en manos del DSP.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un DAC entrega 500 mVppd, el driver tiene 18 dB de ganancia y el modulador $\Vpi = 4$ V. ¿Qué fracción de la excursión completa se usa?</summary>
+<div><p>$0{,}5 \times 10^{18/20} = 3{,}97$ Vppd en el electrodo. La excursión completa en coherente es $2\Vpi = 8$ V, así que se usa la mitad: 1 $\Vpi$ pico a pico.</p></div>
+</details>
+<details><summary>¿Por qué el bias no se puede sumar a la señal en el DAC?</summary>
+<div><p>Porque el camino del DAC al driver está acoplado en alterna: la continua no pasa. El bias tiene su propio electrodo (o calefactor) y su propio conversor lento.</p></div>
+</details>
+<details><summary>Se activa el arcoseno y el EVM empeora en lugar de mejorar. ¿Qué puede estar pasando?</summary>
+<div><p>El arcoseno agranda los picos. Si la escala y el recorte no se reajustan, o bien se recorta más (distorsión), o bien la señal útil usa menos códigos del DAC (más ruido de cuantización). También sube la exigencia sobre el driver, que puede entrar en saturación. La predistorsión se evalúa siempre junto con el recorte y la excursión.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap12.js"></script>
+</body>
+</html>

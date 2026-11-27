@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El DSP de transmisión — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El DSP de transmisión</h1>
+
+<p>La cadena de transmisión es más corta y más tranquila que la de recepción. No tiene que estimar nada: sabe exactamente qué quiere mandar. Su trabajo es <strong>preparar</strong> la señal: protegerla con redundancia, elegir bien los símbolos, darle el espectro justo y deformarla de antemano para que salga derecha después de pasar por la electrónica y el modulador.</p>
+
+<h2>El recorrido de un bit</h2>
+
+<p>La norma 1600ZR fija el orden de las operaciones digitales, paso por paso:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">#</th><th>Paso</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Adaptación del cliente</td><td>Recibe 1,6 Tb/s de Ethernet, le saca su propio FEC y lo acomoda en una trama de transporte.</td></tr>
+<tr><td class="num">2</td><td>Verificación y relleno</td><td>Agrega un CRC para poder marcar bloques con errores, y relleno para alinear.</td></tr>
+<tr><td class="num">3</td><td>Aleatorizado</td><td>Suma una secuencia pseudoaleatoria: evita rachas largas y tonos en el espectro.</td></tr>
+<tr><td class="num">4</td><td>FEC</td><td>Ocho codificadores oFEC en paralelo (capítulo 11).</td></tr>
+<tr><td class="num">5</td><td>Entrelazado</td><td>Reordena los bits contra las ráfagas.</td></tr>
+<tr><td class="num">6</td><td>Mapeo</td><td>8 bits → un símbolo DP-16QAM.</td></tr>
+<tr><td class="num">7</td><td>Trama y pilotos</td><td>Intercala símbolos conocidos (capítulo 13).</td></tr>
+<tr><td class="num">8</td><td>Filtro de pulso, precompensación, DAC</td><td><strong>No normados</strong>: la norma solo fija cómo debe verse el espectro y qué tan limpia debe salir la señal.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>La última fila es la interesante. Hasta el paso 7 todos los fabricantes hacen exactamente lo mismo, bit por bit; es lo que permite que un módulo de un fabricante hable con el de otro. Del paso 8 en adelante, cada uno compite.</p>
+
+<h3>Las cuentas de la tasa</h3>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Etapa</th><th class="num">Factor</th><th class="num">Tasa (Gb/s)</th></tr></thead>
+<tbody>
+<tr><td>En la línea: $2 \times 4 \times \Rs$</td><td class="num"></td><td class="num">1891,3</td></tr>
+<tr><td>Sin pilotos</td><td class="num">× 63/64</td><td class="num">1861,7</td></tr>
+<tr><td>Sin entrenamiento ni alineación de trama</td><td class="num"></td><td class="num">1858,1</td></tr>
+<tr><td>Sin paridad del FEC</td><td class="num">× 3552/4096</td><td class="num">1611,3</td></tr>
+<tr><td>Sin CRC ni relleno: trama 1600ZR</td><td class="num"></td><td class="num">1610,0</td></tr>
+<tr><td>Datos del cliente</td><td class="num"></td><td class="num">1600</td></tr>
+</tbody>
+<caption>De la línea al cliente en 1600ZR, según las tablas de la norma. La eficiencia total es del 84,6 %; la del 800ZR es idéntica.</caption>
+</table>
+</div>
+
+<h2>Mapeo</h2>
+
+<p>El mapeo normativo asigna a cada par de bits un nivel de una dimensión, con código Gray:</p>
+
+$$00 \to -3,\qquad 01 \to -1,\qquad 11 \to +1,\qquad 10 \to +3.$$
+
+<p>Cuatro pares por símbolo: I y Q de X, I y Q de Y. Niveles vecinos difieren en un solo bit, de modo que el error más común —confundir un nivel con el de al lado— cuesta un bit. Un detalle que sorprende la primera vez: el orden en que los bits del flujo se reparten entre las cuatro dimensiones está normado, y cambió entre 400ZR y 800ZR.</p>
+
+<h2>Conformado probabilístico</h2>
+
+<p>El mapeo anterior usa los 16 puntos con la misma frecuencia. El capítulo 3 mostró que eso deja hasta 1,53 dB sobre la mesa, porque la entrada óptima para un canal gaussiano es gaussiana. El <strong>conformado probabilístico de constelación</strong> (PCS) recupera parte: mantiene la grilla, pero usa <em>más seguido los puntos de poca energía</em>.</p>
+
+<figure class="fig" id="fig-pcs">
+<figcaption><span class="rotulo">Figura 12.1</span> Conformado sobre 64QAM. A la izquierda, con qué probabilidad se usa cada nivel de un eje; a la derecha, la constelación, con el tamaño de cada punto según su frecuencia de uso. Al aumentar el conformado baja la potencia media, y también la entropía: cada símbolo lleva menos bits.</figcaption>
+</figure>
+
+<p>La distribución que se usa es la de Maxwell-Boltzmann, $P(a) \propto \e^{-\nu a^2}$, con un solo parámetro $\nu$. Mirando la figura se entienden las dos cosas que el conformado ofrece.</p>
+
+<ul>
+<li><strong>Ganancia.</strong> Para una misma cantidad de bits por símbolo, una 64QAM conformada necesita menos SNR que una constelación uniforme equivalente. En la práctica se obtiene entre 0,5 y 1 dB.</li>
+<li><strong>Ajuste fino de la tasa.</strong> Variando $\nu$ se recorren de forma continua todas las entropías entre 16QAM y 64QAM (o más abajo), <em>sin cambiar</em> la tasa de símbolos, el FEC ni el ancho de banda. El operador puede elegir exactamente la tasa que su enlace soporta, en pasos de 25 o 50 Gb/s, en lugar de saltar de formato en formato. Para muchos, esta flexibilidad vale más que el decibel.</li>
+</ul>
+
+<h3>Cómo se combina con el FEC</h3>
+
+<p>Hay un problema evidente: el FEC produce bits de paridad que parecen aleatorios y equiprobables, y arruinarían la distribución. La solución que se impuso (PAS, de Böcherer y colaboradores, 2015) es elegante:</p>
+
+<ol>
+<li>Un <span class="glosa">igualador de distribución</span> convierte los bits de datos en <strong>amplitudes</strong> (sin signo) con la distribución deseada.</li>
+<li>El FEC, sistemático, calcula su paridad sobre las etiquetas de esas amplitudes, sin tocarlas.</li>
+<li>Los bits de paridad se usan como <strong>signos</strong> de las amplitudes.</li>
+</ol>
+
+<p>Como la distribución es simétrica, que el signo sea equiprobable no la altera. El FEC no cambia, y el conformado queda por fuera de él. El bloque difícil es el igualador de distribución: tiene que producir secuencias con las proporciones correctas de cada amplitud, de forma invertible y a cientos de gigabits por segundo. Los de los chips trabajan sobre bloques de cien a mil símbolos, con tablas organizadas en jerarquías.</p>
+
+<h3>Lo que el conformado le complica al resto</h3>
+
+<ul>
+<li><strong>Picos.</strong> Una 64QAM conformada tiene un factor de cresta varios dB mayor que una uniforme: los puntos externos siguen existiendo, pero la potencia media bajó. Más exigencia para el DAC y el driver.</li>
+<li><strong>Algoritmos ciegos.</strong> El ecualizador por radios y la búsqueda ciega de fase suponen una cierta distribución de los puntos, y funcionan peor cuando casi todos los símbolos caen en el centro. Los pilotos se vuelven más importantes.</li>
+<li><strong>El demapeador</strong> tiene que incorporar la probabilidad a priori de cada punto al calcular las LLR.</li>
+</ul>
+
+<div class="nota ojo">
+<span class="rotulo">ZR no, ZR+ sí</span>
+<p>Las normas 400ZR, 800ZR y 1600ZR usan 16QAM <em>uniforme</em>: buscan interoperabilidad simple y bajo consumo en enlaces cortos. El conformado aparece en los modos de mayor alcance (los «ZR+», y el 1600ZR+ que la OIF está definiendo) y en todos los equipos de larga distancia. Un mismo chip suele implementar los dos mundos.</p>
+</div>
+
+<h2>Filtro de pulso</h2>
+
+<p>Es el filtro de raíz de coseno alzado del capítulo 4, implementado como un FIR que además convierte de un símbolo por período a las muestras por símbolo del DAC. La norma no fija el exceso de banda: da una <strong>máscara espectral</strong>, un pasillo entre un límite superior y uno inferior. Para 1600ZR, un pulso RRC entra en ese pasillo con $\beta$ entre 0,06 y 0,27 aproximadamente; el techo coincide casi exactamente con lo que admite el canal de 300 GHz. Un módulo 800ZR comercial declara 0,19.</p>
+
+<p>Cuanto menor es $\beta$, más largo tiene que ser el filtro para aproximar bien el espectro: la respuesta al impulso se extiende del orden de $1/\beta$ símbolos, y truncarla levanta lóbulos fuera de banda que invaden el canal vecino.</p>
+
+<h3>Subportadoras digitales</h3>
+
+<p>Una variante de arquitectura: en lugar de una señal de 236 GBd, el DSP genera varias de menor tasa —por ejemplo ocho de 30 GBd—, cada una con su propio filtro de pulso, desplazadas en frecuencia y sumadas antes del DAC. Ocupan el mismo ancho de banda total y usan el mismo láser y el mismo modulador. Tiene tres atractivos: cada subportadora ve mucha menos dispersión (la memoria va con el cuadrado de <em>su</em> tasa), tolera mejor la no linealidad de la fibra, y se le puede dar a cada una un formato distinto. A cambio, cada símbolo dura más y el ruido de fase del láser pesa más, y cualquier desbalance entre I y Q hace que cada subportadora interfiera con su simétrica. Las normas ZR son de portadora única; varios equipos de larga distancia usan subportadoras, y el 1600ZR+ en preparación contempla dos.</p>
+
+<h2>Precompensación</h2>
+
+<p>El último bloque antes del DAC deforma la señal a propósito, para cancelar lo que la parte analógica del transmisor va a hacerle: refuerza las frecuencias altas que el DAC, el driver y el modulador atenúan; alinea los retardos entre los cuatro carriles; iguala ganancias y corrige el ángulo entre I y Q; y, en los diseños más exigentes, compensa la no linealidad del driver y la curva del modulador.</p>
+
+<p>No lo repetimos acá: es el tema de tres capítulos del otro sitio, <a href="../mzm/09-dsp.html">lo que el DSP hace por el modulador</a>, <a href="../mzm/12-electrico.html">el lado eléctrico</a> y <a href="../mzm/13-compensar.html">compensar a fondo</a>. Lo que sí conviene retener es qué le exige la norma al resultado: skew entre I y Q por debajo de 0,38 ps, desbalance de amplitud menor que 1 dB, error de fase de ±5°, y portadora residual 26 dB por debajo de la señal.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Aunque el transmisor es chico comparado con el receptor, tiene una restricción que el receptor no tiene: <strong>todo lo que haga pasa por un DAC de fondo de escala fijo</strong>. Cada bloque que agranda los picos de la señal —un $\beta$ más chico, el conformado probabilístico, el pre-énfasis, la predistorsión— compite por los mismos códigos del conversor. El diseño del transmisor es, en buena medida, la administración de ese presupuesto.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>El orden de las operaciones, el mapeo Gray, el oFEC y la estructura de trama son los mismos en 800ZR y en 1600ZR: la norma nueva es, casi literalmente, la anterior al doble de velocidad. Lo que escala es la implementación de cada paso en paralelo.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Transmisión: adaptar, aleatorizar, codificar, entrelazar, mapear, entramar; después filtro de pulso, precompensación y DAC, que no están normados.</li>
+<li>De 1891 Gb/s en la línea a 1600 de datos: 1,6 % en pilotos, 13 % en paridad, el resto en trama.</li>
+<li>El conformado probabilístico usa más los puntos de baja energía: gana hasta 1 dB y, sobre todo, permite elegir la tasa de forma continua. Las normas ZR no lo usan; ZR+ y larga distancia, sí.</li>
+<li>El filtro de pulso queda definido por una máscara espectral; $\beta$ entre 0,06 y 0,27 para 1600ZR.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué en el esquema PAS los bits de paridad se usan como signos y no como amplitudes?</summary>
+<div><p>Porque los bits de paridad salen equiprobables y no se pueden conformar. El signo de un punto no cambia su energía, y la distribución deseada es simétrica: un signo equiprobable la deja intacta. Así el FEC no estropea el conformado ni el conformado al FEC.</p></div>
+</details>
+<details><summary>Un enlace soporta 5 bits de información por símbolo y polarización. ¿Qué opciones tenés sin conformado, y con conformado?</summary>
+<div><p>Sin conformado: 16QAM (4 bits, sobra margen que no se usa) o 64QAM (6 bits, no cierra). Con conformado: una 64QAM con la entropía ajustada para que, descontado el FEC, dé justo lo que el enlace soporta.</p></div>
+</details>
+<details><summary>Con ocho subportadoras en lugar de una, ¿cuánto se reduce la memoria de dispersión que ve cada una, medida en sus propios símbolos?</summary>
+<div><p>La memoria en símbolos va con el cuadrado de la tasa: $8^2 = 64$ veces menos. En tiempo absoluto, el ensanchamiento de cada subportadora es 8 veces menor (ocupa 8 veces menos espectro) y su símbolo dura 8 veces más.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap12.js"></script>
+</body>
+</html>

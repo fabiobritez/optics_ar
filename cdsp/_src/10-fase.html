@@ -1,0 +1,131 @@
+<!-- titulo: Frecuencia y fase de la portadora | figs: cap10 -->
+<h1>Frecuencia y fase de la portadora</h1>
+
+<p>Después del ecualizador hay dos constelaciones limpias, una por polarización. Pero no están quietas: <strong>giran</strong>. El receptor mezcla la señal con su propio láser, el oscilador local, que no tiene ni la frecuencia ni la fase del láser que transmitió. La diferencia de frecuencia hace girar la constelación a velocidad constante; el ruido de fase de los dos láseres la hace temblar al azar. Este capítulo trata de cómo se la detiene.</p>
+
+<h2>Dos problemas distintos</h2>
+
+<p>La señal a la salida del ecualizador es</p>
+
+$$r_k = a_k\,\e^{\,\j(2\pi\,\Delta f\,\Ts\,k \;+\; \theta_k)} + n_k,$$
+
+<p>con $a_k$ el símbolo transmitido, $\Delta f$ el <strong>offset de frecuencia</strong> entre los láseres y $\theta_k$ el <strong>ruido de fase</strong>. Conviene tratarlos por separado porque son de tamaños muy distintos:</p>
+
+<ul>
+<li>El offset puede ser de <strong>gigahertz</strong>: las normas ZR piden adquirir con hasta ±3,6 GHz. A 236 GBd eso es un giro de 5,5° por símbolo: una vuelta entera cada 65 símbolos. Pero es prácticamente constante.</li>
+<li>El ruido de fase es chiquito por símbolo —milésimas de grado— pero se <em>acumula</em> como una caminata aleatoria, sin límite, y hay que seguirlo continuamente.</li>
+</ul>
+
+<h2>Sacar la modulación</h2>
+
+<p>El obstáculo para medir el giro es que la señal lleva datos: cada símbolo tiene su propia fase. La idea clásica para QPSK es que sus cuatro fases están separadas 90°, así que al <strong>elevar a la cuarta potencia</strong> las cuatro se vuelven la misma:</p>
+
+$$\big(\e^{\,\j(\pi/4 + m\pi/2)}\big)^4 = \e^{\,\j\pi} = -1\quad\text{para cualquier } m.$$
+
+<p>La modulación desaparece y queda solo el giro, multiplicado por cuatro: $r_k^4 \propto \e^{\,\j 4(2\pi\Delta f\Ts k + \theta_k)}$.</p>
+
+<h3>Estimar la frecuencia</h3>
+
+<p>Con la modulación borrada, $r_k^4$ es un tono complejo de frecuencia $4\,\Delta f$. Encontrarlo es buscar el pico de una FFT.</p>
+
+<figure class="fig" id="fig-offset">
+<figcaption><span class="rotulo">Figura 10.1</span> Con offset de frecuencia la QPSK se convierte en un anillo. Elevada a la cuarta, su espectro tiene un pico nítido cuya posición da el offset. La resolución mejora con más símbolos; el rango queda limitado a un octavo de la tasa de símbolos.</figcaption>
+</figure>
+
+<p>Dos números del método. El <strong>rango</strong>: como la fase se multiplicó por cuatro, la estimación tiene una ambigüedad cada $\Rs/4$, así que solo sirve para $|\Delta f| &lt; \Rs/8$. A 236 GBd son ±29,5 GHz: sobra. La <strong>resolución</strong>: $\Rs/(4N)$ con $N$ símbolos. No hace falta que sea perfecta, porque el residuo lo absorbe el seguidor de fase.</p>
+
+<p>Con 16QAM la cuarta potencia no borra del todo la modulación (solo los puntos de las esquinas y los del anillo interior se comportan como una QPSK), pero el pico sigue apareciendo, más ruidoso. Y si se dispone de símbolos conocidos —pilotos o entrenamiento—, se multiplica por su conjugado en lugar de elevar a la cuarta: no hay ambigüedad de formato y el rango sube a $\pm\Rs/2$.</p>
+
+<h2>Seguir la fase</h2>
+
+<p>El ruido de fase de un láser es, con buena aproximación, una caminata aleatoria: en cada símbolo la fase da un pasito gaussiano independiente, de varianza</p>
+
+$$\sigma^2 = 2\pi\,\Delta\nu\,\Ts,$$
+
+<p>donde $\Delta\nu$ es la suma de los <span class="glosa">anchos de línea</span> de los dos láseres. Lo que importa es el producto adimensional $\Delta\nu\,\Ts$.</p>
+
+<p>El estimador clásico (Viterbi y Viterbi) aplica la misma idea de la cuarta potencia, pero promediando sobre una <strong>ventana</strong> de símbolos vecinos para reducir el ruido aditivo:</p>
+
+$$\hat\theta_k = \frac14\,\arg\Big(-\sum_{l=-L}^{L} r_{k+l}^{4}\Big).$$
+
+<figure class="fig" id="fig-cpe">
+<figcaption><span class="rotulo">Figura 10.2</span> Fase real del láser y fase estimada. La ventana tiene un óptimo: demasiado corta, el ruido aditivo ensucia la estimación; demasiado larga, la fase se movió dentro de la ventana y el promedio ya no la representa. Con mucho ruido aparecen saltos de 90°.</figcaption>
+</figure>
+
+<p>La figura muestra otro compromiso sin solución, primo del paso de adaptación del ecualizador. Promediar más símbolos reduce el efecto del ruido aditivo, pero supone que la fase estuvo quieta durante toda la ventana. El óptimo depende de cuánto ruido aditivo hay y de qué tan rápido camina la fase.</p>
+
+<h3>Para QAM: probar fases</h3>
+
+<p>La cuarta potencia funciona mal con 16QAM y peor con 64QAM. El método que se impuso para QAM de orden alto es la <strong>búsqueda ciega de fase</strong> (BPS, <span class="en">blind phase search</span>): en lugar de calcular la fase, se <em>prueban</em> varias.</p>
+
+<ol>
+<li>Se rota el bloque de símbolos por cada una de $B$ fases de prueba repartidas en un cuadrante.</li>
+<li>Para cada rotación se decide cada símbolo y se mide la distancia al punto decidido.</li>
+<li>Se suma esa distancia sobre una ventana de símbolos.</li>
+<li>Gana la fase de prueba con menor distancia acumulada.</li>
+</ol>
+
+<p>Es fuerza bruta: para 16QAM se usan unas 32 fases de prueba, lo que significa 32 rotaciones y 32 decisiones por símbolo. Pero es completamente <strong>hacia adelante</strong>, sin realimentación, y por lo tanto se paraleliza sin problemas. Esa propiedad, como se verá en el capítulo 14, vale más que la eficiencia aritmética.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Formato</th><th class="num">$\Delta\nu\,\Ts$ tolerable</th><th class="num">Ancho de línea a 32 GBd</th><th class="num">Ancho de línea a 236 GBd</th></tr></thead>
+<tbody>
+<tr><td>QPSK</td><td class="num">4,1 × 10⁻⁴</td><td class="num">13 MHz</td><td class="num">97 MHz</td></tr>
+<tr><td>16QAM</td><td class="num">1,4 × 10⁻⁴</td><td class="num">4,5 MHz</td><td class="num">33 MHz</td></tr>
+<tr><td>64QAM</td><td class="num">4,0 × 10⁻⁵</td><td class="num">1,3 MHz</td><td class="num">9,5 MHz</td></tr>
+<tr><td>256QAM</td><td class="num">8,0 × 10⁻⁶</td><td class="num">0,26 MHz</td><td class="num">1,9 MHz</td></tr>
+</tbody>
+<caption>Tolerancia de la búsqueda ciega de fase para 1 dB de penalidad, según Pfau, Hoffmann y Noé (2009). Las dos últimas columnas son la suma de anchos de línea de transmisor y oscilador local que eso permite.</caption>
+</table>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">Mejora con la tasa</span>
+<p>Es una de las pocas cosas que se vuelven más fáciles al subir la tasa de símbolos. El láser camina lo mismo por segundo, pero entre dos símbolos pasa menos tiempo. Los láseres sintonizables actuales tienen anchos de línea de decenas a cientos de kilohertz: a 236 GBd, el ruido de fase <em>propio del láser</em> queda cien veces por debajo de lo que tolera 16QAM. Hay una letra chica importante, que aparece con mucha dispersión acumulada y se trata en el capítulo 17.</p>
+</div>
+
+<h2>Saltos de ciclo</h2>
+
+<p>La cuarta potencia y la búsqueda ciega comparten un defecto de origen: una constelación cuadrada es idéntica a sí misma girada 90°. El estimador puede seguir perfectamente la fase y, en un momento de mucho ruido, saltar a la solución vecina: de ahí en adelante todos los símbolos salen girados 90° y <em>todos</em> los bits están mal, hasta que algo lo detecte. Es un <strong>salto de ciclo</strong> (<span class="en">cycle slip</span>), el modo de falla más temido del receptor, porque un evento rarísimo produce una ráfaga de errores que ningún FEC corrige.</p>
+
+<p>Hay tres defensas:</p>
+
+<ul>
+<li><strong>Ventanas más largas.</strong> La probabilidad de salto cae varios órdenes de magnitud cada vez que se duplica la ventana.</li>
+<li><strong>Codificación diferencial.</strong> Poner la información en la <em>diferencia</em> de cuadrante entre símbolos consecutivos. Un salto de ciclo daña entonces un solo símbolo. Cuesta sensibilidad (cada error se duplica) y se lleva mal con los FEC de decisión blanda.</li>
+<li><strong>Pilotos.</strong> Símbolos conocidos intercalados a intervalos regulares dan una referencia de fase absoluta, sin ambigüedad. Es la solución de todas las normas actuales.</li>
+</ul>
+
+<h2>Pilotos</h2>
+
+<p>El 400ZR inserta un símbolo piloto cada 32; el 800ZR y el 1600ZR, uno cada 64. Son símbolos QPSK tomados de las cuatro esquinas de la 16QAM, con una secuencia que el receptor conoce. En cada piloto, la fase se obtiene directamente comparando lo recibido con lo esperado; entre pilotos se interpola, y un estimador ciego fino puede corregir lo que cambie en el medio.</p>
+
+<p>El costo es pequeño: uno de cada 64 símbolos no lleva datos, lo que equivale a 0,07 dB. A cambio, desaparece la ambigüedad de 90°, la estimación de frecuencia gana rango, el ecualizador tiene referencias limpias para adaptarse y se puede medir el ruido sin depender de decisiones.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>La recuperación de fase es donde la diferencia entre «algoritmo de libro» y «algoritmo de chip» es más brutal. El enfoque intuitivo —un lazo de fase que corrige cada símbolo con el error del anterior— es inviable: en un chip que procesa cientos de símbolos por ciclo de reloj, la realimentación llega cientos de símbolos tarde. En el análisis clásico de Pfau y colaboradores, esa latencia reducía varias veces el ancho de línea tolerable. Por eso todo se hace hacia adelante y por bloques. También por eso se suele estimar <em>una</em> fase para las dos polarizaciones a la vez: comparten los mismos láseres, y promediar sobre ambas duplica los símbolos útiles.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Offset de frecuencia: grande (gigahertz) y constante; se estima una vez y se sigue lento. Ruido de fase: chico por símbolo y acumulativo; se sigue todo el tiempo.</li>
+<li>Elevar a la cuarta borra la modulación de una QPSK. Para QAM se prueban fases y se elige la de menor distancia.</li>
+<li>La ventana de promediado tiene un óptimo entre ruido aditivo y velocidad de la fase.</li>
+<li>La ambigüedad de 90° produce saltos de ciclo; los pilotos la eliminan a un costo de 0,07 dB.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Dos láseres de 150 kHz de ancho de línea cada uno, a 236,4 GBd. ¿Cuánto vale $\Delta\nu\,\Ts$ y cuánto margen hay para 16QAM?</summary>
+<div><p>$\Delta\nu = 300$ kHz; $\Delta\nu\,\Ts = 3\times10^{5}/2{,}364\times10^{11} \approx 1{,}3\times10^{-6}$. La tolerancia es $1{,}4\times10^{-4}$: unas 110 veces más.</p></div>
+</details>
+<details><summary>¿Por qué el offset de frecuencia se corrige antes de estimar la fase, y no todo junto?</summary>
+<div><p>Porque un giro de varios grados por símbolo hace que la fase cambie muchísimo dentro de cualquier ventana de promediado útil: el estimador de fase supone que la fase está casi quieta en la ventana. Quitando primero el giro constante, lo que queda es lento.</p></div>
+</details>
+<details><summary>Un salto de ciclo ocurre una vez cada $10^{12}$ símbolos y dura hasta el próximo piloto, 64 símbolos después. ¿Cuántos bits errados por salto en DP-16QAM?</summary>
+<div><p>Hasta 64 símbolos × 8 bits, de los cuales aproximadamente la mitad quedan mal: unos 250 bits en una ráfaga. Sin pilotos, la ráfaga duraría hasta que otro mecanismo la detecte, potencialmente millones de bits.</p></div>
+</details>
+</section>

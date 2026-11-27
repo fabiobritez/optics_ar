@@ -1,0 +1,133 @@
+<!-- titulo: Compensar la dispersión cromática | figs: cap07 -->
+<h1>Compensar la dispersión cromática</h1>
+
+<p>El primer gran bloque de la cadena de recepción deshace la dispersión cromática. Conceptualmente es el más sencillo de todos: la fibra aplicó un filtro conocido, y se aplica el inverso. En la práctica es uno de los más grandes del chip, por una sola razón: <strong>la memoria que tiene que cubrir es enorme</strong>, y crece con el cuadrado de la tasa de símbolos.</p>
+
+<h2>El filtro inverso</h2>
+
+<p>El capítulo 5 mostró que la fibra multiplica el espectro por una fase parabólica, $H(f) = \exp\!\big(-\j\,\tfrac{\beta_2 L}{2}(2\pi f)^2\big)$. Como su módulo es 1, el inverso es simplemente el conjugado:</p>
+
+$$H_{\text{comp}}(f) = H^{*}(f) = \exp\!\left(+\j\,\frac{\beta_2 L}{2}\,(2\pi f)^2\right).$$
+
+<p>Es un filtro pasa-todo: no amplifica ninguna frecuencia, y por lo tanto <strong>no amplifica el ruido</strong>. Compensar la dispersión es gratis en términos de relación señal-ruido. Antes de los receptores coherentes digitales, esto se hacía con kilómetros de fibra especial de dispersión opuesta, intercalada en el enlace; hoy es una operación aritmética, y esa es una de las razones por las que el coherente desplazó a todo lo anterior.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Cuidado con el signo</span>
+<p>El signo del exponente depende de la convención de la transformada de Fourier y de si se escribe la fibra o su inversa, y las dos convenciones circulan en la literatura. Un consejo que ahorra horas: verificarlo simulando un pulso. Si después de «compensar» el pulso queda el doble de ancho en lugar de comprimido, el signo está al revés.</p>
+</div>
+
+<h2>Cuántos coeficientes</h2>
+
+<p>Si el filtro se implementara como un FIR en el tiempo, su longitud tendría que cubrir todo el ensanchamiento del pulso. La fórmula clásica de Savory (2008), para un período de <em>muestreo</em> $T$, es</p>
+
+$$N = 2\left\lfloor \frac{|D|\,\lambda^2\,L}{2\,c\,T^2} \right\rfloor + 1.$$
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Enlace a 236 GBd</th><th class="num">Dispersión</th><th class="num">A 2 muestras por símbolo</th><th class="num">A 1,25 muestras por símbolo</th></tr></thead>
+<tbody>
+<tr><td>80 km</td><td class="num">1 360 ps/nm</td><td class="num">2 437</td><td class="num">~950</td></tr>
+<tr><td>Tolerancia de las normas ZR (≈ 140 km)</td><td class="num">2 400 ps/nm</td><td class="num">~4 300</td><td class="num">~1 700</td></tr>
+<tr><td>1000 km</td><td class="num">17 000 ps/nm</td><td class="num">~30 500</td><td class="num">~11 900</td></tr>
+</tbody>
+<caption>Coeficientes de un filtro FIR de compensación, según la fórmula de Savory, para fibra estándar. La fórmula supone dispersada toda la banda que se muestrea, y por eso mejora con el cuadrado al bajar el muestreo; la memoria de la señal en sí, la del capítulo 5, baja solo en proporción.</caption>
+</table>
+</div>
+
+<p>Miles de coeficientes complejos, aplicados a cada una de más de 240 mil millones de muestras por segundo, en dos polarizaciones. En el dominio del tiempo es inviable.</p>
+
+<h2>En frecuencia</h2>
+
+<p>La salida es obvia mirando la fórmula del filtro: en frecuencia es <em>una multiplicación por muestra</em>. Se toma un bloque de muestras, se calcula su FFT, se multiplica cada línea por la fase que corresponde, y se vuelve con una FFT inversa. El costo por muestra ya no crece con la longitud del filtro sino con su logaritmo.</p>
+
+<p>El detalle que hay que cuidar es que la FFT trata cada bloque como si fuera periódico, y el filtro tiene memoria: las muestras del borde de un bloque dependen de las del bloque vecino. La solución estándar es el <strong>solapamiento</strong> (<span class="en">overlap-save</span>): los bloques se pisan parcialmente, se procesan enteros y se descartan las muestras contaminadas de los bordes. Cuanto más larga la memoria del filtro, más solapamiento y bloques más grandes.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Paso</th><th>Operación</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Tomar un bloque de $N_{\text{FFT}}$ muestras, que incluye $N_o$ del bloque anterior.</td></tr>
+<tr><td>2</td><td>FFT.</td></tr>
+<tr><td>3</td><td>Multiplicar cada línea por $H_{\text{comp}}(f)$: una tabla de fases precalculada.</td></tr>
+<tr><td>4</td><td>FFT inversa.</td></tr>
+<tr><td>5</td><td>Descartar las $N_o$ muestras solapadas y entregar el resto.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Como referencia de tamaños: un diseño de investigación publicado para 400G (60 GBd, CMOS de 22 nm) usa FFT de 256 puntos completamente paralelas, procesa 128 muestras por ciclo de reloj y equivale a un filtro de 129 coeficientes, suficiente para unos 200 km. A 236 GBd, la misma distancia pide un filtro quince veces más largo.</p>
+
+<p>Estar en frecuencia tiene ventajas adicionales, que los diseños aprovechan: el <strong>filtro adaptado</strong> se puede fusionar con la compensación (es multiplicar por otra tabla), el detector de error de reloj se alimenta de las mismas líneas (capítulo 8), y un retardo fino se aplica como una rampa de fase.</p>
+
+<h2>Cuánta dispersión hay: estimarla</h2>
+
+<p>Todo lo anterior supone conocer $D\cdot L$. El receptor no lo sabe: depende del enlace al que lo conectaron. Tiene que <strong>estimarlo al arrancar</strong>, a ciegas y antes de que nada más funcione, porque con cientos de símbolos de interferencia ningún otro bloque puede engancharse.</p>
+
+<ul>
+<li><strong>Barrido.</strong> Se prueban valores de dispersión y para cada uno se evalúa alguna medida de «qué tan bien quedó» la señal. La más usada es la intensidad del tono de reloj: solo aparece cuando la dispersión residual es chica.</li>
+<li><strong>Directos.</strong> Estimadores basados en la autocorrelación de la potencia de la señal, que dan el valor sin barrer, a partir de unos miles a decenas de miles de muestras.</li>
+<li><strong>Refinamiento.</strong> Una vez enganchado el ecualizador adaptativo, sus propios coeficientes revelan cuánta dispersión quedó sin compensar, y se corrige la tabla.</li>
+</ul>
+
+<h3>Con qué precisión</h3>
+
+<figure class="fig" id="fig-cd-residual">
+<figcaption><span class="rotulo">Figura 7.1</span> Lo que le pasa a una 16QAM si queda dispersión sin compensar y ningún otro bloque ayuda. A 236 GBd alcanza con una fracción de ps/nm para arruinar la constelación. A la derecha, cómo se achica esa tolerancia con la tasa.</figcaption>
+</figure>
+
+<p>La figura puede asustar: a 236 GBd, medio ps/nm de error —unos 30 metros de fibra— ya produce un 5 % de error en la constelación. Por suerte ese no es el requisito real, porque detrás viene el ecualizador adaptativo, que absorbe lo que quede <em>siempre que entre en su longitud</em>. La cuenta que importa es otra: cuánta dispersión residual cabe en el ecualizador.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Tasa de símbolos</th><th class="num">Símbolos de memoria por cada ps/nm</th><th class="num">Residual que absorbe un ecualizador de 16 símbolos</th></tr></thead>
+<tbody>
+<tr><td>32 GBd</td><td class="num">0,008</td><td class="num">~2 000 ps/nm</td></tr>
+<tr><td>60 GBd</td><td class="num">0,029</td><td class="num">~550 ps/nm</td></tr>
+<tr><td>118 GBd</td><td class="num">0,11</td><td class="num">~140 ps/nm</td></tr>
+<tr><td>236 GBd</td><td class="num">0,45</td><td class="num">~35 ps/nm</td></tr>
+<tr><td>472 GBd</td><td class="num">1,8</td><td class="num">~9 ps/nm</td></tr>
+</tbody>
+<caption>Cálculo a partir de la fórmula de memoria del capítulo 5. Orden de magnitud: el ecualizador también necesita sus coeficientes para la polarización.</caption>
+</table>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>A 32 GBd, el estimador de dispersión podía equivocarse por un enlace metropolitano entero y el ecualizador lo arreglaba; de hecho, en enlaces cortos se podía prescindir del bloque. A 236 GBd tiene que acertar dentro de unas decenas de ps/nm, un par de kilómetros de fibra; a 472, dentro de unos pocos cientos de metros. Los estimadores directos publicados tienen errores de 50 a 150 ps/nm: ya no alcanzan solos, y hay que afinar en etapas. La estimación de dispersión pasó de ser un detalle del arranque a ser un problema de precisión.</p>
+</div>
+
+<h2>El mismo bloque, dos mercados</h2>
+
+<p>La compensación de dispersión es el bloque que más distingue un DSP para enlaces de 100 km de uno para larga distancia. Un transceptor ZR tiene que cubrir 2400 ps/nm; uno de larga distancia, decenas de miles, y transoceánico, cientos de miles. Como el tamaño del bloque es proporcional a esa cifra, recortarla es la forma más directa de ahorrar área y consumo, y es una de las razones por las que un chip «ZR» consume mucho menos que uno de alcance ilimitado, aun con el mismo FEC.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Tres cosas para tener presentes sobre este bloque. Una: su costo depende del máximo de dispersión que el chip <em>promete</em> soportar, no de la que tenga el enlace; por eso suele poder configurarse por tramos y apagar lo que no se usa. Dos: trabaja a la tasa de muestreo completa, antes de cualquier diezmado, así que cada muestra por símbolo que se ahorra en el ADC se ahorra acá también: el filtro cubre el mismo tiempo con menos muestras, y hay menos muestras por segundo que procesar. Tres: como es fijo y no tiene realimentación, se paraleliza sin dificultad; su problema es el tamaño, no la latencia.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La dispersión es un pasa-todo de fase parabólica, su inverso es el conjugado, y en frecuencia cuesta una multiplicación por muestra. Eso es así desde el primer receptor coherente digital. Lo que escala es la memoria, con $\Rs^2$, y la precisión con que hay que conocerla, con $1/\Rs^2$.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Compensar la dispersión es multiplicar el espectro por la fase conjugada de la fibra. Es un pasa-todo: no cuesta SNR.</li>
+<li>La memoria es de cientos a decenas de miles de símbolos, así que se hace en frecuencia, con FFT y solapamiento.</li>
+<li>La cantidad de dispersión se estima a ciegas al arrancar y se refina con el ecualizador.</li>
+<li>Al duplicar la tasa, el filtro se cuadruplica y la precisión necesaria en la estimación se vuelve cuatro veces más fina.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué compensar la dispersión no empeora la relación señal-ruido, y ecualizar un filtro pasabajos sí?</summary>
+<div><p>Porque la dispersión tiene módulo 1 en todas las frecuencias: su inverso también, y el ruido pasa sin amplificarse. Un pasabajos atenúa las frecuencias altas; para invertirlo hay que amplificarlas, y el ruido que hay ahí se amplifica con ellas.</p></div>
+</details>
+<details><summary>Un chip pasa de 2 a 1,25 muestras por símbolo. ¿Cuánto se achica el filtro de dispersión?</summary>
+<div><p>El ensanchamiento del pulso en tiempo es el mismo, así que el filtro tiene que cubrir la misma duración con menos muestras: $1{,}25/2 = 0{,}63$ veces. Además entran 0,63 veces menos muestras por segundo. (La fórmula de Savory da $0{,}63^2 = 0{,}39$ porque es una cota que supone dispersada toda la banda muestreada, no solo la que ocupa la señal.)</p></div>
+</details>
+<details><summary>El estimador de arranque se equivoca en 100 ps/nm a 236 GBd. ¿Qué pasa?</summary>
+<div><p>Quedan unos 45 símbolos de memoria sin compensar, más de lo que cubre un ecualizador adaptativo de 16 a 32 símbolos. El ecualizador no converge bien, o converge con penalidad. Hace falta una segunda pasada de estimación más fina antes de dar el enlace por enganchado.</p></div>
+</details>
+</section>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El mapa — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El mapa</h1>
+
+<p>Un DSP coherente es una cadena larga de bloques, y cada bloque existe porque <strong>algo en el camino entre los bits de un extremo y los bits del otro estropea la señal</strong>. La mejor manera de no perderse es aprender la lista de esas cosas que estropean, y qué bloque se ocupa de cada una. Este capítulo es esa lista, con los números de un chip de 1,6 terabits por segundo.</p>
+
+<h2>Cinco problemas, cinco familias de bloques</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Lo que pasa en el camino</th><th>Quién lo resuelve</th><th>Capítulo</th></tr></thead>
+<tbody>
+<tr><td>La fibra retrasa distinto cada frecuencia: <strong>dispersión cromática</strong>. Los pulsos se desparraman sobre cientos de símbolos.</td><td>Compensación de dispersión</td><td>7</td></tr>
+<tr><td>El receptor muestrea con su propio reloj, que no es el del transmisor.</td><td>Recuperación de reloj</td><td>8</td></tr>
+<tr><td>La fibra <strong>mezcla las dos polarizaciones</strong>, de forma distinta en cada frecuencia y cambiando en el tiempo.</td><td>Ecualizador adaptativo 2×2</td><td>9</td></tr>
+<tr><td>El láser del receptor no tiene la frecuencia ni la fase del láser transmisor: la constelación gira.</td><td>Recuperación de frecuencia y de fase</td><td>10</td></tr>
+<tr><td>Los amplificadores ópticos agregan <strong>ruido</strong>. Uno de cada cincuenta bits llega mal.</td><td>Decisión blanda y corrector de errores (FEC)</td><td>11</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Los cuatro primeros son distorsiones <em>deterministas</em>: se pueden deshacer casi por completo si se las estima bien. El quinto es aleatorio, y contra el ruido solo queda la redundancia. El transmisor, por su parte, prepara la señal para que todo eso sea posible: agrega esa redundancia, da forma al espectro e inserta marcas que ayudan al receptor a engancharse.</p>
+
+<h2>La cadena completa</h2>
+
+<p>Tocá cualquier bloque para ver qué hace.</p>
+
+<figure class="fig ancha" id="fig-mapa">
+<div class="esquema desliza">
+<svg viewBox="-50 0 1100 392" style="min-width:820px" role="img" aria-label="Diagrama de bloques de un DSP coherente: cadena de transmisión arriba, fibra a la derecha y cadena de recepción abajo.">
+  <defs>
+    <marker id="m-hilo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta"/></marker>
+    <marker id="m-elec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta-elec"/></marker>
+    <marker id="m-luz" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker>
+  </defs>
+  <rect x="8" y="40" width="780" height="322" rx="8" fill="none" stroke="var(--eje)" stroke-dasharray="4 4"/>
+  <text class="rot" x="16" y="30">El chip · DSP coherente</text>
+  <text class="rot" x="806" y="30">Óptica</text>
+  <text class="rot" x="24" y="62">Transmisión</text>
+  <text class="rot" x="24" y="232">Recepción</text>
+
+  <!-- flechas TX -->
+  <path class="hilo" d="M-44 105H18" marker-end="url(#m-hilo)"/><text class="chico" x="-44" y="96">bits</text>
+  <path class="hilo" d="M104 105H114" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M200 105H210" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M296 105H306" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M392 105H402" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M488 105H498" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M584 105H594" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M680 105H690" marker-end="url(#m-hilo)"/>
+  <path class="elec" d="M776 105H798" marker-end="url(#m-elec)"/>
+  <!-- fibra -->
+  <path class="luz" d="M920 105H975Q1015 105 1015 145V235Q1015 275 975 275H922" marker-end="url(#m-luz)"/>
+  <circle cx="1015" cy="190" r="16" fill="var(--fondo)" class="luz"/>
+  <circle cx="1015" cy="190" r="10" fill="none" class="luz" style="stroke-width:1.25"/>
+  <!-- flechas RX (derecha a izquierda) -->
+  <path class="elec" d="M800 275H778" marker-end="url(#m-elec)"/>
+  <path class="hilo" d="M692 275H682" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M596 275H586" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M500 275H490" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M404 275H394" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M308 275H298" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M212 275H202" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M116 275H106" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M20 275H-42" marker-end="url(#m-hilo)"/><text class="chico" x="-44" y="266">bits</text>
+
+  <!-- bloques TX -->
+  <g data-bloque="alea" tabindex="0" role="button"><rect class="caja" x="20" y="72" width="84" height="66" rx="8"/><text x="62" y="102" text-anchor="middle">Aleatorizado</text><text class="chico" x="62" y="120" text-anchor="middle">mezclar bits</text></g>
+  <g data-bloque="fectx" tabindex="0" role="button"><rect class="caja" x="116" y="72" width="84" height="66" rx="8"/><text x="158" y="102" text-anchor="middle">FEC</text><text class="chico" x="158" y="120" text-anchor="middle">codificar</text></g>
+  <g data-bloque="entre" tabindex="0" role="button"><rect class="caja" x="212" y="72" width="84" height="66" rx="8"/><text x="254" y="102" text-anchor="middle">Entrelazado</text><text class="chico" x="254" y="120" text-anchor="middle">reordenar</text></g>
+  <g data-bloque="map" tabindex="0" role="button"><rect class="caja" x="308" y="72" width="84" height="66" rx="8"/><text x="350" y="102" text-anchor="middle">Mapeo</text><text class="chico" x="350" y="120" text-anchor="middle">a símbolos</text></g>
+  <g data-bloque="pil" tabindex="0" role="button"><rect class="caja" x="404" y="72" width="84" height="66" rx="8"/><text x="446" y="102" text-anchor="middle">Pilotos</text><text class="chico" x="446" y="120" text-anchor="middle">y trama</text></g>
+  <g data-bloque="pulso" tabindex="0" role="button"><rect class="caja" x="500" y="72" width="84" height="66" rx="8"/><text x="542" y="102" text-anchor="middle">Pulso</text><text class="chico" x="542" y="120" text-anchor="middle">espectro</text></g>
+  <g data-bloque="pre" tabindex="0" role="button"><rect class="caja" x="596" y="72" width="84" height="66" rx="8"/><text x="638" y="102" text-anchor="middle">Precomp.</text><text class="chico" x="638" y="120" text-anchor="middle">analógico</text></g>
+  <g data-bloque="dac" tabindex="0" role="button"><rect class="caja" x="692" y="72" width="84" height="66" rx="8"/><text x="734" y="102" text-anchor="middle">4 × DAC</text><text class="chico" x="734" y="120" text-anchor="middle">D → A</text></g>
+  <g data-bloque="otx" tabindex="0" role="button"><rect class="caja" x="800" y="72" width="120" height="66" rx="8"/><text x="860" y="102" text-anchor="middle">Driver y</text><text x="860" y="120" text-anchor="middle">modulador</text></g>
+  <g data-bloque="fibra" tabindex="0" role="button"><rect x="930" y="160" width="70" height="60" style="fill:transparent;stroke:none" class="caja"/><text x="960" y="186" text-anchor="middle">Fibra</text></g>
+
+  <!-- bloques RX -->
+  <g data-bloque="orx" tabindex="0" role="button"><rect class="caja" x="800" y="242" width="120" height="66" rx="8"/><text x="860" y="272" text-anchor="middle">Receptor</text><text x="860" y="290" text-anchor="middle">coherente</text></g>
+  <g data-bloque="adc" tabindex="0" role="button"><rect class="caja" x="692" y="242" width="84" height="66" rx="8"/><text x="734" y="272" text-anchor="middle">4 × ADC</text><text class="chico" x="734" y="290" text-anchor="middle">A → D</text></g>
+  <g data-bloque="aj" tabindex="0" role="button"><rect class="caja" x="596" y="242" width="84" height="66" rx="8"/><text x="638" y="272" text-anchor="middle">Ajuste</text><text class="chico" x="638" y="290" text-anchor="middle">skew · I/Q</text></g>
+  <g data-bloque="cd" tabindex="0" role="button"><rect class="caja" x="500" y="242" width="84" height="66" rx="8"/><text x="542" y="272" text-anchor="middle">Dispersión</text><text class="chico" x="542" y="290" text-anchor="middle">filtro fijo</text></g>
+  <g data-bloque="reloj" tabindex="0" role="button"><rect class="caja" x="404" y="242" width="84" height="66" rx="8"/><text x="446" y="272" text-anchor="middle">Reloj</text><text class="chico" x="446" y="290" text-anchor="middle">cuándo</text></g>
+  <g data-bloque="eq" tabindex="0" role="button" class="sel"><rect class="caja foco" x="308" y="242" width="84" height="66" rx="8"/><text x="350" y="272" text-anchor="middle">Ecualizador</text><text class="chico" x="350" y="290" text-anchor="middle">2×2</text></g>
+  <g data-bloque="fase" tabindex="0" role="button"><rect class="caja" x="212" y="242" width="84" height="66" rx="8"/><text x="254" y="272" text-anchor="middle">Portadora</text><text class="chico" x="254" y="290" text-anchor="middle">frec. y fase</text></g>
+  <g data-bloque="dec" tabindex="0" role="button"><rect class="caja" x="116" y="242" width="84" height="66" rx="8"/><text x="158" y="272" text-anchor="middle">Demapeo</text><text class="chico" x="158" y="290" text-anchor="middle">LLR</text></g>
+  <g data-bloque="fecrx" tabindex="0" role="button"><rect class="caja" x="20" y="242" width="84" height="66" rx="8"/><text x="62" y="272" text-anchor="middle">FEC</text><text class="chico" x="62" y="290" text-anchor="middle">corregir</text></g>
+</svg>
+</div>
+<div class="detalle-bloque" id="detalle-mapa" aria-live="polite"></div>
+<figcaption><span class="rotulo">Figura 1.1</span> Las dos cadenas de un DSP coherente. Arriba, transmisión, de izquierda a derecha. Abajo, recepción, de derecha a izquierda. El orden de los bloques de recepción varía algo entre diseños, y entre varios de ellos hay realimentaciones que el dibujo no muestra.</figcaption>
+</figure>
+
+<h2>Por qué en ese orden</h2>
+
+<p>El orden de la cadena de recepción no es arbitrario. Sigue una regla: <strong>primero lo grande y quieto, después lo chico y rápido</strong>. Cada perturbación tiene su escala de tiempo, y eso decide qué tipo de bloque la puede corregir.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Perturbación</th><th>Tamaño</th><th>Qué tan rápido cambia</th><th>Tipo de corrección</th></tr></thead>
+<tbody>
+<tr><td>Dispersión cromática</td><td>Cientos a miles de símbolos de memoria</td><td>Prácticamente fija</td><td>Filtro enorme y estático; se estima una vez</td></tr>
+<tr><td>Fase del reloj</td><td>Una fracción de símbolo</td><td>Lenta (deriva, <span class="en">jitter</span> de baja frecuencia)</td><td>Lazo de seguimiento lento</td></tr>
+<tr><td>Polarización</td><td>Unos pocos símbolos de memoria</td><td>De milisegundos a microsegundos</td><td>Filtro corto y adaptativo</td></tr>
+<tr><td>Fase de la portadora</td><td>Sin memoria: un giro</td><td>Cientos a miles de símbolos; con ruido, hay que promediar en decenas</td><td>Estimación continua, símbolo a símbolo</td></tr>
+<tr><td>Ruido</td><td>—</td><td>Independiente en cada símbolo</td><td>No se corrige: se tolera con el FEC</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Sacar primero la dispersión deja una señal con poca memoria, sobre la que un ecualizador corto puede trabajar. Separar las polarizaciones deja dos constelaciones limpias pero girando, sobre las que se puede estimar la fase. Y recién con la fase quieta se puede decidir.</p>
+
+<h2>Un chip de 1,6 T en números</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Magnitud</th><th class="num">Valor</th><th>De dónde sale</th></tr></thead>
+<tbody>
+<tr><td>Tasa de símbolos</td><td class="num">236,4067 GBd</td><td>Norma OIF 1600ZR (septiembre de 2026)</td></tr>
+<tr><td>Período de símbolo</td><td class="num">4,23 ps</td><td>$1/\Rs$</td></tr>
+<tr><td>Formato</td><td class="num">DP-16QAM</td><td>8 bits por símbolo</td></tr>
+<tr><td>Tasa en la línea</td><td class="num">1891 Gb/s</td><td>$8 \times \Rs$</td></tr>
+<tr><td>Tasa de datos</td><td class="num">1610 Gb/s</td><td>El 85 %; el resto es FEC, pilotos y trama</td></tr>
+<tr><td>Ancho de banda óptico</td><td class="num">~260 GHz</td><td>$(1+\beta)\Rs$; canal de 300 GHz</td></tr>
+<tr><td>Frecuencia de Nyquist por carril</td><td class="num">118 GHz</td><td>$\Rs/2$; la señal llega hasta $(1+\beta)\Rs/2$, unos 130 GHz</td></tr>
+<tr><td>Muestreo de ADC y DAC</td><td class="num">240 a 300 GS/s</td><td>Poco más de una muestra por símbolo; los fabricantes no publican el valor</td></tr>
+<tr><td>BER tolerada antes del FEC</td><td class="num">~2 × 10⁻²</td><td>Umbral del FEC</td></tr>
+<tr><td>SNR necesaria (teórica)</td><td class="num">12,7 dB</td><td>16QAM a esa BER (capítulo 3)</td></tr>
+<tr><td>Memoria de dispersión a tolerar</td><td class="num">~1 100 símbolos</td><td>2400 ps/nm, capítulo 5</td></tr>
+<tr><td>OSNR requerida</td><td class="num">30,7 dB</td><td>Norma; 25,5 dB en teoría</td></tr>
+<tr><td>Consumo del módulo</td><td class="num">~30 a 35 W</td><td>Objetivos publicados por fabricantes</td></tr>
+<tr><td>Tecnología</td><td class="num">CMOS de 3 a 2 nm</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Qué cambia y qué no</h2>
+
+<p>Si el próximo producto es de 3,2 T, casi todos los números de la tabla anterior cambian. Pero no todo el conocimiento envejece igual, y vale la pena separar desde el principio tres capas:</p>
+
+<ul>
+<li><strong>Física y teoría de la información.</strong> La forma en que la fibra dispersa y mezcla polarizaciones, el ruido de los amplificadores, el límite de Shannon, el criterio de Nyquist. No cambian nunca. Es la Parte II.</li>
+<li><strong>Algoritmos.</strong> Cómo se estima un error de fase o se adapta un ecualizador. Cambian despacio: las ideas de los receptores de 2010 siguen ahí, reorganizadas. Son las Partes III y IV.</li>
+<li><strong>Implementación.</strong> Cuántas muestras por símbolo, cuánto paralelismo, cuántos bits, qué se hace en frecuencia y qué en tiempo, cuánto consume. Cambia en cada generación, y es donde la tasa de símbolos golpea más fuerte. Es la Parte V, y el capítulo 17 hace la cuenta de qué se agranda al duplicar la tasa.</li>
+</ul>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Una asimetría que conviene tener presente: el <strong>transmisor sabe lo que manda</strong>; el receptor tiene que adivinarlo. Por eso la cadena de transmisión es corta y casi toda hacia adelante, mientras que la de recepción está llena de estimadores y lazos, y se lleva la mayor parte del área y del consumo. Los tres grandes consumidores son el ecualizador adaptativo, la compensación de dispersión y el FEC de recepción; cuál domina depende del alcance (capítulo 14).</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Cada bloque del receptor deshace una cosa: dispersión, reloj, polarización, fase. El FEC se ocupa del ruido.</li>
+<li>El orden va de lo grande y estático a lo chico y rápido.</li>
+<li>1,6 T: DP-16QAM a 236,4 GBd, un símbolo cada 4,2 ps, entre 240 y 300 GS/s.</li>
+<li>La física no cambia, los algoritmos cambian despacio, la implementación cambia en cada generación.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué la dispersión se compensa antes de separar las polarizaciones y no al revés?</summary>
+<div><p>Porque la dispersión tiene una memoria de cientos de símbolos y es fija, y la polarización, de unos pocos y cambiante. Si el ecualizador adaptativo tuviera que absorber también la dispersión necesitaría miles de coeficientes adaptándose a la vez: lento y carísimo. Sacándola antes con un filtro fijo, el adaptativo queda corto y ágil.</p></div>
+</details>
+<details><summary>De los 1891 Gb/s de la línea, ¿qué fracción son datos?</summary>
+<div><p>$1600/1891 \approx 85\,\%$. El 15 % restante es la redundancia del FEC, los símbolos piloto y de entrenamiento, y el entramado.</p></div>
+</details>
+<details><summary>¿Cuánta luz recorre la fibra en lo que dura un símbolo a 236,4 GBd?</summary>
+<div><p>En la fibra la luz viaja a unos $2\times10^{8}$ m/s. En 4,23 ps recorre 0,85 mm. Un símbolo «mide» menos de un milímetro.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap01.js"></script>
+</body>
+</html>

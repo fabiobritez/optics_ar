@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mantener el bias — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Mantener el bias</h1>
+
+<p>Todo lo anterior daba por sentado que cada interferómetro está parado donde debe: los hijos en el nulo, los padres en 90°. En un dispositivo real esos puntos <strong>no se quedan quietos</strong>. Un Mach-Zehnder compara dos caminos ópticos con una precisión de fracciones de longitud de onda, y cualquier cosa que altere un brazo más que el otro lo saca de lugar.</p>
+
+<h2>Por qué se corre</h2>
+
+<ul>
+<li><strong>Temperatura.</strong> El índice de refracción depende de la temperatura. Un gradiente de décimas de grado entre los brazos alcanza para mover la fase.</li>
+<li><strong>Deriva de continua.</strong> En el niobato de litio, cargas que migran lentamente en el cristal y en sus capas aislantes apantallan el voltaje de bias aplicado: el mismo voltaje produce cada vez menos efecto, a lo largo de minutos u horas.</li>
+<li><strong>La propia luz.</strong> Con potencias ópticas altas aparecen efectos fotorrefractivos que cambian el índice.</li>
+<li><strong>Envejecimiento</strong> y tensiones mecánicas del encapsulado.</li>
+</ul>
+
+<p>No hay manera de fijar el bias de fábrica y olvidarse. Hace falta un lazo de control que lo vigile mientras el enlace transmite datos: el <strong>control automático de bias</strong>, ABC (<span class="en">automatic bias control</span>).</p>
+
+<h3>Cuánta precisión hace falta</h3>
+
+<p>Mucha. Si un hijo se aparta del nulo en un voltaje $\delta V$, deja pasar un campo constante proporcional a $\delta V$: una portadora residual. La norma la limita a −26 dB respecto de la señal. Haciendo la cuenta, eso exige sostener cada hijo dentro de <strong>entre el 1 y el 3 % de $\Vpi$</strong>, según la excursión que se use: unas decenas de milivolts, o pocos grados de fase óptica, de forma permanente y sin interrumpir el tráfico.</p>
+
+<h2>La idea: mover un poquito y mirar</h2>
+
+<p>El lazo tiene un problema de observación. Lo único que puede medir es la potencia óptica media a la salida, con un fotodiodo lento que toma una pequeña fracción de la luz (el <span class="glosa">fotodiodo monitor</span>). Y la potencia media, sola, no dice de qué lado del nulo se está.</p>
+
+<p>La solución es la de cualquier detección sincrónica: sumar al bias una oscilación muy chica y muy lenta, de frecuencia conocida —un <strong><span class="en">dither</span></strong> o tono piloto, típicamente de kilohertz—, y mirar cómo responde la potencia <em>a esa frecuencia</em>.</p>
+
+<figure class="fig" id="fig-dither">
+<figcaption><span class="rotulo">Figura 10.1</span> Un dither sobre el bias y lo que ve el fotodiodo monitor. En la pendiente de la curva, la potencia copia al dither. En el nulo o en el pico, la curva es simétrica y la potencia sube en las dos mitades del ciclo: responde al doble de frecuencia.</figcaption>
+</figure>
+
+<p>La figura muestra la idea sin necesidad de cuentas. En una zona con pendiente, la potencia sigue al dither: aparece una componente a la frecuencia $f$ del tono, cuya amplitud es proporcional a la pendiente y cuyo signo dice si la curva sube o baja. En el fondo del nulo la pendiente es cero y esa componente <strong>desaparece</strong>; lo que queda es una oscilación al doble de frecuencia, $2f$, porque la potencia sube tanto cuando el dither va hacia un lado como cuando va hacia el otro.</p>
+
+<h3>Con fórmulas</h3>
+
+<p>La potencia de un MZM es $P = \tfrac12[1 + \cos(\pi v/\Vpi)]$. Con $v = v_b + d\sin(2\pi f t)$ y la expansión en funciones de Bessel, las componentes detectadas son</p>
+
+$$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{d}{\Vpi}\right),\qquad P_{2f} \;\propto\; \cos\!\left(\pi\frac{v_b}{\Vpi}\right) J_2\!\left(\pi\frac{d}{\Vpi}\right).$$
+
+<figure class="fig" id="fig-error">
+<figcaption><span class="rotulo">Figura 10.2</span> Las dos componentes en función del bias. La componente a $f$ cruza por cero en el nulo y en el pico, con pendientes opuestas: es una señal de error lista para un lazo. La componente a $2f$ es máxima justo ahí, con signo distinto en cada uno.</figcaption>
+</figure>
+
+<p>La componente a $f$ es exactamente lo que necesita un controlador: vale cero en el objetivo, y su signo indica hacia dónde corregir. Un integrador que empuje el bias en sentido contrario al error lleva el modulador al nulo y lo mantiene ahí. El signo de la realimentación decide si el lazo se engancha en el nulo o en el pico (son los dos ceros de la curva), y la componente a $2f$ sirve de confirmación.</p>
+
+<p>Para la <strong>cuadratura</strong> (IM-DD) se hace al revés: ahí la componente a $f$ es máxima y la de $2f$ se anula, así que el lazo usa la de $2f$ como error.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Con datos encima</span>
+<p>Las fórmulas anteriores son sin señal. Con el modulador transmitiendo, la señal de datos pasea al MZM por toda la curva, y la respuesta al dither queda multiplicada por un promedio que depende de la excursión: $\mathbb{E}[\cos(\pi u/\Vpi)]$. Con excursión chica vale casi 1; con una señal binaria de excursión completa vale −1, y <strong>el signo del lazo se invierte</strong>. La ganancia del control de bias depende de cuánta excursión eligió el DSP. Cambiar de formato o de nivel de excitación sin avisarle al lazo puede desengancharlo.</p>
+</div>
+
+<h2>El padre es más difícil</h2>
+
+<p>Para los hijos, minimizar la potencia media ya orienta bastante. Para la fase del padre, no: si las señales I y Q son independientes, la potencia media de salida es la misma con el padre en 90°, en 80° o en 0°. Los dos campos se suman en potencia sea cual sea el ángulo.</p>
+
+<p>Lo que sí cambia es la <em>correlación</em> entre I y Q en la potencia instantánea: fuera de cuadratura aparece un término cruzado proporcional a $I \cdot Q \cdot \cos\theta$. Dos formas de detectarlo:</p>
+
+<ul>
+<li>Poner un dither de frecuencia $f_1$ en el hijo I y otro de frecuencia $f_2$ en el hijo Q, y buscar en el fotodiodo la componente en $f_1 \pm f_2$. Solo existe si los ejes no son perpendiculares, y su amplitud es proporcional a $\cos\theta$: cero en cuadratura.</li>
+<li>Medir la potencia de RF del término cruzado con un detector más rápido y minimizarla, sin dither.</li>
+</ul>
+
+<h2>Seis lazos y un microcontrolador</h2>
+
+<p>Un modulador IQ de doble polarización tiene seis puntos de trabajo: cuatro nulos y dos cuadraturas. Un control típico:</p>
+
+<ul>
+<li>toma alrededor del 5 % de la luz de salida para uno o dos fotodiodos monitores;</li>
+<li>aplica dithers distinguibles (frecuencias distintas, o turnos en el tiempo) a cada bias;</li>
+<li>digitaliza la señal del monitor con un conversor lento y de mucha resolución (del orden de 24 bits, decenas de muestras por segundo);</li>
+<li>correlaciona con cada dither, calcula las seis señales de error y corre seis controladores proporcional-integral;</li>
+<li>actualiza los bias con conversores de 16 bits.</li>
+</ul>
+
+<p>Todo eso pasa en escalas de milisegundos a segundos. No vive en el ASIC del DSP sino en el <strong>microcontrolador del módulo</strong>, como firmware.</p>
+
+<p>El actuador depende de la plataforma. En niobato clásico es un voltaje sobre electrodos de continua (con $\Vpi$ propios: en un modulador IQ comercial, unos 6 V para los hijos y 9,5 V para el padre). En silicio y en niobato de película delgada suele ser un <strong>calefactor</strong> sobre un brazo, y el dither se aplica a la potencia del calefactor: más estable a largo plazo, pero con consumo permanente y algo de acoplamiento térmico entre lazos vecinos.</p>
+
+<h2>Lo que cuesta</h2>
+
+<p>El dither es, por diseño, una perturbación de la señal. Se lo hace lo bastante chico para que la penalidad sea de décimas de dB, pero no puede ser arbitrariamente chico porque el lazo dejaría de verlo entre el ruido. La norma lo contempla explícitamente: además del límite de −26 dB para la portadora residual media, admite hasta −20 dB de valor instantáneo, con la aclaración de que ese margen es para el control de bias.</p>
+
+<p>Existen también controles <span class="en">sin dither</span>, que solo observan potencias y sus gradientes; evitan la perturbación a cambio de una convergencia más delicada.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Aunque el control de bias sea firmware, el DSP no es ajeno:</p>
+<ul>
+<li><strong>Puede generar los tonos.</strong> En lugar de sumar el dither en los electrodos de continua, se lo puede sintetizar digitalmente y mandarlo por el propio DAC de datos.</li>
+<li><strong>Ve el resultado.</strong> El DSP de recepción (del módulo remoto, o del propio en lazo cerrado) mide directamente la portadora residual y el error de cuadratura sobre la constelación: es el mejor sensor de bias que existe, aunque lento de realimentar.</li>
+<li><strong>Condiciona el lazo.</strong> La excursión, el formato y la predistorsión cambian la ganancia y hasta el signo de las señales de error.</li>
+<li><strong>Depende de él.</strong> Durante el arranque, el transmisor no puede emitir tráfico válido hasta que los seis lazos converjan; la secuencia de encendido del módulo coordina ambas cosas.</li>
+</ul>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El punto de trabajo deriva con la temperatura, el tiempo y la potencia óptica. Hay que sostenerlo dentro de un 1 a 3 % de $\Vpi$ con el enlace en servicio.</li>
+<li>Un dither lento sobre el bias, visto por un fotodiodo monitor, da una señal de error: la componente a $f$ se anula en el nulo y cambia de signo al cruzarlo.</li>
+<li>El padre no se puede ajustar por potencia media; se usa el batido entre los dithers de I y de Q.</li>
+<li>Seis lazos lentos en el microcontrolador del módulo. El DSP influye en ellos a través de la excursión, y puede generar los tonos y medir el resultado.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>El lazo de un hijo detecta componente a $f$ nula y componente a $2f$ grande. ¿Alcanza para saber que está en el nulo?</summary>
+<div><p>No: en el pico pasa lo mismo. Los distingue el <em>signo</em> de la componente a $2f$ (o el nivel de potencia media: mínimo en el nulo, máximo en el pico).</p></div>
+</details>
+<details><summary>¿Por qué no se puede fijar la fase del padre buscando un mínimo o un máximo de potencia media?</summary>
+<div><p>Porque con I y Q independientes la potencia media es $\overline{|E_I|^2} + \overline{|E_Q|^2}$ para cualquier ángulo: el término cruzado promedia cero. No hay extremo que buscar.</p></div>
+</details>
+<details><summary>Tu equipo sube la excursión de 0,5 a 0,9 $\Vpi$ y el control de bias tarda mucho más en converger y queda menos preciso. ¿Por qué podría ser?</summary>
+<div><p>La respuesta al dither está multiplicada por un factor que depende de la excursión de la señal de datos. Para una señal QAM con filtro de pulso, ese factor baja de alrededor de 0,85 a alrededor de 0,55 al pasar de 0,5 a 0,9 $\Vpi$: la ganancia del lazo cayó un tercio, y un controlador ajustado para la excursión anterior responde más lento. En el caso extremo de una señal binaria a excursión completa el factor llega a −1, y un lazo sin corregir se iría al pico en lugar del nulo.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap10.js"></script>
+</body>
+</html>

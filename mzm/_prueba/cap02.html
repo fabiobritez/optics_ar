@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba — Capítulo 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Prueba — La luz como señal</h1>
+<p class="bajada">Página de prueba de las figuras del capítulo. Parámetros opcionales: <code>?fig-id=v1,v2</code> fija los deslizadores en orden; <code>clic=fig-id:k</code> pulsa la opción k.</p>
+<figure
+class="fig"
+id="fig-portadora"><figcaption><span
+class="rotulo">Figura
+2.1</span>
+La
+portadora
+óptica
+y
+su
+fasor:
+amplitud
+y
+fase
+de
+la
+envolvente
+compleja
+fijan
+el
+campo
+en
+el
+tiempo.</figcaption></figure>
+</main>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/sitio.js"></script>
+<script src="../js/graf.js"></script>
+<script src="../js/figs/cap02.js"></script>
+<script>
+/* Solo para pruebas: fija estados desde la URL. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  (q.get('clic') || '').split(';').forEach(function (s) {
+    var p = s.split(':'), f = document.getElementById(p[0]);
+    if (!f) return;
+    var b = f.querySelectorAll('.opciones button')[+p[1]];
+    if (b) b.click();
+  });
+  q.forEach(function (val, key) {
+    var f = document.getElementById(key);
+    if (!f) return;
+    val.split(',').forEach(function (v, i) {
+      var inp = f.querySelectorAll('input[type=range]')[i];
+      if (inp && v !== '') { inp.value = v; inp.dispatchEvent(new Event('input')); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

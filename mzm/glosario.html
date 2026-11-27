@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glosario y referencias — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<p class="rotulo" style="margin:0">Apéndice</p>
+<h1>Glosario y referencias</h1>
+<p class="bajada">Los términos del sitio en una página, con el capítulo donde se explican, y dónde seguir leyendo.</p>
+
+<h2>Glosario</h2>
+
+<dl class="glosario">
+<dt>ABC <span class="en">(automatic bias control)</span></dt>
+<dd>Lazo de control que mantiene cada interferómetro en su punto de trabajo. <a href="10-bias.html">Cap.&nbsp;10</a>.</dd>
+
+<dt>Anillo resonante <span class="en">(micro-ring)</span></dt>
+<dd>Guía cerrada sobre sí misma que atrapa la luz en resonancia. Modulador diminuto y eficiente, pero de banda óptica muy angosta y sensible a la temperatura. <a href="14-alternativas.html">Cap.&nbsp;14</a>.</dd>
+
+<dt>Aprendizaje indirecto y directo <span class="en">(ILA, DLA)</span></dt>
+<dd>Las dos formas de entrenar un predistorsionador: copiar un post-compensador, u optimizar a través de un modelo del transmisor. <a href="13-compensar.html">Cap.&nbsp;13</a>.</dd>
+
+<dt>Bandas laterales</dt>
+<dd>Líneas del espectro óptico que aparecen a ambos lados de la portadora al modular con un tono. Sus amplitudes son funciones de Bessel. <a href="11-medir.html">Cap.&nbsp;11</a>.</dd>
+
+<dt>Bias</dt>
+<dd>Punto de trabajo de un MZM: el voltaje (o la fase) estático alrededor del cual se mueve la señal. Los tres con nombre son pico, cuadratura y nulo. <a href="05-mzm.html">Cap.&nbsp;5</a>.</dd>
+
+<dt>CDM <span class="en">(coherent driver modulator)</span></dt>
+<dd>Driver y modulador IQ de doble polarización en un mismo encapsulado, normalizado por la OIF (HB-CDM). <a href="01-mapa.html">Cap.&nbsp;1</a>, <a href="11-medir.html">cap.&nbsp;11</a>. Tratado a fondo en el <a href="12-electrico.html">cap.&nbsp;12</a>.</dd>
+
+<dt>Chirp</dt>
+<dd>Modulación de fase no deseada que acompaña a la de amplitud. Nulo en un MZM push-pull ideal. <a href="05-mzm.html">Cap.&nbsp;5</a>.</dd>
+
+<dt>Cuadratura</dt>
+<dd>Dos sentidos. (1) Punto de bias a mitad de camino entre pico y nulo, $v = \pm\Vpi/2$, donde la potencia es lineal con el voltaje. (2) La componente Q de la señal, a 90° de la componente en fase; «el padre en cuadratura» significa 90° entre los ejes I y Q.</dd>
+
+<dt>DAC óptico</dt>
+<dd>Modulador de electrodo segmentado en el que cada segmento recibe una señal binaria y la suma de desfases hace la conversión D/A. <a href="16-frontera.html">Cap.&nbsp;16</a>.</dd>
+
+<dt>DCO, ACO</dt>
+<dd>Módulo coherente con el DSP adentro (interfaz digital) o sin él (interfaz analógica). <a href="15-industria.html">Cap.&nbsp;15</a>.</dd>
+
+<dt>Desbalance I-Q</dt>
+<dd>Diferencia de ganancia entre los caminos I y Q. Vuelve rectangular la constelación. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>Dither</dt>
+<dd>Tono piloto lento y de pequeña amplitud que se suma al bias para que el lazo de control pueda medir la pendiente de la curva. <a href="10-bias.html">Cap.&nbsp;10</a>.</dd>
+
+<dt>DML <span class="en">(directly modulated laser)</span></dt>
+<dd>Láser cuya corriente se modula con los datos. Sin modulador externo, con mucho chirp. <a href="14-alternativas.html">Cap.&nbsp;14</a>.</dd>
+
+<dt>DPD <span class="en">(digital pre-distortion)</span></dt>
+<dd>Corrección digital, antes del DAC, de las no linealidades del transmisor. El arcoseno es el caso más simple. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>DP-IQM</dt>
+<dd>Modulador IQ de doble polarización: dos moduladores IQ más un combinador de polarización. Cuatro MZM hijos. <a href="07-iq.html">Cap.&nbsp;7</a>.</dd>
+
+<dt>Driver</dt>
+<dd>Amplificador lineal de banda ancha entre el DAC y el modulador. Lleva cientos de milivolts a varios volts. <a href="01-mapa.html">Cap.&nbsp;1</a>.</dd>
+
+<dt>Dual-drive</dt>
+<dd>MZM con una señal independiente por brazo. Permite ajustar el chirp o, en el límite, generar cualquier punto de un disco del plano complejo con un solo interferómetro. <a href="08-real.html">Cap.&nbsp;8</a>, <a href="14-alternativas.html">cap.&nbsp;14</a>.</dd>
+
+<dt>EAM, EML</dt>
+<dd>Modulador de electroabsorción: un atenuador controlado por voltaje. Integrado con su láser es un EML, el transmisor habitual de detección directa. <a href="14-alternativas.html">Cap.&nbsp;14</a>.</dd>
+
+<dt>ENOB <span class="en">(effective number of bits)</span></dt>
+<dd>Resolución efectiva de un conversor, contando ruido y distorsión. De 4 a 6 bits en los DAC de alta velocidad.</dd>
+
+<dt>Envolvente compleja</dt>
+<dd>$\tilde A(t) = I(t) + \j Q(t)$: la señal en banda base que, multiplicada por la portadora óptica, da el campo. <a href="02-luz.html">Cap.&nbsp;2</a>.</dd>
+
+<dt>Error de cuadratura</dt>
+<dd>Desviación respecto de 90° de la fase entre I y Q. Inclina la constelación en un rombo. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>EVM <span class="en">(error vector magnitude)</span></dt>
+<dd>Distancia eficaz entre los símbolos medidos y los ideales, en porcentaje. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>Excursión <span class="en">(driving swing)</span></dt>
+<dd>Rango de voltaje que recorre la señal sobre la curva del modulador, en fracciones de $\Vpi$. <a href="06-modular.html">Cap.&nbsp;6</a>, <a href="09-dsp.html">cap.&nbsp;9</a>.</dd>
+
+<dt>Extinción, relación de <span class="en">(ER, extinction ratio)</span></dt>
+<dd>Cociente entre la potencia máxima y la mínima de un interferómetro. Finita cuando los brazos no están balanceados. <a href="03-interferencia.html">Cap.&nbsp;3</a>, <a href="08-real.html">cap.&nbsp;8</a>.</dd>
+
+<dt>Factor de cresta / PAPR</dt>
+<dd>Cociente entre el pico y el valor eficaz de una señal (factor de cresta) o entre sus potencias (PAPR); en dB son el mismo número. Determina cuánta excursión media se puede usar. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>Hijo, padre</dt>
+<dd>En un modulador IQ, los dos MZM que modulan I y Q son los hijos; el interferómetro exterior que los combina a 90° es el padre. <a href="07-iq.html">Cap.&nbsp;7</a>.</dd>
+
+<dt>IC-TROSA, ICR</dt>
+<dd>Subconjuntos ópticos normalizados por la OIF: transmisor y receptor integrados (y a veces el láser), y receptor coherente integrado. <a href="12-electrico.html">Cap.&nbsp;12</a>, <a href="15-industria.html">cap.&nbsp;15</a>.</dd>
+
+<dt>Imagen</dt>
+<dd>Copia espejada del espectro de la señal que aparece cuando I y Q no están balanceados. <a href="09-dsp.html">Cap.&nbsp;9</a>, <a href="11-medir.html">cap.&nbsp;11</a>.</dd>
+
+<dt>IM-DD</dt>
+<dd>Modulación de intensidad con detección directa: se modula la potencia y se detecta con un fotodiodo. <a href="06-modular.html">Cap.&nbsp;6</a>.</dd>
+
+<dt>InP</dt>
+<dd>Fosfuro de indio. Semiconductor con el que se fabrican moduladores compactos y eficientes, además de láseres y amplificadores. <a href="08-real.html">Cap.&nbsp;8</a>.</dd>
+
+<dt>MZI, MZM</dt>
+<dd>Interferómetro y modulador Mach-Zehnder. El modulador es el interferómetro con desfasadores electro-ópticos en sus brazos. <a href="03-interferencia.html">Cap.&nbsp;3</a>, <a href="05-mzm.html">cap.&nbsp;5</a>.</dd>
+
+<dt>Nulo</dt>
+<dd>Punto de bias de mínima transmisión, $v = \pm\Vpi$. El campo pasa por cero y cambia de signo: es el punto de trabajo coherente.</dd>
+
+<dt>Onda viajera <span class="en">(travelling-wave)</span></dt>
+<dd>Electrodo diseñado como línea de transmisión, para que la señal eléctrica acompañe a la luz. <a href="08-real.html">Cap.&nbsp;8</a>.</dd>
+
+<dt>Pérdida de inserción</dt>
+<dd>Atenuación óptica del dispositivo en su punto de máxima transmisión.</dd>
+
+<dt>Pérdida de modulación</dt>
+<dd>Potencia que se deja de aprovechar por no excitar el modulador a fondo todo el tiempo. <a href="06-modular.html">Cap.&nbsp;6</a>, <a href="09-dsp.html">cap.&nbsp;9</a>.</dd>
+
+<dt>Pico</dt>
+<dd>Punto de bias de máxima transmisión, $v = 0$.</dd>
+
+<dt>Pockels, efecto</dt>
+<dd>Cambio del índice de refracción proporcional al campo eléctrico aplicado. La base de los moduladores de niobato de litio. <a href="04-fase.html">Cap.&nbsp;4</a>.</dd>
+
+<dt>Portadora residual</dt>
+<dd>Luz sin modular que se escapa cuando un hijo no está exactamente en el nulo o tiene extinción finita. En la constelación es un corrimiento del centro; la norma lo llama offset de continua I-Q.</dd>
+
+<dt>Pre-énfasis <span class="en">(DPE)</span></dt>
+<dd>Filtro digital que refuerza las frecuencias altas para compensar el pasabajos del DAC, el driver y el modulador. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>Push-pull</dt>
+<dd>Excitación de los dos brazos de un MZM con signos opuestos. Anula el chirp. <a href="05-mzm.html">Cap.&nbsp;5</a>.</dd>
+
+<dt>Recorte <span class="en">(clipping)</span></dt>
+<dd>Limitar digitalmente los picos de la señal para aprovechar mejor el fondo de escala del DAC. <a href="12-electrico.html">Cap.&nbsp;12</a>.</dd>
+
+<dt>Skew</dt>
+<dd>Diferencia de retardo entre dos carriles, típicamente entre I y Q. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>TFLN <span class="en">(thin-film lithium niobate)</span></dt>
+<dd>Niobato de litio en película delgada sobre aislante (también LNOI). <a href="08-real.html">Cap.&nbsp;8</a>, <a href="16-frontera.html">cap.&nbsp;16</a>.</dd>
+
+<dt>Volterra, serie de</dt>
+<dd>Modelo general de un sistema no lineal con memoria: convoluciones con productos de muestras retrasadas. <a href="13-compensar.html">Cap.&nbsp;13</a>.</dd>
+
+<dt>$\Vpi L$</dt>
+<dd>Producto del voltaje de media onda por la longitud del electrodo, en V·cm. Figura de mérito de eficiencia de una plataforma.</dd>
+
+<dt>$\Vpi$ (voltaje de media onda)</dt>
+<dd>En un MZM, el voltaje que cambia en $\pi$ la diferencia de fase entre los brazos: lleva la salida del pico al nulo. <a href="04-fase.html">Cap.&nbsp;4</a>, <a href="05-mzm.html">cap.&nbsp;5</a>.</dd>
+
+<dt>Widely linear</dt>
+<dd>Procesamiento que trata por separado la señal y su conjugada (o, lo que es igual, I y Q como señales reales). Necesario para corregir desbalances I-Q. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+</dl>
+
+<h2 id="referencias">Referencias</h2>
+
+<h3>Para empezar</h3>
+<ol class="refs">
+<li>K. Kikuchi, «Fundamentals of Coherent Optical Fiber Communications», <em>J. Lightwave Technol.</em> 34(1), 157–179 (2016). Acceso abierto. El mejor punto de partida para todo el sistema coherente. <a href="https://doi.org/10.1109/JLT.2015.2463719">doi:10.1109/JLT.2015.2463719</a></li>
+<li>P. J. Winzer y R.-J. Essiambre, «Advanced Optical Modulation Formats», <em>Proc. IEEE</em> 94(5), 952–985 (2006). Cómo se genera cada formato con moduladores Mach-Zehnder.</li>
+<li>M. Seimetz, <em>High-Order Modulation for Optical Fiber Transmission</em>, Springer (2009). El libro más cercano al tema de este sitio: transmisores para QAM y sus penalidades. <a href="https://link.springer.com/book/10.1007/978-3-540-93771-5">Springer</a></li>
+<li>G. P. Agrawal, <em>Fiber-Optic Communication Systems</em>, 5.ª ed., Wiley (2021). El texto general de sistemas ópticos.</li>
+</ol>
+
+<h3>El lado del DSP</h3>
+<ol class="refs" start="5">
+<li>M. S. Faruk y S. J. Savory, «Digital Signal Processing for Coherent Transceivers Employing Multilevel Formats», <em>J. Lightwave Technol.</em> 35(5) (2017). De ahí salen las tolerancias de desbalance, cuadratura y skew del capítulo 9. <a href="https://www.repository.cam.ac.uk/bitstream/1810/263634/1/Faruk_et_al-2017-Journal_of_Lightwave_Technology-AM.pdf">Manuscrito abierto</a></li>
+<li>S. J. Savory, «Digital Coherent Optical Receivers: Algorithms and Subsystems», <em>IEEE J. Sel. Top. Quantum Electron.</em> 16(5), 1164–1179 (2010).</li>
+<li>Z. He, <em>Advanced Digital Signal Processing for High Spectral Efficiency Multidimensional Transmission</em>, tesis doctoral, Chalmers (2024). Los capítulos 2 y 3 modelan el transmisor: pre-énfasis, arcoseno, tablas y Volterra. <a href="https://research.chalmers.se/publication/540963/file/540963_Fulltext.pdf">Texto completo</a></li>
+<li>V. Bajaj et al., «Deep Neural Network-Based Digital Pre-distortion for High Baudrate Optical Coherent Transmission», <em>J. Lightwave Technol.</em> 40(3) (2022). Predistorsión con memoria a 128 GBd. <a href="https://repository.tudelft.nl/record/uuid:cb337d48-3cb9-47e4-8d1a-28d2db2d1d54">Repositorio TU Delft</a></li>
+<li>A. Napoli et al., «Digital Predistortion Techniques for Finite Extinction Ratio IQ Mach–Zehnder Modulators», <em>J. Lightwave Technol.</em> 35(19) (2017).</li>
+<li>D. R. García y M. R. Hueda, «Superscalar Parallel Carrier Phase Recovery with Transmitter I/Q Imbalance Compensation» (2021). Por qué el desbalance del transmisor es difícil de corregir en el receptor. <a href="https://arxiv.org/abs/2110.04216">arXiv:2110.04216</a></li>
+<li>T. Sasai et al., «Wiener-Hammerstein model and its learning for nonlinear digital pre-distortion of optical transmitters» (2020). <a href="https://arxiv.org/abs/2012.08046">arXiv:2012.08046</a></li>
+<li>C. Fludger y T. Duthel, «Transmitter self-calibration of time delay and frequency response for high baud-rate QAM transceivers», patente US 9991953 B1 (2018). Autocalibración con fotodiodo lento. <a href="https://patents.google.com/patent/US9991953B1/en">Google Patents</a></li>
+</ol>
+
+<h3>El dispositivo y las plataformas</h3>
+<ol class="refs" start="13">
+<li>E. L. Wooten et al., «A review of lithium niobate modulators for fiber-optic communications systems», <em>IEEE J. Sel. Top. Quantum Electron.</em> 6(1), 69–82 (2000). El clásico sobre niobato de litio.</li>
+<li>D. Zhu et al., «Integrated photonics on thin-film lithium niobate», <em>Adv. Opt. Photon.</em> 13, 242 (2021). Revisión abierta; la mejor explicación de electrodos de onda viajera. <a href="https://arxiv.org/abs/2102.11956">arXiv:2102.11956</a></li>
+<li>C. Wang et al., «Integrated lithium niobate electro-optic modulators operating at CMOS-compatible voltages», <em>Nature</em> 562, 101 (2018). <a href="https://www.nature.com/articles/s41586-018-0551-y">nature.com</a></li>
+<li>A. Rahim et al., «Taking silicon photonics modulators to a higher performance level: state-of-the-art and a review of new technologies», <em>Adv. Photonics</em> 3, 024003 (2021). Abierta, con tablas de valores típicos y récords. <a href="https://doi.org/10.1117/1.AP.3.2.024003">doi:10.1117/1.AP.3.2.024003</a></li>
+<li>G. T. Reed et al., «Recent breakthroughs in carrier depletion based silicon optical modulators», <em>Nanophotonics</em> 3, 229 (2014). <a href="https://doi.org/10.1515/nanoph-2013-0016">doi:10.1515/nanoph-2013-0016</a></li>
+<li>R. A. Soref y B. R. Bennett, «Electrooptical effects in silicon», <em>IEEE J. Quantum Electron.</em> 23(1), 123–129 (1987). Las fórmulas empíricas de la dispersión de plasma.</li>
+<li>P. W. Juodawlkis et al., «InGaAsP/InP quantum-well electrorefractive modulators with sub-volt Vπ», Proc. SPIE (2004). Explicación clara del mecanismo en InP. <a href="https://pmg.mit.edu/documents/DefenseandSecurity2004Juodawlkis.pdf">PDF</a></li>
+<li>M. Xu et al., «High-performance coherent optical modulators based on thin-film lithium niobate platform», <em>Nat. Commun.</em> 11, 3911 (2020). Incluye una tabla comparativa de plataformas. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7411015/">Acceso abierto</a></li>
+<li>M. Burla et al., «500 GHz plasmonic Mach-Zehnder modulator enabling sub-THz microwave photonics», <em>APL Photonics</em> 4, 056106 (2019). <a href="https://arxiv.org/abs/1901.00477">arXiv:1901.00477</a></li>
+</ol>
+
+<h3>Alternativas al Mach-Zehnder</h3>
+<ol class="refs" start="22">
+<li>Y. Yuan et al., «A 5×200 Gbps microring modulator silicon chip empowered by two-segment Z-shape junctions», <em>Nat. Commun.</em> (2024). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10831040/">Acceso abierto</a></li>
+<li>A. Geravand et al., «Ultrafast Coherent Dynamics of Microring Modulators», <em>Nat. Photon.</em> (2025). Anillos en los brazos de un Mach-Zehnder para coherente. <a href="https://arxiv.org/abs/2412.17986">arXiv:2412.17986</a></li>
+<li>J. Piprek, Y.-J. Chiu y J. E. Bowers, «Analysis of Multi-Quantum Well Electroabsorption Modulators» (UCSB). <a href="https://optoelectronics.ece.ucsb.edu/sites/default/files/2017-03/piprek02pw.pdf">PDF</a></li>
+<li>Z. Liu et al., «Modulator-free quadrature amplitude modulation signal synthesis», <em>Nat. Commun.</em> 5, 5911 (2014). Coherente con láseres modulados directamente. <a href="https://discovery.ucl.ac.uk/id/eprint/10055090/1/Liu_ncomms6911.pdf">Acceso abierto</a></li>
+<li>G.-W. Lu et al., «40-Gbaud 16-QAM transmitter using tandem IQ modulators with binary driving electronic signals», <em>Opt. Express</em> 18, 23062 (2010). <a href="https://research.chalmers.se/en/publication/127763">Chalmers</a></li>
+</ol>
+
+<h3>Normas y hojas de datos</h3>
+<ol class="refs" start="27">
+<li>OIF, <em>Implementation Agreement for High Bandwidth Coherent Driver Modulator</em>, OIF-HB-CDM-02.0 (2021). Cómo se especifica la interfaz entre el DSP y el modulador. <a href="https://www.oiforum.com/wp-content/uploads/OIF-HB-CDM-02.0.pdf">PDF</a></li>
+<li>OIF, <em>400ZR</em>, OIF-400ZR-02.0 (2022). <a href="https://www.oiforum.com/wp-content/uploads/OIF-400ZR-02.0.pdf">PDF</a></li>
+<li>OIF, <em>800ZR</em>, OIF-800ZR-01.0 (2024). <a href="https://oiforum.com/wp-content/uploads/OIF-800ZR-01.0.pdf">PDF</a></li>
+<li>OIF, <em>1600ZR</em>, OIF-1600ZR-01.0 (2026). <a href="https://www.oiforum.com/wp-content/uploads/OIF-1600ZR-01.0.pdf">PDF</a></li>
+<li>OIF, <em>Implementation Agreement for Integrated Coherent Transmit-Receive Optical Sub Assembly</em>, OIF-IC-TROSA-01.0 (2019). <a href="https://www.oiforum.com/wp-content/uploads/OIF-IC-TROSA-01.0.pdf">PDF</a></li>
+<li>OIF, <em>800LR</em>, OIF-800LR-01.0 (2025). <a href="https://www.oiforum.com/wp-content/uploads/OIF-800LR-01.0.pdf">PDF</a></li>
+<li>Exail (ex iXblue), hoja de datos de la serie MXAN-LN (moduladores de intensidad de niobato de litio). El ejemplo del capítulo 11. <a href="https://lasercomponents.com/fileadmin/user_upload/home/Datasheets/ixblue/mxan-ln-modulators.pdf">PDF</a></li>
+<li>S. P. Bhandare et al., «Automatic bias stabilization of dual-polarization in-phase and quadrature optical modulator», solicitud de patente US 2016/0282638 A1. Un control de bias de seis lazos descrito con detalle. <a href="https://patents.google.com/patent/US20160282638A1/en">Google Patents</a></li>
+</ol>
+
+<div class="nota ojo">
+<span class="rotulo">Sobre los números</span>
+<p>Los valores «típicos» de este sitio salen de las fuentes de arriba y de anuncios de fabricantes hasta noviembre de 2026. Algunas tablas (pérdida de modulación con filtro de pulso, factor de cresta) son simulaciones hechas para este sitio y están indicadas como tales en su leyenda. Tomalos como órdenes de magnitud para ubicarte, no como especificaciones: las de tu proyecto mandan.</p>
+</div>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo que el DSP hace por el modulador — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Lo que el DSP hace por el modulador</h1>
+
+<p>Este es el capítulo al que apuntaban todos los anteriores. Ya sabés qué es un modulador IQ y en qué se aparta del ideal. Ahora lo miramos desde tu lado: qué decisiones toma y qué correcciones aplica el DSP de transmisión para que, a pesar de todo, la luz que sale se parezca a la constelación que calculó.</p>
+
+<figure class="fig">
+<div class="esquema desliza">
+<svg viewBox="0 0 900 96" style="min-width:660px" role="img" aria-label="Cadena del DSP de transmisión: símbolos, filtro de pulso, pre-énfasis, predistorsión no lineal, ajuste por carril, recorte y DAC.">
+  <defs><marker id="m-h9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="punta"/></marker></defs>
+  <g>
+    <rect class="caja" x="4" y="24" width="100" height="48" rx="8"/><text x="54" y="45" text-anchor="middle">Símbolos</text><text class="chico" x="54" y="61" text-anchor="middle">16QAM, PCS…</text>
+    <rect class="caja" x="132" y="24" width="100" height="48" rx="8"/><text x="182" y="45" text-anchor="middle">Filtro</text><text class="chico" x="182" y="61" text-anchor="middle">de pulso</text>
+    <rect class="caja foco" x="260" y="24" width="110" height="48" rx="8"/><text x="315" y="45" text-anchor="middle">Pre-énfasis</text><text class="chico" x="315" y="61" text-anchor="middle">ancho de banda</text>
+    <rect class="caja foco" x="398" y="24" width="120" height="48" rx="8"/><text x="458" y="45" text-anchor="middle">Predistorsión</text><text class="chico" x="458" y="61" text-anchor="middle">no linealidad</text>
+    <rect class="caja foco" x="546" y="24" width="120" height="48" rx="8"/><text x="606" y="45" text-anchor="middle">Por carril</text><text class="chico" x="606" y="61" text-anchor="middle">skew · balance</text>
+    <rect class="caja foco" x="694" y="24" width="90" height="48" rx="8"/><text x="739" y="45" text-anchor="middle">Recorte</text><text class="chico" x="739" y="61" text-anchor="middle">y escala</text>
+    <rect class="caja" x="812" y="24" width="80" height="48" rx="8"/><text x="852" y="53" text-anchor="middle">4 × DAC</text>
+  </g>
+  <path class="hilo" d="M104 48H130" marker-end="url(#m-h9)"/><path class="hilo" d="M232 48H258" marker-end="url(#m-h9)"/><path class="hilo" d="M370 48H396" marker-end="url(#m-h9)"/><path class="hilo" d="M518 48H544" marker-end="url(#m-h9)"/><path class="hilo" d="M666 48H692" marker-end="url(#m-h9)"/><path class="hilo" d="M784 48H810" marker-end="url(#m-h9)"/>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 9.1</span> El final de la cadena del DSP de transmisión. Los bloques resaltados existen por culpa del DAC, el driver y el modulador. El orden y la forma exacta varían de un diseño a otro.</figcaption>
+</figure>
+
+<h2>La primera decisión: cuánta excursión</h2>
+
+<p>Antes de corregir nada hay que decidir qué fracción de la curva del modulador se va a usar. No es una corrección sino un punto de operación, y condiciona todo lo demás. El capítulo 6 planteó el dilema; ahora con constelaciones.</p>
+
+<p>Cada hijo recibe $M$ niveles de voltaje equiespaciados (4 para 16QAM, 8 para 64QAM) y los pasa por $\sin\!\left(\frac{\pi}{2}\frac{u}{\Vpi}\right)$. Los niveles internos casi no se enteran; los externos caen en la parte curva y salen <strong>comprimidos</strong>: la grilla se achica en los bordes.</p>
+
+<figure class="fig" id="fig-niveles">
+<figcaption><span class="rotulo">Figura 9.2</span> Niveles de voltaje equiespaciados (abajo) dan niveles de campo (izquierda) que se aprietan hacia los extremos. Subí la excursión y mirá cómo cae la pérdida de modulación mientras empeora el espaciado. Después activá la predistorsión.</figcaption>
+</figure>
+
+<p>Las tres lecturas de la figura son el compromiso completo:</p>
+
+<ul>
+<li><strong>Pérdida de modulación.</strong> Con poca excursión la mayor parte de la luz se queda sin modular: se radia en los combinadores. Cada dB perdido acá es un dB menos de potencia de salida y, si después hay un amplificador, un dB menos de relación señal-ruido óptica.</li>
+<li><strong>Compresión.</strong> Con mucha excursión los símbolos externos se acercan entre sí y al resto. Para el receptor es una distorsión de la constelación, que aumenta la tasa de errores.</li>
+<li><strong>Nivel externo.</strong> Cuánto se llega a aprovechar del campo máximo.</li>
+</ul>
+
+<figure class="fig" id="fig-perdida">
+<figcaption><span class="rotulo">Figura 9.3</span> Pérdida de modulación en función de la excursión para símbolos ideales, sin predistorsión. A excursión completa quedan solo las pérdidas del formato (0, −2,6 y −3,7 dB del capítulo 7), aliviadas un poco por la compresión.</figcaption>
+</figure>
+
+<h3>Con filtro de pulso, peor</h3>
+
+<p>Las figuras anteriores usan símbolos «desnudos». La señal real pasa antes por un filtro de pulso (raíz de coseno alzado con muy poco exceso de banda) que la vuelve casi gaussiana: pasa casi todo el tiempo cerca de cero y muy de vez en cuando hace picos altos. Lo que mide eso es el <span class="glosa">factor de cresta</span> (o PAPR): el cociente entre el pico y el valor eficaz.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Señal en un carril</th><th class="num">Factor de cresta</th></tr></thead>
+<tbody>
+<tr><td>16QAM, símbolos sin filtro</td><td class="num">2,6 dB</td></tr>
+<tr><td>16QAM con filtro de pulso (exceso de banda 0,1)</td><td class="num">8,3 dB</td></tr>
+<tr><td>64QAM con filtro de pulso (0,1)</td><td class="num">8,8 dB</td></tr>
+<tr><td>64QAM con conformado probabilístico (PCS) y filtro</td><td class="num">10,5 dB</td></tr>
+</tbody>
+<caption>Factor de cresta por carril, tomando como pico el valor que se supera una vez cada 10 000 muestras. Simulación; los valores exactos dependen del filtro y del criterio de pico.</caption>
+</table>
+</div>
+
+<p>Como los picos deben caer dentro de $\pm\Vpi$ (más allá la curva se da vuelta), el valor eficaz de la señal queda 8 o 10 dB por debajo. La consecuencia es que la pérdida de modulación real es bastante mayor que la de la figura 9.3:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Voltaje pico / $\Vpi$</th><th class="num">Pérdida de modulación</th><th class="num">Señal / distorsión</th><th class="num">Pérdida con arcoseno</th></tr></thead>
+<tbody>
+<tr><td class="num">0,3</td><td class="num">−15,4 dB</td><td class="num">47 dB</td><td class="num">−15,6 dB</td></tr>
+<tr><td class="num">0,5</td><td class="num">−11,1 dB</td><td class="num">38 dB</td><td class="num">−11,7 dB</td></tr>
+<tr><td class="num">0,7</td><td class="num">−8,4 dB</td><td class="num">32 dB</td><td class="num">−9,7 dB</td></tr>
+<tr><td class="num">0,9</td><td class="num">−6,6 dB</td><td class="num">28 dB</td><td class="num">−8,8 dB</td></tr>
+<tr><td class="num">1,0</td><td class="num">−5,8 dB</td><td class="num">26 dB</td><td class="num">−8,7 dB</td></tr>
+</tbody>
+<caption>64QAM con filtro de pulso (exceso de banda 0,1), picos recortados al nivel de 1 en 10 000. La pérdida de modulación está definida igual que en las figuras 9.2 y 9.3: por hijo, sin contar los 3 dB de la combinación I-Q, que se suman aparte. «Señal / distorsión» es solo la distorsión del seno, sin ruido y sin corregir. Simulación hecha para este sitio; sirve para ver tendencias, no como dato de un producto.</caption>
+</table>
+</div>
+
+<p>No hay un óptimo universal. Si el ruido dominante es eléctrico (DAC, driver), conviene excitar fuerte para que la señal óptica lo tape. Si lo que limita es la potencia de salida o el ruido de un amplificador óptico posterior, cada dB de pérdida de modulación duele. Y si el modulador es de silicio, con $\Vpi$ alto, muchas veces ni siquiera se puede elegir: el driver no da más.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>La excursión es, en la práctica, un producto de tres factores: la escala digital con que el DSP carga el DAC, la ganancia programada del driver y el $\Vpi$ del modulador a esa frecuencia. Suele ajustarse por calibración y queda como un parámetro de configuración del transmisor. Cuando alguien habla de «<span class="en">driving swing</span>», «índice de modulación» o «<span class="en">Vp/Vπ</span>», habla de esto.</p>
+</div>
+
+<h2>Predistorsión: deshacer el seno</h2>
+
+<p>La curva del modulador es conocida y no tiene memoria. Si el DSP quiere que el campo valga $y$ (normalizado entre $-1$ y $1$), puede calcular qué voltaje lo produce:</p>
+
+$$u = \frac{2\Vpi}{\pi}\,\arcsin(y).$$
+
+<p>Aplicado muestra a muestra antes del DAC, el conjunto <span class="glosa">arcoseno + seno</span> queda lineal. Activalo en la figura 9.2: los niveles de campo vuelven a estar equiespaciados. No es gratis, y los tres costos importan:</p>
+
+<ul>
+<li><strong>Agranda los picos.</strong> El arcoseno estira justamente las muestras grandes. El factor de cresta del voltaje sube de unos 8,7 dB a 9,4, 10,2, 11,4 o 12,2 dB según se use el 50, 70, 90 o 100 % de $\Vpi$.</li>
+<li><strong>Gasta resolución del DAC.</strong> Un DAC de 8 bits nominales tiene una resolución efectiva (ENOB) de 4 a 6 bits a estas frecuencias. Si los picos crecen y el fondo de escala es fijo, la señal útil usa menos códigos y el ruido de cuantización relativo sube.</li>
+<li><strong>Pierde potencia.</strong> Sin predistorsión, la compresión «regala» algo de potencia media. Con el campo linealizado, la pérdida de modulación a igual pico es hasta 3 dB mayor (última columna de la tabla).</li>
+</ul>
+
+<p>Por eso el arcoseno se acompaña siempre de un <strong>recorte</strong> (<span class="en">clipping</span>) digital de los picos más raros, y por eso no siempre conviene: con excursiones chicas el seno ya es casi lineal y la predistorsión no aporta nada.</p>
+
+<h3>Cuando la no linealidad tiene memoria</h3>
+
+<p>El seno del modulador es la no linealidad fácil. La difícil es la del <strong>driver</strong>, que satura de una forma que depende de la frecuencia y de la historia reciente de la señal. Un filtro seguido de una saturación produce distorsión que depende del patrón de símbolos, y eso un arcoseno no lo arregla. Para eso existen las predistorsiones digitales (DPD) con memoria: series de Volterra truncadas, polinomios con memoria, tablas indexadas por los últimos símbolos, y redes neuronales. Como referencia, en un experimento a 128 GBd una DPD con red neuronal ganó 1,6 dB de relación señal-ruido sobre una DPD puramente lineal con 64QAM, y permitió excitar un 50 % más fuerte. El <a href="13-compensar.html">capítulo 13</a> entra en estos modelos y en cómo se entrenan.</p>
+
+<h2>Pre-énfasis: deshacer el filtro</h2>
+
+<p>DAC, pistas, driver y modulador forman un pasabajos. En un experimento publicado a 128 GBd, por ejemplo, el DAC caía 3 dB a 24 GHz, el driver a 60 GHz y el modulador cerca de 41 GHz, con una señal que llega a 64 GHz. Sin corrección, los símbolos se pisan entre sí.</p>
+
+<p>La corrección es un filtro digital con la respuesta inversa, que refuerza las frecuencias altas antes del DAC: <strong>pre-énfasis digital</strong> (DPE). Es un FIR lineal por carril, de decenas a cientos de coeficientes.</p>
+
+<figure class="fig" id="fig-preenfasis">
+<figcaption><span class="rotulo">Figura 9.4</span> El canal analógico atenúa los agudos; el pre-énfasis los refuerza hasta un tope. El costo aparece en la última lectura: como el pico del DAC es fijo, reforzar los agudos obliga a bajar toda la señal.</figcaption>
+</figure>
+
+<p>El pre-énfasis tampoco es gratis, y el costo es otra vez el DAC. Invertir del todo un canal que cae 15 dB en el borde de banda significa amplificar 15 dB esa zona; la señal crece, y para que entre en el fondo de escala hay que achicarla entera. Lo que se gana en respuesta plana se pierde en amplitud útil y, por lo tanto, en relación señal a ruido de cuantización. Por eso nunca se invierte del todo:</p>
+
+$$P(f) = \frac{H^{*}(f)}{|H(f)|^2 + \varepsilon}.$$
+
+<p>Es el mismo compromiso que un ecualizador MMSE: donde el canal $H$ es bueno, se invierte; donde es muy malo, se lo deja caer. El término $\varepsilon$ crece cuanto peor es la resolución del DAC y mayor el factor de cresta. Lo que el transmisor deja sin corregir lo termina de ecualizar el receptor. Los límites del DAC que fijan ese compromiso —bits efectivos, recorte, fondo de escala— están en el <a href="12-electrico.html">capítulo 12</a>.</p>
+
+<h2>I y Q que no son gemelos</h2>
+
+<p>El modulador IQ ideal del capítulo 7 suponía dos caminos idénticos y un ángulo de 90° exacto. En uno real hay tres errores, y conviene escribirlos juntos:</p>
+
+$$\tilde A_{\text{sal}}(t) \;=\; g_I\, I\!\left(t - \tfrac{\tau}{2}\right) \;+\; \j\,\e^{\,\j\varepsilon}\, g_Q\, Q\!\left(t + \tfrac{\tau}{2}\right).$$
+
+<ul>
+<li>$g_Q/g_I \ne 1$: <strong>desbalance de amplitud</strong>. Un carril rinde más que el otro (DAC, driver, $\Vpi$, pérdidas). La constelación cuadrada sale rectangular.</li>
+<li>$\varepsilon \ne 0$: <strong>error de cuadratura</strong>. El padre no está en 90°. La constelación se inclina en un rombo.</li>
+<li>$\tau \ne 0$: <strong><span class="en">skew</span></strong>. La señal Q llega antes o después que la I, por diferencias de longitud en pistas, encapsulado o electrodos.</li>
+</ul>
+
+<figure class="fig" id="fig-constelacion">
+<figcaption><span class="rotulo">Figura 9.5</span> Explorador de imperfecciones. Los puntos grises son la constelación ideal con el mejor ajuste de ganancia y fase, como haría un receptor. Mové de a un deslizador por vez para aprender la «firma» de cada defecto, y mirá cuánto EVM produce.</figcaption>
+</figure>
+
+<p>¿Cuánto es demasiado? Depende brutalmente del formato. Estas son las tolerancias para perder 1 dB de sensibilidad, sin ninguna compensación:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Formato</th><th class="num">Desbalance de amplitud</th><th class="num">Error de cuadratura</th><th class="num">Skew (% del símbolo)</th><th class="num">Skew a 130 GBd</th></tr></thead>
+<tbody>
+<tr><td>QPSK</td><td class="num">3,8 dB</td><td class="num">28°</td><td class="num">26 %</td><td class="num">2,0 ps</td></tr>
+<tr><td>16QAM</td><td class="num">1,6 dB</td><td class="num">10,5°</td><td class="num">11 %</td><td class="num">0,85 ps</td></tr>
+<tr><td>64QAM</td><td class="num">0,6 dB</td><td class="num">4°</td><td class="num">4,2 %</td><td class="num">0,32 ps</td></tr>
+<tr><td>256QAM</td><td class="num">0,2 dB</td><td class="num">1,4°</td><td class="num">1,5 %</td><td class="num">0,12 ps</td></tr>
+</tbody>
+<caption>Penalidad de 1 dB a una tasa de error de 10⁻², según Faruk y Savory (2017), calculadas para desbalances del receptor; para el transmisor el orden de magnitud es el mismo. Última columna: cálculo a partir de la anterior.</caption>
+</table>
+</div>
+
+<p>Un tercio de picosegundo es lo que tarda la señal en recorrer unos 50 micrones de pista. Ningún montaje mecánico garantiza eso: hay que medirlo y corregirlo digitalmente.</p>
+
+<h3>El skew, mirado en frecuencia</h3>
+
+<p>El skew merece una figura aparte porque no se ve bien en una constelación estática: su efecto depende de la frecuencia. Un tono de frecuencia $f$ que debería aparecer solo de un lado de la portadora, con skew $\tau$ aparece también del otro lado, como una <span class="glosa">imagen</span> espejada, con amplitud relativa</p>
+
+$$\left|\frac{\text{imagen}}{\text{señal}}\right| = \left|\tan(\pi f \tau)\right|.$$
+
+<figure class="fig" id="fig-skew">
+<figcaption><span class="rotulo">Figura 9.6</span> La interferencia imagen que produce el skew crece con la frecuencia: lo peor está en el borde de la banda. Al subir la tasa de símbolos, el mismo skew en picosegundos hace más daño.</figcaption>
+</figure>
+
+<p>Por eso el mismo skew en picosegundos pesa más en cada generación. Los 0,75 ps que admite el 400ZR dejan la imagen 23 dB abajo en el borde de banda. El 800ZR mantuvo los 0,75 ps al doble de tasa, y la imagen sube a −17 dB; el 1600ZR tuvo que bajar a 0,38 ps para quedarse en esos mismos −17 dB.</p>
+
+<div class="nota clave">
+<span class="rotulo">Idea clave</span>
+<p>Los tres defectos tienen la misma estructura matemática: la salida ya no es proporcional a la señal compleja $s = I + \j Q$, sino a una mezcla de $s$ y de su <strong>conjugada</strong>: $x = \mu\,s + \nu\,s^{*}$. Un filtro complejo común no puede deshacer eso, porque trata igual a I y a Q. Hace falta procesar I y Q como dos señales reales separadas (cuatro filtros reales en vez de uno complejo), lo que en la literatura se llama procesamiento <span class="en">widely linear</span> o ecualización real 2×2 (4×4 con las dos polarizaciones).</p>
+</div>
+
+<h2>¿Corregir en el transmisor o en el receptor?</h2>
+
+<p>En el transmisor la corrección es directa: un retardo fraccional por carril para el skew, una ganancia por carril para el desbalance y una pequeña mezcla entre I y Q para el error de cuadratura. Todo esto son operaciones baratas… siempre que se conozcan los valores.</p>
+
+<p>¿Y si se deja para el receptor, que igual tiene un ecualizador adaptativo? Se puede, pero es más difícil, por cuatro razones:</p>
+
+<ol>
+<li><strong>La polarización.</strong> La fibra mezcla X e Y. Las imágenes de una polarización llegan revueltas con la otra; primero hay que separarlas.</li>
+<li><strong>La fase.</strong> Entre el transmisor y el receptor la señal gira con el corrimiento de frecuencia y el ruido de fase de los láseres: $r = \e^{\,\j\theta(t)}(\mu s + \nu s^{*})$. La imagen gira <em>al revés</em> que la señal. Un ecualizador fijo antes de recuperar la fase no puede seguirla, y la recuperación de fase, a su vez, se confunde con una constelación deformada.</li>
+<li><strong>El ruido.</strong> El ruido óptico se suma <em>después</em> del defecto. Deshacer la deformación en el receptor amplifica ese ruido.</li>
+<li><strong>El orden.</strong> La corrección tiene que ir al final, después de la dispersión, la polarización y la fase: justo donde menos lugar hay en un receptor.</li>
+</ol>
+
+<p>Por eso la regla práctica es: <strong>los defectos del transmisor se corrigen en el transmisor</strong>, y el receptor se ocupa de los propios y del residuo. Los ecualizadores reales 4×4 después de la recuperación de fase existen precisamente para ese residuo.</p>
+
+<h2>Calibración: de dónde salen los números</h2>
+
+<p>Todas estas correcciones necesitan parámetros: el skew en femtosegundos, la respuesta en frecuencia, la curva del driver. Hay tres fuentes.</p>
+
+<ul>
+<li><strong>Fábrica.</strong> Cada módulo se caracteriza y se graban sus coeficientes. Preciso, pero caro, y no sigue el envejecimiento ni la temperatura.</li>
+<li><strong>Lazo con el propio receptor.</strong> El transceptor conecta su salida a su entrada (<span class="en">loopback</span>), el receptor estima con su ecualizador qué le pasó a la señal, y los coeficientes se copian o se adaptan hacia el transmisor. La dificultad es separar los defectos del transmisor de los del receptor.</li>
+<li><strong>Autocalibración con un fotodiodo lento.</strong> Se llevan los interferómetros a un punto de bias especial y se inyectan tonos de prueba por I y Q, con una pequeña diferencia de frecuencia. El batido lento que detecta el fotodiodo monitor contiene la respuesta en frecuencia y el skew de los caminos, sin necesitar un receptor rápido.</li>
+</ul>
+
+<h2>Cómo se juzga el resultado</h2>
+
+<p>La calidad de un transmisor se resume en pocas medidas:</p>
+
+<ul>
+<li><strong>EVM</strong> (<span class="en">error vector magnitude</span>): la distancia eficaz entre los símbolos recibidos por un receptor de referencia y los ideales, en porcentaje. Junta todos los defectos en un número. Un transmisor 400ZR con skew, desbalance y error de fase en el peor caso de la norma ronda el 12 %.</li>
+<li><strong>Offset de continua I-Q</strong>: la portadora residual, ≤ −26 dB.</li>
+<li><strong>OSNR del transmisor</strong>: la relación entre la señal y el ruido óptico propio (amplificador integrado, ruido del driver convertido a luz). El 400ZR pide al menos 34 dB dentro de la banda.</li>
+<li><strong>Potencia de salida</strong>, donde termina pesando todo lo que se perdió por el camino.</li>
+</ul>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cinco líneas</h2>
+<ul>
+<li>La excursión es la decisión básica: más voltaje da más luz y más compresión. Con señales reales, los picos mandan, y la pérdida de modulación ronda los 6 a 11 dB, además de los 3 dB de combinar I y Q.</li>
+<li>El arcoseno linealiza el seno, pero agranda los picos y consume resolución del DAC. La saturación del driver necesita predistorsión con memoria.</li>
+<li>El pre-énfasis compensa el pasabajos de DAC + driver + modulador, a costa de amplitud útil.</li>
+<li>Desbalance, error de cuadratura y skew mezclan la señal con su conjugada. Se corrigen por carril, tratando I y Q como señales reales.</li>
+<li>Lo del transmisor se corrige en el transmisor: en el receptor quedan detrás de la polarización, la fase y el ruido.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué el arcoseno aumenta el factor de cresta de la señal del DAC?</summary>
+<div><p>Porque su pendiente crece hacia los extremos: a las muestras chicas casi no las toca y a las grandes las estira. El pico crece más que el valor eficaz.</p></div>
+</details>
+<details><summary>Un transmisor a 118 GBd tiene 0,5 ps de skew I-Q. ¿Cuánto vale la imagen en el borde de banda (59 GHz)?</summary>
+<div><p>$\tan(\pi \cdot 59\times10^{9} \cdot 0{,}5\times10^{-12}) = \tan(0{,}093) \approx 0{,}093$, es decir −20,6 dB. Demasiado para 64QAM, tolerable para 16QAM.</p></div>
+</details>
+<details><summary>La constelación medida sale como un rombo. ¿Qué bias revisarías?</summary>
+<div><p>El del interferómetro padre: no está en 90°. (Un rectángulo indicaría desbalance de amplitud; un corrimiento del centro, un hijo fuera del nulo.)</p></div>
+</details>
+<details><summary>¿Por qué un ecualizador complejo de una entrada y una salida no corrige el desbalance I-Q?</summary>
+<div><p>Porque multiplica $I + \j Q$ por un número complejo: aplica la misma ganancia y el mismo retardo a I y a Q. El desbalance los trata distinto, lo que equivale a sumar un término proporcional a la conjugada. Hacen falta filtros separados para la parte real y la imaginaria.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap09.js"></script>
+</body>
+</html>

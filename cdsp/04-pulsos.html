@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulsos, Nyquist y filtro adaptado — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Pulsos, Nyquist y filtro adaptado</h1>
+
+<p>Los símbolos son números; por la fibra viaja una forma de onda. El puente entre los dos es el <strong>pulso</strong> sobre el que se monta cada símbolo. Elegirlo bien es lo que permite poner 236 mil millones de símbolos por segundo en apenas 260 GHz sin que se interfieran, y tiene consecuencias en casi todos los bloques del receptor.</p>
+
+<h2>El problema: que los símbolos no se pisen</h2>
+
+<p>La señal transmitida es $s(t) = \sum_k a_k\,p(t - k\Ts)$. Para ocupar poco espectro el pulso $p(t)$ tiene que ser angosto en frecuencia, y eso lo obliga a ser largo en el tiempo: se extiende sobre muchos períodos de símbolo. Los pulsos de símbolos vecinos se superponen.</p>
+
+<p>Superponerse no es un problema en sí. El receptor solo mira la señal en un instante por símbolo, $t = k\Ts$. Lo que importa es que, <em>en ese instante</em>, los demás pulsos valgan cero. Si no, cada muestra lleva una mezcla de símbolos vecinos: <strong>interferencia entre símbolos</strong>, ISI.</p>
+
+<h2>El criterio de Nyquist</h2>
+
+<p>La condición para no tener ISI es simple de enunciar: el pulso debe valer 1 en $t = 0$ y 0 en todos los demás múltiplos de $\Ts$. Nyquist mostró en 1928 qué significa eso en frecuencia: las copias del espectro del pulso desplazadas en múltiplos de $\Rs$ deben sumar una constante.</p>
+
+<p>El pulso más angosto que lo cumple tiene espectro rectangular de ancho exactamente $\Rs$; en el tiempo es una función $\operatorname{sinc}$. Ese es el <strong>límite de Nyquist</strong>: no se pueden transmitir $\Rs$ símbolos por segundo sin ISI en menos de $\Rs$ hertz. Pero el $\operatorname{sinc}$ es impracticable: decae lentísimo, como $1/t$, y el menor error de sincronismo produce muchísima interferencia.</p>
+
+<h3>Coseno alzado</h3>
+
+<p>La solución estándar es redondear los bordes del espectro. La familia de pulsos de <strong>coseno alzado</strong> hace la transición del espectro con medio período de coseno, y tiene un solo parámetro, el exceso de banda o <span class="en">roll-off</span> $\beta$, entre 0 y 1:</p>
+
+$$p(t) = \operatorname{sinc}\!\left(\frac{t}{\Ts}\right)\frac{\cos(\pi\beta t/\Ts)}{1 - (2\beta t/\Ts)^2},\qquad \text{ancho de banda} = (1+\beta)\,\Rs.$$
+
+<figure class="fig" id="fig-pulso">
+<figcaption><span class="rotulo">Figura 4.1</span> Pulso de coseno alzado y su espectro. Para cualquier $\beta$ el pulso se anula en los instantes de los símbolos vecinos (puntos). Lo que cambia es cuánto ocupa en frecuencia y qué tan rápido se apaga en el tiempo.</figcaption>
+</figure>
+
+<p>El compromiso es directo. Con $\beta$ grande el pulso decae rápido y perdona errores, pero ocupa más espectro. Con $\beta$ chico el espectro es casi rectangular y los canales se pueden poner casi pegados, pero el pulso se parece al $\operatorname{sinc}$: largo y delicado. Los sistemas coherentes actuales usan $\beta$ de 0,05 a 0,2, porque el espectro es el recurso caro.</p>
+
+<h2>El diagrama de ojo</h2>
+
+<p>Una forma clásica de ver todo esto es superponer muchos tramos de la señal, alineados al período de símbolo. En los instantes correctos los trazos se concentran en los niveles de la constelación y entre ellos queda un hueco: el «ojo». Fuera de esos instantes los trazos se desparraman.</p>
+
+<figure class="fig" id="fig-ojo">
+<figcaption><span class="rotulo">Figura 4.2</span> Diagrama de ojo de una componente de 16QAM. Bajá $\beta$: el ojo sigue abierto en vertical justo en el centro, pero se angosta en horizontal hasta volverse una rendija. Corré el instante de muestreo y mirá cuánto margen queda.</figcaption>
+</figure>
+
+<p>La figura muestra el precio de los pulsos de banda angosta desde el punto de vista del receptor: el ojo se abre solo en una ventana de tiempo muy corta. Con $\beta = 0{,}1$, un error de muestreo de unos pocos centésimos de símbolo ya cierra buena parte del ojo. A 236 GBd, un centésimo de símbolo son 42 femtosegundos.</p>
+
+<p>La figura muestra otra cosa: los picos. Entre símbolos, la señal supera bastante el nivel de los puntos externos de la constelación, tanto más cuanto menor es $\beta$. Ese es el origen del factor de cresta alto de las señales conformadas, que complica al DAC, al driver y al modulador.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Un $\beta$ chico se paga tres veces dentro del DSP. El filtro que genera el pulso necesita muchos coeficientes, porque el pulso es largo. La recuperación de reloj clásica deja de funcionar, porque se apoya en la energía que hay en la zona de transición del espectro, y con $\beta \to 0$ esa zona desaparece (capítulo 8). Y la tolerancia al error de muestreo se achica. La elección de $\beta$ es un compromiso entre eficiencia espectral y dificultad de implementación, y está acotada por la máscara espectral de la norma.</p>
+</div>
+
+<h2>El filtro adaptado: repartir el pulso</h2>
+
+<p>Falta una pieza. El receptor quiere, además de cero ISI, la mejor relación señal-ruido posible en el instante de decisión. Un resultado clásico dice que, con ruido blanco, eso se logra filtrando la señal recibida con un filtro cuya respuesta es la del pulso transmitido, invertida en el tiempo y conjugada: el <strong>filtro adaptado</strong>. Intuitivamente, es el filtro que deja pasar la señal exactamente donde hay señal y nada más, así no entra ruido de más.</p>
+
+<p>Entonces el pulso «visto» por el decisor es la cascada del filtro del transmisor y el filtro adaptado del receptor. Para que esa cascada sea un coseno alzado —sin ISI— cada mitad tiene que ser su raíz cuadrada en frecuencia:</p>
+
+$$\underbrace{\sqrt{P_{\text{RC}}(f)}}_{\text{transmisor}} \times \underbrace{\sqrt{P_{\text{RC}}(f)}}_{\text{receptor}} = P_{\text{RC}}(f).$$
+
+<p>Cada mitad es un filtro de <strong>raíz de coseno alzado</strong> (RRC, <span class="en">root-raised cosine</span>). Es el filtro de pulso de prácticamente todos los transmisores coherentes. Un detalle que confunde al principio: la señal que viaja por la fibra, con pulsos RRC, <em>sí</em> tiene ISI. Recién después del filtro adaptado del receptor queda libre de ella.</p>
+
+<div class="nota ojo">
+<span class="rotulo">En un receptor real no hay un bloque «filtro adaptado»</span>
+<p>En un DSP coherente, el filtro adaptado no suele existir como bloque separado. El ecualizador adaptativo del capítulo 9 converge solo hacia el filtro que minimiza el error a su salida, y eso incluye hacer de filtro adaptado, compensar la respuesta de los componentes analógicos y deshacer la polarización, todo junto. Saber qué <em>debería</em> salir (un coseno alzado) sirve para entender a qué converge.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>El criterio de Nyquist, el ancho mínimo de $\Rs$ hertz y la idea de filtro adaptado son de las décadas de 1920 a 1940 y valen para cualquier tasa. Lo que cambia con cada generación es qué tan cerca del límite se trabaja: se pasó de señales sin conformar, de espectro ancho, en los primeros sistemas de 100G, a valores de $\beta$ cercanos a 0,1.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Sin ISI = el pulso total vale cero en los instantes de los demás símbolos. Mínimo ancho de banda para eso: $\Rs$.</li>
+<li>Coseno alzado: ancho de banda $(1+\beta)\Rs$. Menos $\beta$ es menos espectro, pulsos más largos, ojo más angosto y picos más altos.</li>
+<li>El filtro adaptado maximiza la SNR. Por eso el pulso se reparte en dos raíces: RRC en el transmisor y RRC en el receptor.</li>
+<li>En el chip, el filtro adaptado queda absorbido dentro del ecualizador adaptativo.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un sistema usa $\beta = 0{,}05$ a 236,4 GBd. ¿Cuánto espectro ahorra respecto de $\beta = 0{,}2$?</summary>
+<div><p>$(1{,}2 - 1{,}05)\times236{,}4 \approx 35$ GHz por canal: un 12,5 %. En una banda C de unos 4800 GHz, la diferencia entre poner 16 o 19 canales.</p></div>
+</details>
+<details><summary>¿Por qué la señal en la fibra tiene ISI si el sistema fue diseñado para no tenerla?</summary>
+<div><p>Porque el pulso transmitido es la raíz de coseno alzado, que por sí sola no cumple el criterio de Nyquist. Lo cumple el producto con el filtro adaptado del receptor. La ISI de la fibra es deliberada y se cancela en recepción.</p></div>
+</details>
+<details><summary>Con $\beta$ muy chico, ¿qué bloque del receptor sufre primero?</summary>
+<div><p>La recuperación de reloj. Los detectores de error de tiempo clásicos se basan en la energía del espectro más allá de $\Rs/2$, que es proporcional a $\beta$. Con $\beta \to 0$ su señal de error se apaga.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap04.js"></script>
+</body>
+</html>

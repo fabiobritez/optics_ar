@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El modulador IQ — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El modulador IQ</h1>
+
+<p>Un Mach-Zehnder en el nulo mueve el campo a lo largo de una recta: amplitud con signo, una sola dimensión. Pero la envolvente compleja tiene dos, $I$ y $Q$, y el DSP quiere usar las dos. La solución es casi obvia una vez que se la ve: <strong>dos Mach-Zehnder, uno para cada eje, sumados con 90° de diferencia</strong>.</p>
+
+<h2>Un Mach-Zehnder de Mach-Zehnders</h2>
+
+<figure class="fig">
+<div class="esquema desliza">
+<svg viewBox="0 0 760 300" role="img" aria-label="Esquema de un modulador IQ: un interferómetro padre con un modulador Mach-Zehnder hijo en cada rama y un desfasador de 90 grados en la rama Q.">
+  <defs><marker id="m-luz7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker></defs>
+  <!-- electrodos -->
+  <rect class="electrodo" x="235" y="62" width="190" height="36" rx="4"/>
+  <rect class="electrodo" x="235" y="202" width="190" height="36" rx="4"/>
+  <!-- padre -->
+  <path class="luz" d="M15 150H70C105 150 105 80 140 80H170"/>
+  <path class="luz" d="M70 150C105 150 105 220 140 220H170"/>
+  <!-- hijo I -->
+  <path class="luz" d="M170 80C195 80 200 55 225 55H435C460 55 465 80 490 80H600C635 80 635 150 670 150H742" marker-end="url(#m-luz7)"/>
+  <path class="luz" d="M170 80C195 80 200 105 225 105H435C460 105 465 80 490 80"/>
+  <!-- hijo Q -->
+  <path class="luz" d="M170 220C195 220 200 195 225 195H435C460 195 465 220 490 220H600C635 220 635 150 670 150"/>
+  <path class="luz" d="M170 220C195 220 200 245 225 245H435C460 245 465 220 490 220"/>
+  <!-- desfasador 90 -->
+  <rect class="caja foco" x="520" y="204" width="56" height="32" rx="6"/>
+  <text x="548" y="225" text-anchor="middle">90°</text>
+  <text x="15" y="138">Láser</text>
+  <text x="690" y="138">Salida</text>
+  <text x="330" y="42" text-anchor="middle">MZM hijo I  ←  señal I(t)</text>
+  <text x="330" y="272" text-anchor="middle">MZM hijo Q  ←  señal Q(t)</text>
+  <text class="rot" x="548" y="262" text-anchor="middle">Fase del padre</text>
+  <text class="rot" x="90" y="290" text-anchor="middle">Divisor</text>
+  <text class="rot" x="650" y="290" text-anchor="middle">Combinador</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 7.1</span> Modulador IQ. Dos MZM «hijos» anidados en un interferómetro «padre». Un desfasador estático gira 90° la salida del hijo Q antes de sumarla con la del hijo I.</figcaption>
+</figure>
+
+<p>La luz del láser se divide en dos ramas. En cada una hay un MZM completo, de los del capítulo 5, con el bias en el nulo: los <span class="glosa">hijos</span>. Uno recibe la señal $I(t)$ y el otro la señal $Q(t)$. A la salida de uno de ellos, un desfasador estático agrega 90°. Después se recombinan. El interferómetro grande que contiene a los dos chicos es el <span class="glosa">padre</span>.</p>
+
+<p>Seguí el campo. El divisor da $\Ein/\sqrt2$ a cada rama. Cada hijo lo multiplica por su propia transferencia en el nulo. La rama Q se gira 90°, que en fasores es multiplicar por $\j$. El combinador suma con otro $1/\sqrt2$:</p>
+
+$$\boxed{\;\frac{\Eout}{\Ein} = \frac12\left[\,\sin\!\left(\frac{\pi}{2}\frac{u_I}{\Vpi}\right) + \j\,\sin\!\left(\frac{\pi}{2}\frac{u_Q}{\Vpi}\right)\right]\;}$$
+
+<p>La parte real la fija el voltaje $u_I$ y la imaginaria, $u_Q$, de forma <strong>independiente</strong>. Con dos voltajes se elige cualquier punto dentro de un cuadrado del plano complejo. Eso es un modulador IQ: un «modulador cartesiano» de la envolvente óptica.</p>
+
+<figure class="fig" id="fig-iq-suma">
+<figcaption><span class="rotulo">Figura 7.2</span> La salida del modulador IQ como suma de dos fasores perpendiculares. Cada deslizador mueve un hijo alrededor de su nulo. La zona alcanzable es un cuadrado; los puntos grises marcan una constelación de referencia.</figcaption>
+</figure>
+
+<h2>Constelaciones</h2>
+
+<p>Para transmitir datos se eligen unos cuantos puntos del cuadrado y se salta de uno a otro a la tasa de símbolos.</p>
+
+<ul>
+<li><strong>QPSK.</strong> Cada hijo hace BPSK: dos niveles, $\pm$. Cuatro puntos, 2 bits por símbolo.</li>
+<li><strong>16QAM.</strong> Cada hijo recibe cuatro niveles equiespaciados. Una grilla de 4×4, 4 bits por símbolo.</li>
+<li><strong>64QAM.</strong> Ocho niveles por hijo, 6 bits por símbolo.</li>
+</ul>
+
+<p>A partir de 16QAM cada hijo necesita voltajes intermedios, no solo dos extremos. Ahí es donde el DAC deja de ser opcional, y donde la forma senoidal de la curva empieza a molestar: niveles de voltaje equiespaciados no dan niveles de campo equiespaciados (capítulo 9).</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Este es el punto exacto donde tu DSP toca la óptica. Las dos secuencias de muestras reales que salen del filtro de pulso de una polarización, $I[n]$ y $Q[n]$, van cada una a un DAC, un driver y un MZM hijo. Lo que el DSP llama «parte real» y «parte imaginaria» son, físicamente, dos interferómetros distintos, con electrodos, drivers y pistas distintos. Todo lo que diferencie a un camino del otro —ganancia, retardo, curvatura— rompe la ortogonalidad entre I y Q.</p>
+</div>
+
+<h2>Tres puntos de trabajo en vez de uno</h2>
+
+<p>Un modulador IQ tiene tres fases estáticas que deben estar en su lugar:</p>
+
+<ol>
+<li>el bias del <strong>hijo I</strong>, en el nulo;</li>
+<li>el bias del <strong>hijo Q</strong>, en el nulo;</li>
+<li>la <strong>fase del padre</strong>, en 90° (cuadratura).</li>
+</ol>
+
+<p>Si un hijo se corre del nulo, deja pasar luz con señal cero: aparece una portadora residual y la constelación se desplaza del origen. Si el padre no está en 90°, los ejes I y Q dejan de ser perpendiculares y la grilla cuadrada se inclina en un rombo. Los tres puntos derivan con la temperatura y el tiempo, y hay un lazo de control vigilándolos permanentemente (capítulo 10).</p>
+
+<h2>Lo que cuesta en luz</h2>
+
+<p>El factor $\tfrac12$ de la fórmula no es decorativo. Probá en la figura 7.2: con un solo hijo al máximo y el otro en cero, $|E|^2 = \tfrac14$ de la potencia de entrada, 6 dB abajo. Con los dos al máximo, en un vértice del cuadrado, $|E|^2 = \tfrac12$: <strong>3 dB de pérdida aun en el mejor punto</strong>.</p>
+
+<p>¿A dónde va esa luz? Es la interferencia del capítulo 3 otra vez. Los campos de I y de Q llegan al combinador con 90° de diferencia: ni se suman del todo ni se cancelan. La mitad de la potencia sale por la guía y la otra mitad se radia. Es el precio intrínseco de sumar dos señales en cuadratura con un combinador pasivo.</p>
+
+<p>Encima, una constelación QAM no vive en los vértices. Los puntos interiores tienen menos potencia, y el promedio baja:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Formato</th><th class="num">Bits por símbolo</th><th class="num">Niveles por hijo</th><th class="num">Potencia media respecto del vértice</th></tr></thead>
+<tbody>
+<tr><td>QPSK</td><td class="num">2</td><td class="num">2</td><td class="num">0 dB</td></tr>
+<tr><td>16QAM</td><td class="num">4</td><td class="num">4</td><td class="num">−2,6 dB</td></tr>
+<tr><td>64QAM</td><td class="num">6</td><td class="num">8</td><td class="num">−3,7 dB</td></tr>
+</tbody>
+<caption>Niveles de campo equiespaciados con los puntos externos en el máximo, sin filtro de pulso. Con filtro de pulso y excursión reducida las pérdidas son mayores (capítulo 9).</caption>
+</table>
+</div>
+
+<p>Sumando: 3 dB de la combinación IQ, entre 0 y 4 dB por el formato, más lo que se pierda por no usar la excursión completa, más la pérdida de inserción propia del chip. Así se llega a los 14 a 20 dB entre el láser y la fibra que anticipaba el capítulo 1.</p>
+
+<h2>Dos polarizaciones</h2>
+
+<p>Queda duplicar todo. La luz del láser se divide en dos; cada mitad pasa por su propio modulador IQ; a una de las salidas se le rota la polarización 90°, y las dos se juntan con un combinador de polarización. Como X e Y son ortogonales, esta última suma no cuesta los 3 dB de la combinación IQ: las dos señales conviven sin interferir.</p>
+
+<figure class="fig">
+<div class="esquema desliza">
+<svg viewBox="0 0 760 190" role="img" aria-label="Esquema de un modulador IQ de doble polarización: divisor, dos moduladores IQ, rotador de polarización y combinador.">
+  <defs><marker id="m-luz7b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker></defs>
+  <path class="luz" d="M15 95H80C115 95 115 45 150 45H200"/>
+  <path class="luz" d="M80 95C115 95 115 145 150 145H200"/>
+  <path class="luz" d="M380 45H560C600 45 600 95 640 95"/>
+  <path class="luz" d="M380 145H440"/>
+  <path class="luz" d="M530 145H560C600 145 600 95 640 95"/>
+  <path class="luz" d="M690 95H745" marker-end="url(#m-luz7b)"/>
+  <rect class="caja foco" x="200" y="20" width="180" height="50" rx="8"/>
+  <text x="290" y="42" text-anchor="middle">Modulador IQ · X</text>
+  <text class="chico" x="290" y="59" text-anchor="middle">señales XI, XQ</text>
+  <rect class="caja foco" x="200" y="120" width="180" height="50" rx="8"/>
+  <text x="290" y="142" text-anchor="middle">Modulador IQ · Y</text>
+  <text class="chico" x="290" y="159" text-anchor="middle">señales YI, YQ</text>
+  <rect class="caja" x="440" y="125" width="90" height="40" rx="8"/>
+  <text x="485" y="142" text-anchor="middle">Rotador</text>
+  <text class="chico" x="485" y="157" text-anchor="middle">de polarización</text>
+  <rect class="caja" x="640" y="72" width="50" height="46" rx="8"/>
+  <text x="665" y="100" text-anchor="middle">PBC</text>
+  <text x="15" y="83">Láser</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 7.3</span> Modulador IQ de doble polarización (DP-IQM). PBC: combinador de polarización (<span class="en">polarization beam combiner</span>).</figcaption>
+</figure>
+
+<p>El inventario completo del bloque «modulador» del mapa:</p>
+
+<ul>
+<li><strong>4 MZM hijos</strong>, con sus 4 entradas de RF: XI, XQ, YI, YQ.</li>
+<li><strong>2 interferómetros padre</strong>, cada uno con su desfasador de 90°.</li>
+<li><strong>6 puntos de bias</strong> a controlar: 4 nulos y 2 cuadraturas.</li>
+<li>Un divisor, un rotador y un combinador de polarización, y fotodiodos monitores para el control.</li>
+</ul>
+
+<p>Con DP-16QAM son $2 \times 4 = 8$ bits por símbolo. El 400ZR, a 59,84 GBd, lleva así 478,75 Gb/s en la línea, de los cuales 400 Gb/s son datos y el resto corrección de errores y entramado.</p>
+
+<div class="nota clave">
+<span class="rotulo">Idea clave</span>
+<p>Un modulador IQ ideal es <strong>lineal en el campo</strong>: si los hijos se excitan poco, $\Eout \propto u_I + \j\,u_Q$. Es decir, traslada la señal compleja de banda base a la portadora óptica, igual que un mezclador IQ de radio. Todo el DSP coherente se apoya en esa idea. Los próximos tres capítulos tratan de lo que pasa cuando deja de ser cierta.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Modulador IQ = dos MZM hijos en el nulo dentro de un interferómetro padre a 90°: $\Eout/\Ein = \tfrac12[\sin(\cdot_I) + \j\sin(\cdot_Q)]$.</li>
+<li>Cada hijo controla un eje del plano complejo. Con niveles discretos en cada uno se forman QPSK, 16QAM, 64QAM.</li>
+<li>Tres puntos de bias por modulador IQ (dos nulos y una cuadratura); seis en uno de doble polarización.</li>
+<li>La combinación IQ cuesta 3 dB intrínsecos; el formato y la excursión, varios más.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Qué voltajes hay que aplicar para obtener el punto $\tfrac12(1 - \j)$, el vértice inferior derecho?</summary>
+<div><p>$u_I = +\Vpi$ y $u_Q = -\Vpi$: cada hijo en un extremo de su excursión, con signos opuestos.</p></div>
+</details>
+<details><summary>Si la fase del padre fuera 0° en lugar de 90°, ¿qué haría el dispositivo?</summary>
+<div><p>Los dos hijos se sumarían sobre el mismo eje: $\Eout \propto \sin(\cdot_I) + \sin(\cdot_Q)$. Se perdería una dimensión; sería un modulador de amplitud con dos entradas.</p></div>
+</details>
+<details><summary>¿Por qué combinar las polarizaciones X e Y no cuesta 3 dB, y combinar I y Q sí?</summary>
+<div><p>I y Q están en la misma polarización y el mismo modo: sus campos interfieren en el combinador, y con 90° de diferencia la mitad de la potencia se radia. X e Y son ortogonales: no interfieren, y un combinador de polarización las junta en la misma fibra sin pérdida ideal.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap07.js"></script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compensar a fondo — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Compensar a fondo</h1>
+
+<p>El capítulo 9 presentó las correcciones del DSP a vuelo de pájaro. Este vuelve sobre tres de ellas con más detalle, para que los nombres que aparecen en los papers y en el código —MMSE, Volterra, ILA, Gram-Schmidt, 4×4 real— tengan algo detrás: <strong>cómo se modela</strong> el transmisor, <strong>cómo se aprenden</strong> los coeficientes y <strong>qué puede y qué no puede</strong> hacer el receptor.</p>
+
+<h2>Un modelo del transmisor</h2>
+
+<p>Para corregir algo hay que tener un modelo. El de un carril de transmisión es una cascada, y conviene pensarla en ese orden porque el orden importa:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Bloque</th><th>Parte lineal (filtro)</th><th>Parte no lineal</th></tr></thead>
+<tbody>
+<tr><td>DAC</td><td>Pasabajos suave (se ajusta bien con un Bessel de 2.º o 3.º orden) y la caída propia del muestreo y retención.</td><td>Cuantización y recorte.</td></tr>
+<tr><td>Pistas y encapsulado</td><td>Pérdida que crece con la frecuencia; reflexiones.</td><td>—</td></tr>
+<tr><td>Driver</td><td>Pasabajos más abrupto (Bessel de 4.º orden, a veces con realce).</td><td>Saturación que depende de la frecuencia.</td></tr>
+<tr><td>Modulador</td><td>Caída lenta del electrodo (capítulo 8).</td><td>El seno, sin memoria.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Un filtro seguido de una no linealidad, seguida de otro filtro: la distorsión que sale depende de la historia de la señal. Eso es lo que significa «con memoria», y es la razón por la que corregir cada bloque por separado no alcanza.</p>
+
+<h2>Pre-énfasis, con la fórmula completa</h2>
+
+<p>Para la parte lineal, el filtro de pre-énfasis que minimiza el error cuadrático total tiene una forma cerrada:</p>
+
+$$P(f) = \frac{H^{*}(f)}{|H(f)|^{2} + \varepsilon},\qquad \varepsilon \;\propto\; \frac{10^{\,\text{PAPR}/10}}{2^{\,2\,\text{ENOB}}}.$$
+
+<p>$H(f)$ es la respuesta del canal eléctrico que se quiere aplanar. El término $\varepsilon$ es el que hace interesante la fórmula: representa el ruido de cuantización del DAC, y por eso crece con el factor de cresta de la señal (PAPR) y baja exponencialmente con los bits efectivos. Tres lecturas:</p>
+
+<ul>
+<li>Con un DAC perfecto, $\varepsilon \to 0$ y el filtro es la inversa exacta del canal.</li>
+<li>Con un DAC real, donde $|H|^2 \lesssim \varepsilon$ el filtro deja de invertir: no vale la pena gastar fondo de escala en frecuencias que el canal igual va a enterrar en ruido.</li>
+<li>El propio pre-énfasis cambia el factor de cresta, así que $\varepsilon$ depende del filtro que se está calculando. En la práctica se itera o se ajusta $\varepsilon$ empíricamente.</li>
+</ul>
+
+<h2>Predistorsión con memoria</h2>
+
+<p>Para la parte no lineal hay una familia de modelos, de más general a más barato.</p>
+
+<h3>Serie de Volterra</h3>
+
+<p>Es la generalización de la respuesta al impulso a sistemas no lineales: a la convolución de siempre se le suman términos con productos de dos, tres o más muestras retrasadas.</p>
+
+$$y[n] = \sum_{k} h_1[k]\,x[n-k] \;+\; \sum_{k_1,k_2,k_3} h_3[k_1,k_2,k_3]\,x[n-k_1]\,x[n-k_2]\,x[n-k_3] \;+\;\cdots$$
+
+<p>(En un sistema con simetría impar, como un driver diferencial o un MZM en el nulo, los términos de orden par son despreciables.) Puede representar casi cualquier cosa, pero el número de coeficientes explota con la memoria: el núcleo cúbico con 10 retardos ya tiene cientos de términos.</p>
+
+<h3>Versiones podadas</h3>
+
+<ul>
+<li><strong>Polinomio con memoria.</strong> Se queda solo con los términos «diagonales»: $y[n] = \sum_i\sum_k h_i[k]\,x[n-k]\,|x[n-k]|^{i}$. Muchísimos menos coeficientes.</li>
+<li><strong>Wiener-Hammerstein.</strong> Filtro, no linealidad sin memoria, filtro. Copia la estructura física de la cascada. Con una cúbica en el medio y dos filtros cortos, en un experimento a 32 GBd con 16QAM permitió ganar 0,5 dB de relación señal-ruido o, a calidad constante, sacar 6 dB más de potencia del modulador.</li>
+<li><strong>Tablas por patrón.</strong> Se indexa una tabla con los últimos $n$ símbolos y se lee una corrección para sumarle al actual. No supone ninguna forma funcional y no multiplica; su tamaño crece como (niveles)$^{n}$, así que solo sirve con memoria corta.</li>
+<li><strong>Redes neuronales.</strong> Pequeñas, con las muestras vecinas como entrada. En el experimento de 128 GBd citado en el capítulo 9 dieron el mejor resultado, a un costo de implementación que todavía se discute.</li>
+</ul>
+
+<div class="nota ojo">
+<span class="rotulo">La predistorsión cambia la señal</span>
+<p>Toda predistorsión no lineal agranda los picos y cambia la potencia media. Comparar «con y sin» a igual voltaje pico o a igual voltaje eficaz da conclusiones distintas. Los trabajos serios aclaran cuál usan, y vale la pena fijarse antes de creerle a una ganancia en dB.</p>
+</div>
+
+<h2>Cómo se aprenden los coeficientes</h2>
+
+<p>Nadie conoce de antemano los núcleos de Volterra de un driver. Se estiman midiendo, y hay dos arquitecturas con nombre.</p>
+
+<ul>
+<li><strong>Aprendizaje indirecto</strong> (ILA, <span class="en">indirect learning architecture</span>). Se transmite una señal conocida, se captura lo que salió (con el receptor coherente propio, en lazo cerrado) y se entrena un <em>post</em>-compensador que, aplicado a la salida, devuelva la entrada. Después se copian sus coeficientes al <em>pre</em>-compensador. Es simple, pero supone que pre y post son intercambiables, cosa que con no linealidades fuertes y ruido no es del todo cierta.</li>
+<li><strong>Aprendizaje directo</strong> (DLA). Primero se ajusta un modelo del transmisor; después se optimiza el predistorsionador <em>a través</em> de ese modelo para minimizar el error a la salida. Más costoso, y suele dar mejores resultados.</li>
+</ul>
+
+<p>En los dos casos hay un problema de fondo: lo que se mide incluye al receptor. Sus propios filtros, desbalances y ruido se mezclan con los del transmisor, y separarlos es la mitad del trabajo de cualquier calibración.</p>
+
+<h3>Calibrar sin receptor rápido</h3>
+
+<p>Una técnica ingeniosa para medir la respuesta y el skew de los caminos I y Q usa solo el fotodiodo monitor lento:</p>
+
+<ol>
+<li>Se lleva el interferómetro padre a 0° en lugar de 90°, para que I y Q <em>interfieran</em> en vez de sumarse en cuadratura.</li>
+<li>Se inyecta un tono de frecuencia $f$ por I y otro de frecuencia $f + \delta$ por Q, con $\delta$ de unos 100 kHz.</li>
+<li>En el fotodiodo aparece un batido a $\delta$, lento, cuya amplitud es el producto de las respuestas de los dos caminos a la frecuencia $f$, y cuya fase es la diferencia de fase entre ellos.</li>
+<li>Barriendo $f$ hasta decenas de gigahertz se obtiene la respuesta en frecuencia; la pendiente de la fase con $f$ es el skew.</li>
+</ol>
+
+<p>Es el principio del capítulo 10 —mirar un producto de intermodulación lento con un detector lento— aplicado a la calibración de alta frecuencia.</p>
+
+<h2>Lo que puede hacer el receptor</h2>
+
+<p>El receptor remoto no conoce al transmisor, pero ve su resultado. Hay tres herramientas, de menor a mayor alcance.</p>
+
+<h3>Ortogonalización de Gram-Schmidt</h3>
+
+<p>La más simple, sin memoria y sin entrenamiento. Toma las dos componentes recibidas y fuerza que tengan la misma potencia y que no estén correlacionadas:</p>
+
+$$I' = \frac{I}{\sqrt{P_I}},\qquad Q'' = Q - \frac{\rho}{P_I}\,I,\qquad Q' = \frac{Q''}{\sqrt{P_{Q''}}},\qquad \rho = \mathbb{E}[I\,Q].$$
+
+<p>Corrige el desbalance de ganancia y el error de cuadratura <em>del receptor</em>, que es donde se aplica. No corrige skew, ni nada que dependa de la frecuencia.</p>
+
+<h3>Ecualizador real 4×4</h3>
+
+<p>El ecualizador adaptativo habitual de un receptor coherente es 2×2 complejo: dos entradas (polarizaciones), dos salidas, cuatro filtros complejos. Trata a I y Q de cada polarización como un único número complejo. Si en cambio las cuatro señales IX, QX, IY, QY se tratan como cuatro señales reales, hacen falta 16 filtros reales, y el ecualizador gana la libertad de darle a I un tratamiento distinto que a Q: ganancia, retardo y mezcla. Con eso absorbe el desbalance y el skew <em>del receptor</em>.</p>
+
+<h3>El orden es todo</h3>
+
+<p>Para los defectos <em>del transmisor</em> la dificultad es de ubicación. Entre el modulador remoto y el receptor está la fase del canal: el corrimiento de frecuencia entre los láseres y su ruido de fase hacen girar la constelación cientos de millones de veces por segundo. La deformación del transmisor está «detrás» de ese giro.</p>
+
+<figure class="fig" id="fig-orden-rx">
+<figcaption><span class="rotulo">Figura 13.1</span> Un transmisor con error de cuadratura y desbalance, un canal que gira la fase, y la misma corrección aplicada en dos lugares del receptor. Con fase cero da lo mismo. Girá la fase del canal: la corrección aplicada antes de recuperar la fase deja de servir, y hasta empeora las cosas.</figcaption>
+</figure>
+
+<p>La razón es que la corrección del desbalance no es una multiplicación compleja sino una operación sobre partes real e imaginaria por separado, y esas operaciones <strong>no conmutan con una rotación</strong>. Deshacer un rombo exige saber hacia dónde apunta el rombo; si la constelación gira sin parar, hay que detener el giro primero.</p>
+
+<p>Por eso la compensación de defectos del transmisor en el receptor va al final de la cadena: después de la dispersión cromática, de la separación de polarizaciones y de la recuperación de frecuencia y de fase, o directamente metida dentro del lazo de recuperación de fase. Ahí hay una segunda dificultad, circular: la recuperación de fase decide símbolos sobre una constelación que todavía está deformada. Los esquemas publicados lo resuelven estimando ambas cosas en conjunto. Como orden de magnitud, con un ecualizador real pequeño después de la recuperación de fase se han tolerado ±5° de error de cuadratura y skews del transmisor de un dieciseisavo de símbolo con penalidades de 0,15 a 0,3 dB en 16QAM.</p>
+
+<h2>Resumen: qué se corrige dónde</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Defecto</th><th>En el transmisor</th><th>En el receptor</th></tr></thead>
+<tbody>
+<tr><td>Curva senoidal del MZM</td><td>Arcoseno; elección de la excursión.</td><td>Prácticamente nada: es no lineal y queda enterrada.</td></tr>
+<tr><td>Saturación del driver</td><td>Predistorsión con memoria (Volterra, tablas, redes).</td><td>Ecualización no lineal, costosa y limitada.</td></tr>
+<tr><td>Ancho de banda de DAC, driver y modulador</td><td>Pre-énfasis, hasta donde lo permite el DAC.</td><td>El ecualizador lineal absorbe el resto, amplificando ruido.</td></tr>
+<tr><td>Skew I-Q</td><td>Retardo fraccional por carril, tras calibrar.</td><td>Ecualizador real después de la recuperación de fase.</td></tr>
+<tr><td>Desbalance y error de cuadratura</td><td>Ganancias por carril y mezcla 2×2 real; control de bias del padre.</td><td>Ídem, después de la recuperación de fase.</td></tr>
+<tr><td>Skew entre polarizaciones</td><td>Retardo por carril.</td><td>Lo absorbe el ecualizador 2×2 habitual si entra en su ventana.</td></tr>
+<tr><td>Portadora residual</td><td>Control de bias de los hijos.</td><td>Resta de la continua después de recuperar la fase.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>La columna de la izquierda es barata y exacta, pero necesita que alguien mida. La de la derecha es adaptativa y no necesita calibración, pero es cara en compuertas, amplifica ruido y llega tarde en la cadena. Los DSP reales hacen las dos cosas: corrigen en origen todo lo que la calibración permite, y dejan en el receptor un ecualizador capaz de absorber el residuo del transmisor <em>ajeno</em>, que puede ser de otro fabricante y estar calibrado con otro criterio. Ese es el sentido de los límites de la norma: definen cuánto residuo tiene derecho a dejar cada transmisor.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El transmisor es una cascada filtro–no linealidad–filtro: su distorsión tiene memoria.</li>
+<li>El pre-énfasis óptimo es un MMSE cuyo término de regularización viene del ruido de cuantización del DAC.</li>
+<li>La predistorsión con memoria se modela con Volterra y sus versiones podadas, y se entrena en lazo cerrado con el propio receptor (aprendizaje indirecto o directo).</li>
+<li>El receptor puede corregir defectos del transmisor remoto solo después de recuperar la fase, porque esas correcciones no conmutan con una rotación.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué una tabla indexada por los últimos tres símbolos es viable para 16QAM por carril y difícil para 64QAM?</summary>
+<div><p>Por carril, 16QAM tiene 4 niveles: $4^3 = 64$ entradas. 64QAM tiene 8 niveles: $8^3 = 512$. Y con conformado probabilístico o con más memoria, el tamaño crece muy rápido.</p></div>
+</details>
+<details><summary>En la fórmula del pre-énfasis, ¿qué pasa en las frecuencias donde $|H|^2 \ll \varepsilon$?</summary>
+<div><p>$P \approx H^{*}/\varepsilon$: la ganancia del filtro deja de crecer como $1/|H|$ y pasa a <em>caer</em> en proporción a $|H|$. El refuerzo máximo, $1/(2\sqrt{\varepsilon})$, ocurre donde $|H|^2 = \varepsilon$; más allá, el filtro deja de gastar fondo de escala del DAC en frecuencias perdidas.</p></div>
+</details>
+<details><summary>¿Por qué la ortogonalización de Gram-Schmidt, aplicada al principio del receptor, no arregla el error de cuadratura del transmisor remoto?</summary>
+<div><p>Porque en ese punto la señal todavía está girando con la fase del canal, mezclada entre polarizaciones y dispersada. La correlación entre I y Q que mide ahí refleja al receptor, no al rombo del transmisor, que cambia de orientación todo el tiempo.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap13.js"></script>
+</body>
+</html>

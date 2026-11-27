@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normas e industria — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Normas e industria</h1>
+
+<p>Parte de tener «la visión completa» es técnica, y parte es saber quién es quién: qué organismo escribe cada documento, qué empresa fabrica cada pieza, y qué quiere decir alguien cuando dice «un ZR+ en QSFP-DD con CDM de InP». Este capítulo es ese mapa. Es el que más rápido va a quedar viejo: está fechado a fines de 2026.</p>
+
+<h2>Cómo se arma un transceptor</h2>
+
+<p>Un módulo coherente enchufable tiene, simplificando, cinco piezas:</p>
+
+<ul>
+<li>el <strong>DSP</strong>, un ASIC en CMOS avanzado que incluye los DAC y los ADC;</li>
+<li>la <strong>óptica de transmisión</strong>: driver y modulador (un CDM);</li>
+<li>la <strong>óptica de recepción</strong>: híbridos, fotodiodos y amplificadores de transimpedancia (un receptor coherente integrado, ICR);</li>
+<li>el <strong>láser</strong> sintonizable, que suele compartirse entre transmisión y oscilador local;</li>
+<li>un <strong>microcontrolador</strong> con el firmware: controles de bias, de temperatura, calibraciones y la interfaz de gestión.</li>
+</ul>
+
+<p>Según cuánto se integre, las tres ópticas pueden venir en una sola caja (un IC-TROSA), o hasta en un único chip fotónico de silicio. Hay empresas que hacen todo y empresas que hacen una sola pieza, y por eso existen las normas: para que las piezas de unos encajen con las de otros.</p>
+
+<h2>Quién escribe las reglas</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Organismo</th><th>Qué define</th><th>Documentos que vas a oír nombrar</th></tr></thead>
+<tbody>
+<tr><td><strong>OIF</strong> (Optical Internetworking Forum)</td><td>Acuerdos de implementación, de dos tipos: de <em>componentes</em> (cómo es la caja y su interfaz) y de <em>interfaz de línea</em> (cómo es la señal óptica, para que dos fabricantes se entiendan).</td><td>HB-CDM, IC-TROSA, ICR; 400ZR, 800ZR, 800LR, 1600ZR; las interfaces eléctricas CEI.</td></tr>
+<tr><td><strong>MSA</strong> (acuerdos entre fabricantes)</td><td>Especificaciones que un grupo de empresas acuerda por fuera de un organismo formal: modos de operación, factores de forma.</td><td>OpenZR+, Open ROADM; QSFP-DD, OSFP.</td></tr>
+<tr><td><strong>IEEE 802.3</strong></td><td>Ethernet. Adopta interfaces ópticas como capas físicas.</td><td>802.3cw (400GBASE-ZR), 802.3dj (200 Gb/s por carril).</td></tr>
+<tr><td><strong>ITU-T</strong></td><td>Redes de transporte: grilla de frecuencias, entramado OTN, algunos FEC.</td><td>G.694.1 (grilla DWDM), G.709.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Para alguien de DSP los más cercanos son los acuerdos de interfaz de línea, porque fijan lo que el chip tiene que generar y entender: tasa de símbolos, formato, entramado, FEC, y la calidad mínima del transmisor.</p>
+
+<h2>Las interfaces de línea</h2>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Interfaz</th><th class="num">Año</th><th class="num">Tasa de símbolos</th><th>Formato y FEC</th><th>Alcance típico</th><th>Potencia de transmisión</th></tr></thead>
+<tbody>
+<tr><td>400ZR</td><td class="num">2020</td><td class="num">59,84 GBd</td><td>DP-16QAM; FEC concatenado (CFEC)</td><td>80 a 120 km, amplificado</td><td>−10 a −6 dBm</td></tr>
+<tr><td>OpenZR+</td><td class="num">2020</td><td class="num">~60,1 GBd</td><td>De 100 a 400G, varios formatos; oFEC, más potente</td><td>Cientos de km</td><td>Según el módulo; hasta 0 dBm o más con amplificador</td></tr>
+<tr><td>800ZR</td><td class="num">2024</td><td class="num">118,2 GBd</td><td>DP-16QAM; oFEC</td><td>80 a 120 km</td><td>−8 dBm por defecto en el rango más alto</td></tr>
+<tr><td>800LR</td><td class="num">2025</td><td class="num">123,6 GBd</td><td>DP-16QAM; FEC liviano</td><td>10 km, sin amplificar</td><td>−12,5 a −4 dBm según la banda</td></tr>
+<tr><td>1600ZR</td><td class="num">2026</td><td class="num">236,4 GBd</td><td>DP-16QAM; oFEC</td><td>Hasta 120 km</td><td>−4 dBm por defecto</td></tr>
+</tbody>
+<caption>«ZR» alude al alcance de unos 80 km de la nomenclatura de Ethernet; «ZR+» a versiones de mayor alcance y más modos; «LR» a 10 km. Las interfaces propietarias de los equipos de larga distancia no figuran acá: usan tasas parecidas con conformado probabilístico y FEC propios.</caption>
+</table>
+</div>
+
+<p>Fijate en la última columna. Las potencias no son arbitrarias: cada generación duplica el ancho de banda y busca subir unos 3 dB la potencia para mantener la misma densidad espectral (el 1600ZR toma como referencia −10 dBm para 400ZR y −7 dBm para 800ZR, aunque el valor por defecto de este último quedó en −8 dBm). Y todas son números que el modulador, con sus 14 a 20 dB de pérdida, tiene que poder entregar.</p>
+
+<h2>Cajas y siglas</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Sigla</th><th>Qué es</th></tr></thead>
+<tbody>
+<tr><td>QSFP-DD, OSFP</td><td>Los dos factores de forma enchufables donde entran hoy 400ZR y 800ZR. El OSFP es algo más grande y disipa mejor.</td></tr>
+<tr><td>CFP2</td><td>Enchufable más grande, de la generación anterior; todavía se usa en transporte.</td></tr>
+<tr><td>DCO / ACO</td><td><span class="en">Digital</span> o <span class="en">analog coherent optics</span>. En un módulo DCO el DSP va adentro y la interfaz con el equipo es digital. En un ACO el módulo solo tiene la óptica y el DSP queda en la placa: las señales analógicas cruzan el conector. Hoy casi todo es DCO.</td></tr>
+<tr><td>CDM, HB-CDM</td><td>Driver y modulador en una caja (capítulo 12).</td></tr>
+<tr><td>ICR</td><td>Receptor coherente integrado.</td></tr>
+<tr><td>IC-TROSA</td><td>Transmisor y receptor ópticos, y a veces el láser, en un solo subconjunto.</td></tr>
+<tr><td>ITLA, nano-ITLA</td><td>El láser sintonizable integrable, y su versión miniatura.</td></tr>
+<tr><td>Embebido</td><td>Lo contrario de enchufable: óptica y DSP soldados en la placa de línea de un equipo de transporte. Ahí van las tasas más altas y los DSP más grandes.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Quién fabrica qué</h2>
+
+<p>Con la advertencia de que las empresas se compran entre sí todos los años:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Empresa</th><th>DSP coherente</th><th>Óptica propia</th></tr></thead>
+<tbody>
+<tr><td>Marvell (ex Inphi)</td><td>Sí. De 7 nm (400ZR) a 2 nm (1,6 T).</td><td>Fotónica de silicio.</td></tr>
+<tr><td>Cisco (Acacia)</td><td>Sí. 5 y 4 nm; hasta 140 GBd.</td><td>Fotónica de silicio.</td></tr>
+<tr><td>Ciena</td><td>Sí (WaveLogic). 3 nm; 200 GBd.</td><td>InP en sus moduladores más rápidos; también silicio.</td></tr>
+<tr><td>Nokia (absorbió Infinera en 2025)</td><td>Sí. 5 nm; 130 a 140 GBd.</td><td>Fotónica de silicio; Infinera aportó su línea propia.</td></tr>
+<tr><td>NTT (NEL, NTT Innovative Devices)</td><td>Sí.</td><td>InP: CDM de más de 90 GHz.</td></tr>
+<tr><td>Lumentum (compró NeoPhotonics)</td><td>No.</td><td>InP: CDM, TROSA, láseres.</td></tr>
+<tr><td>Coherent Corp.</td><td>No (usa DSP de terceros).</td><td>InP: IC-TROSA de 140 GBd.</td></tr>
+<tr><td>Furukawa FITEL (ex Fujitsu Optical Components)</td><td>No.</td><td>Niobato de litio clásico y en película delgada: CDM de hasta 130 GBd.</td></tr>
+<tr><td>HyperLight, AFR</td><td>No.</td><td>Niobato en película delgada: chips y CDM.</td></tr>
+</tbody>
+<caption>Solo lo que se pudo verificar en fuentes públicas a 2026. Faltan actores importantes de los que no hay datos públicos confiables (entre ellos Huawei y ZTE, que desarrollan sus propios DSP).</caption>
+</table>
+</div>
+
+<p>De la tabla sale una observación útil: hay empresas <strong>verticales</strong>, que hacen DSP y óptica y los diseñan juntos, y empresas <strong>de componentes</strong>, que venden una pieza para que otro la combine. Un DSP que se vende a terceros no sabe con qué óptica va a trabajar. Por eso tiene que traer correcciones configurables, rutinas de calibración genéricas y márgenes: no puede apoyarse en conocer el modulador de memoria.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Cuando leas un acuerdo de la OIF por primera vez, tres consejos. Uno: empezá por el diagrama de referencia y la tabla del transmisor; el resto son procedimientos de medición. Dos: buscá en cada especificación quién es responsable —la óptica, el DSP o los dos—; muchas, como el skew o el desbalance, son del conjunto ya calibrado. Tres: prestá atención a lo que la norma deja deliberadamente sin especificar (la distorsión del driver, el límite de EVM durante años): suele ser donde cada fabricante compite, y donde tu DSP tiene que traer su propia solución.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Un módulo coherente es DSP + óptica de transmisión + óptica de recepción + láser + firmware.</li>
+<li>La OIF escribe los acuerdos de componentes (HB-CDM, IC-TROSA) y de interfaz de línea (400ZR, 800ZR, 1600ZR); MSA como OpenZR+ los complementan.</li>
+<li>Cada generación duplica la tasa de símbolos manteniendo DP-16QAM como formato base.</li>
+<li>InP, silicio y niobato en película delgada conviven; algunos fabricantes integran DSP y óptica, otros venden piezas.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Qué diferencia a un módulo DCO de uno ACO, y por qué afecta al modulador?</summary>
+<div><p>En el DCO el DSP está dentro del módulo, a milímetros del driver y el modulador; las señales analógicas no cruzan ningún conector. En el ACO cruzan el conector del módulo, con sus pérdidas y reflexiones. A tasas altas eso es inviable, y por eso el ACO quedó atrás.</p></div>
+</details>
+<details><summary>400ZR emite −10 dBm en ~60 GHz y 1600ZR −4 dBm en ~236 GHz. ¿Cambió la densidad espectral de potencia?</summary>
+<div><p>Casi nada: el ancho de banda creció 4 veces (6 dB) y la potencia 6 dB. La potencia por hertz es la misma.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+</body>
+</html>

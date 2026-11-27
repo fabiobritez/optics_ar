@@ -1,0 +1,67 @@
+La idea del sitio es «página de manual de fonética»: una serif delicada para casi todo, una sans fina solo para rótulos, y filetes de un píxel en lugar de cajas y sombras.
+
+## Tipografía
+
+- **Texto y títulos:** Gentium Plus (serif), peso 400. Cuerpo de 20 px con interlineado 1,6.
+- **Rótulos, botones y navegación:** Inter, pesos 400 y 500, tamaño chico (0,78 a 0,8 rem).
+- **Títulos:** en serif, sin negrita. `h1` grande (`clamp(2.2rem, 5.2vw, 3.1rem)`), `h2` de 1,7 rem, `h3` de 1,3 rem en cursiva.
+- **La cursiva tiene un papel fijo:** bajadas, glosas, palabras en otro idioma, entradillas y `h3`. No se usa para decorar.
+- **Rótulos en versalitas:** sans, mayúsculas, peso 500, `letter-spacing: .14em`. Es la única voz de la sans dentro de la página.
+- **Negrita (700):** solo para resaltar dentro de un párrafo.
+
+## Colores
+
+| Papel | Claro | Oscuro |
+|---|---|---|
+| Fondo | `#f6f7f9` | `#101219` |
+| Papel (tarjetas, campos) | `#ffffff` | `#171a23` |
+| Tinta | `#181b26` | `#e9e7e2` |
+| Texto suave | `#596072` | `#9ca3b4` |
+| Filetes | `#dde1e8` | `#2a2e3b` |
+| Acento (uno solo) | `#2a3f8f` | `#a9b9f2` |
+| Fondo de acento | `#edf0f9` | `#1e2440` |
+
+Papel frío, tinta azul noche y un solo acento azul. El oscuro sigue al sistema (`prefers-color-scheme`).
+
+Aparte hay tres colores con significado, que no se usan como decoración:
+
+- verde `#2b7a57` (lo que ya está bien);
+- ámbar `#9a6200` (hay que ajustar);
+- rojo `#b0382e` (nuevo o error).
+
+Cada uno tiene su fondo pálido para las devoluciones.
+
+## Disposición
+
+- **Columna de lectura:** 760 px, centrada; 1020 px para grillas y tablas.
+- **Aire:** `h2` con 2,4 em arriba; 36 px de margen superior en la página.
+- **Barra superior:** pegada arriba, fondo translúcido con desenfoque (`backdrop-filter: blur(10px)`) y un filete abajo. La marca va en serif. Los enlaces van en sans chica y gris; el activo se marca con tinta y un subrayado de un píxel.
+- **Bajada:** debajo del título, en cursiva, 1,3 rem, gris, de 56 caracteres de ancho como máximo.
+
+## Piezas
+
+- **Separación:** filetes de 1 px (`border-top` o `border-bottom`), no cajas. Radio de 8 px cuando hace falta un borde. Sin sombras.
+- **Enlaces:** color de acento, subrayado de 1 px separado 3 px del texto.
+- **Botones:** sans chica; el primario va relleno con el acento, los demás solo con borde de filete.
+- **Foco:** contorno de 2 px en el acento, siempre visible.
+- **Estados** (hecho, vista): un tilde dibujado con CSS en el verde, nunca un emoji.
+- **Celular:** las filas pasan a renglones por debajo de 640 px, y la página nunca tiene barra horizontal.
+
+## Para copiar tal cual
+
+```css
+:root {
+  --fondo: #f6f7f9; --papel: #fff; --tinta: #181b26; --suave: #596072;
+  --linea: #dde1e8; --acento: #2a3f8f; --acento-fondo: #edf0f9;
+  --serif: "Gentium Plus", "Charis SIL", "Noto Serif", serif;
+  --sans: "Inter", system-ui, sans-serif;
+  --radio: 8px;
+}
+body { background: var(--fondo); color: var(--tinta); font: 400 20px/1.6 var(--serif); }
+h1, h2, h3 { font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h3 { font-style: italic; }
+.rotulo { font: 500 .78rem var(--sans); text-transform: uppercase; letter-spacing: .14em; color: var(--suave); }
+a { color: var(--acento); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+```
+
+Gentium Plus e Inter están en Google Fonts. El detalle completo está en [css/estilo.css](css/estilo.css); el comentario del principio resume las reglas.

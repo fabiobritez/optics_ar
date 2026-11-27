@@ -1,0 +1,110 @@
+<!-- titulo: Recuperar el reloj | figs: cap08 -->
+<h1>Recuperar el reloj</h1>
+
+<p>El transmisor emite un símbolo cada $\Ts$ según su reloj. El receptor toma muestras según el suyo. Son dos osciladores distintos, en dos equipos distintos, a kilómetros de distancia: no tienen ni la misma frecuencia ni la misma fase. Antes de poder decidir nada, el receptor tiene que averiguar <strong>en qué instantes caen los símbolos</strong> dentro de su propia secuencia de muestras, y seguirlos mientras se corren.</p>
+
+<h2>Cuánto se desalinean</h2>
+
+<p>Las normas admiten que cada reloj se aparte hasta ±20 partes por millón de su valor nominal. En el peor caso, transmisor y receptor difieren en 40 ppm: el instante de muestreo se desliza un símbolo entero cada 25 000 símbolos. A 236 GBd, eso es una vez cada 100 nanosegundos. Y el capítulo 4 mostró que, con pulsos de poco exceso de banda, un error de unos pocos centésimos de símbolo ya cierra el ojo.</p>
+
+<p>Todo esquema de recuperación de reloj tiene tres piezas:</p>
+
+<ul>
+<li>un <strong>detector de error de tiempo</strong> (TED, <span class="en">timing error detector</span>): una cuenta sobre las muestras que da un número proporcional a cuánto, y hacia qué lado, está corrido el muestreo;</li>
+<li>un <strong>filtro de lazo</strong>, que promedia esa medición ruidosa;</li>
+<li>un <strong>corrector</strong>: ajustar la frecuencia del reloj del ADC, o dejar el ADC libre y recalcular digitalmente las muestras en los instantes correctos (interpolación).</li>
+</ul>
+
+<h2>El detector de Gardner</h2>
+
+<p>El detector clásico, de 1986, trabaja con dos muestras por símbolo: una en el centro de cada símbolo y otra a mitad de camino entre dos centros.</p>
+
+$$e_n = \operatorname{Re}\Big\{\big[\,x(n\Ts) - x\big((n-1)\Ts\big)\big]\; x^{*}\big((n-\tfrac12)\Ts\big)\Big\}.$$
+
+<p>La idea: cuando la señal pasa de un símbolo a otro distinto, cruza por el medio. Si el muestreo está bien alineado, la muestra intermedia cae justo en el cruce y, en promedio, vale cero. Si está adelantado o atrasado, la muestra intermedia se parece más a uno de los dos vecinos, y el producto con la diferencia entre ellos sale con un signo u otro.</p>
+
+<p>Tiene una virtud que lo hizo estándar en óptica coherente: <strong>no depende de la fase de la portadora</strong>. Si toda la constelación gira, $x$ y $x^{*}$ giran en sentidos opuestos y el producto no cambia. Puede funcionar antes de haber recuperado la fase.</p>
+
+<figure class="fig" id="fig-gardner">
+<figcaption><span class="rotulo">Figura 8.1</span> A la izquierda, la salida media del detector según el error de reloj: la «curva S». Cruza por cero en el punto correcto, y su pendiente ahí es la ganancia del detector. A la derecha, esa ganancia en función del exceso de banda: con $\beta$ chico se desploma.</figcaption>
+</figure>
+
+<h3>El problema del exceso de banda</h3>
+
+<p>La figura muestra el talón de Aquiles de Gardner. Su señal de error no sale de toda la señal sino de la parte del espectro que excede $\Rs/2$: la banda de transición del pulso, proporcional a $\beta$. Es ahí donde las réplicas del espectro se solapan y «baten» a la frecuencia de símbolo, produciendo lo que se llama <span class="glosa">tono de reloj</span>. Con $\beta = 0{,}1$ la ganancia del detector es una pequeña fracción de la que tiene con $\beta = 1$; con $\beta \to 0$, desaparece. Lo que queda es una medición muy ruidosa, que se traduce en <span class="en">jitter</span> de muestreo.</p>
+
+<p>Es la consecuencia más incómoda de la eficiencia espectral: cuanto más se parece el espectro a un rectángulo, menos información de sincronismo lleva la señal.</p>
+
+<h2>Alternativas</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Detector</th><th>Muestras por símbolo</th><th>Con $\beta$ chico</th><th>Observaciones</th></tr></thead>
+<tbody>
+<tr><td>Gardner</td><td>2</td><td>Mal</td><td>Simple; independiente de la fase.</td></tr>
+<tr><td>Gardner sobre la potencia («cuarta potencia»)</td><td>2</td><td>Mejor</td><td>Opera sobre $|x|^2$ en lugar de $x$.</td></tr>
+<tr><td>Godard, en frecuencia</td><td>Menos de 2</td><td>Aceptable</td><td>Correlaciona los dos bordes del espectro, alrededor de $\pm\Rs/2$. Aprovecha la FFT de la compensación de dispersión.</td></tr>
+<tr><td>Mueller-Müller</td><td>1</td><td>Bien</td><td>Usa los símbolos ya decididos: va <em>después</em> de la recuperación de fase, con mucha latencia.</td></tr>
+<tr><td>Con pilotos o entrenamiento</td><td>1 o más</td><td>Bien</td><td>Usa símbolos conocidos; requiere estar sincronizado con la trama.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>La versión en frecuencia merece una explicación, porque es la que mejor encaja en un chip moderno. El tono de reloj es la correlación entre la componente de la señal en $f$ y la componente en $f - \Rs$, que solo existe en la banda de exceso. La compensación de dispersión ya calculó la FFT de la señal; alcanza con multiplicar unas pocas líneas cercanas a $+\Rs/2$ por las conjugadas de las cercanas a $-\Rs/2$ y mirar la fase del resultado. No hacen falta dos muestras por símbolo, y casi no cuesta hardware adicional.</p>
+
+<h2>Corregir: mover el reloj o interpolar</h2>
+
+<p>Con el error estimado, hay dos formas de actuar. Una es cerrar el lazo sobre el oscilador que controla el ADC. La otra, completamente digital, es dejar el ADC muestreando a su ritmo y calcular las muestras que <em>habría</em> en los instantes correctos, con un <strong>interpolador</strong>.</p>
+
+<p>El interpolador típico es un polinomio de tercer grado que pasa por cuatro muestras vecinas, implementado en la estructura de <span class="en">Farrow</span> (tres multiplicaciones por muestra). Uno lineal cuesta una sola multiplicación, a cambio de unos 0,3 dB con pulsos de banda angosta. Y si la señal ya está en frecuencia, desplazar en el tiempo es multiplicar por una rampa de fase, $\e^{-\j 2\pi f\tau}$: el interpolador ideal, casi gratis.</p>
+
+<h2>Lo que la fibra le hace al reloj</h2>
+
+<p>El tono de reloj se extrae de una señal que pasó por la fibra, y eso tiene dos consecuencias.</p>
+
+<p>La primera: la <strong>dispersión cromática lo borra</strong>. Desfasa distinto los dos bordes del espectro y su correlación se promedia a cero. Por eso la recuperación de reloj va después de compensar la dispersión, y por eso la intensidad del tono sirve, al revés, para <em>estimar</em> la dispersión en el arranque: se prueban valores hasta que el tono aparece.</p>
+
+<p>La segunda es más traicionera. La fibra retrasa una polarización respecto de la otra (el retardo diferencial de grupo, DGD, del capítulo 5). Si ese retardo vale <strong>medio símbolo</strong> y la potencia está repartida por igual entre las dos, los tonos de reloj de cada una llegan en contrafase y se cancelan: el detector se queda sin señal.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>Medio símbolo a 32 GBd son 15,6 ps: un retardo poco frecuente. A 236 GBd, medio símbolo son <strong>2,1 ps</strong>, y las normas exigen funcionar con unos 30 ps. La condición que antes era una rareza ahora ocurre en fibras normales, y varias veces a lo largo del rango. Los receptores actuales no pueden depender de un detector simple antes del ecualizador: rotan la polarización antes de medir, combinan mediciones de modo que no se cancelen, o toman el error después del ecualizador, donde las polarizaciones ya están separadas.</p>
+</div>
+
+<h2>Con poco más de una muestra por símbolo</h2>
+
+<p>El capítulo 2 adelantó que los chips actuales muestrean a poco más de una vez la tasa de símbolos. Gardner necesita dos. Hay dos salidas: usar un detector que no las necesite (Godard en frecuencia), o interpolar hasta dos muestras por símbolo antes del ecualizador. Un diseño de investigación publicado, a 60 GBd, muestrea a 8/7 de la tasa de símbolos y lleva la señal a dos muestras por símbolo con un filtro de 91 coeficientes antes de ecualizar.</p>
+
+<p>Bajar todavía más, hacia una muestra por símbolo exacta, ahorra ADC y lógica, pero entonces el instante de muestreo tiene que ser casi perfecto <em>en el propio ADC</em>, porque ya no hay información para corregirlo después.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>La recuperación de reloj es un lazo realimentado, y en un chip paralelo los lazos tienen latencia (capítulo 14): entre que el detector mide y la corrección actúa pasan cientos o miles de símbolos. Eso limita el ancho de banda del lazo, y con él la capacidad de seguir el <span class="en">jitter</span> rápido del reloj. Además, este lazo interactúa con el ecualizador adaptativo: los dos pueden corregir una fracción de símbolo de retardo, y si no se los coordina se «pelean», uno deshaciendo lo que el otro hace.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>Que la información de sincronismo vive en la banda de exceso es una propiedad de las señales, no de un algoritmo. Cualquier detector que no use símbolos conocidos o decididos la necesita. Lo que cambia con cada generación es qué tan poca banda de exceso queda y qué tan chico es el símbolo en picosegundos.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Recuperar el reloj = detector de error + filtro de lazo + corrector (reloj del ADC o interpolador).</li>
+<li>Gardner usa dos muestras por símbolo y no depende de la fase, pero su ganancia cae con el exceso de banda.</li>
+<li>La versión en frecuencia reutiliza la FFT de la dispersión y funciona con menos de dos muestras por símbolo.</li>
+<li>La dispersión y un retardo entre polarizaciones de medio símbolo borran el tono de reloj; a 236 GBd, medio símbolo son 2,1 ps.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué el detector de Gardner no se ve afectado por un offset de frecuencia entre los láseres?</summary>
+<div><p>Porque multiplica una diferencia de muestras por la conjugada de otra muestra muy cercana en el tiempo. Un giro de fase común aparece como $\e^{\,\j\theta}$ en una y $\e^{-\j\theta}$ en la otra, y se cancela (salvo el pequeño giro que ocurre en medio símbolo).</p></div>
+</details>
+<details><summary>Con relojes que difieren en 40 ppm, ¿cuántas muestras hay que «agregar o quitar» por segundo a 300 GS/s?</summary>
+<div><p>$300\times10^{9}\times40\times10^{-6} = 12$ millones por segundo. El interpolador no solo corrige una fase fija: tiene que ir deslizándose, y cada tanto saltear o repetir una muestra.</p></div>
+</details>
+<details><summary>¿Por qué se puede usar el tono de reloj para estimar la dispersión cromática?</summary>
+<div><p>Porque el tono solo aparece cuando los dos bordes del espectro están en fase, y la dispersión los desfasa. Barriendo valores de compensación, el tono es máximo cuando la dispersión residual es cero.</p></div>
+</details>
+</section>

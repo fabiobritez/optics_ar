@@ -1,0 +1,93 @@
+<!-- titulo: Señales complejas y muestreo | figs: cap02 -->
+<h1>Señales complejas y muestreo</h1>
+
+<p>Todo lo que circula dentro de un DSP coherente son <strong>muestras de una señal compleja</strong>. Antes de mirar ningún algoritmo conviene tener muy claro qué significa eso: por qué la señal es compleja, qué representa cada parte, y cuántas muestras hacen falta para no perder nada. Es el capítulo más elemental del sitio, y el que más se da por sabido.</p>
+
+<h2>Por qué la señal es compleja</h2>
+
+<p>La luz que viaja por la fibra es una portadora de unos 193 THz cuya amplitud y fase cambian con los datos:</p>
+
+$$E(t) = \operatorname{Re}\!\left\{ s(t)\,\e^{\,\j 2\pi f_0 t} \right\},\qquad s(t) = I(t) + \j\,Q(t).$$
+
+<p>La portadora $\e^{\,\j 2\pi f_0 t}$ no lleva información; es la misma siempre. Toda la información está en $s(t)$, la <strong>envolvente compleja</strong> o señal en <span class="glosa">banda base</span>. Su parte real $I$ es la componente <span class="glosa">en fase</span> con la portadora; su parte imaginaria $Q$, la componente <span class="glosa">en cuadratura</span>, desfasada 90°.</p>
+
+<p>No hay nada misterioso en que sea compleja. Una portadora tiene dos grados de libertad independientes —cuánto coseno y cuánto seno—, y un número complejo es la forma cómoda de llevar los dos juntos. El transmisor fabrica $I$ y $Q$ con dos moduladores; el receptor coherente los recupera con dos mezcladores. El DSP trabaja siempre con el par.</p>
+
+<figure class="fig" id="fig-iq">
+<figcaption><span class="rotulo">Figura 2.1</span> Un tono complejo. En el plano, un punto que gira; en el tiempo, un coseno en I y un seno en Q. Poné una frecuencia negativa: el giro se invierte, y lo único que cambia en el tiempo es cuál de las dos componentes va adelante.</figcaption>
+</figure>
+
+<h3>Frecuencias negativas</h3>
+
+<p>La figura muestra algo que con señales reales no existe: una frecuencia negativa que es <em>distinta</em> de la positiva. Un coseno real tiene el mismo espectro a ambos lados del cero; una exponencial compleja $\e^{\,\j 2\pi f t}$ tiene una sola línea, en $+f$ o en $-f$ según el sentido de giro.</p>
+
+<p>Físicamente, frecuencia negativa en banda base quiere decir «por debajo de la portadora». El espectro de $s(t)$ es el espectro óptico de la señal, corrido para que la portadora quede en cero, y no tiene por qué ser simétrico. Una señal de 236 GBd ocupa aproximadamente de $-118$ a $+118$ GHz alrededor de la portadora, y las dos mitades llevan información independiente.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Esto tiene una consecuencia práctica que vuelve una y otra vez: cualquier cosa que trate distinto a $I$ que a $Q$ —un retardo, una ganancia, un ángulo que no es 90°— mezcla las frecuencias positivas con las negativas y crea una <span class="glosa">imagen</span>. Por eso los desbalances entre I y Q no se corrigen con un filtro complejo común, y por eso hay bloques que procesan las cuatro señales reales por separado.</p>
+</div>
+
+<h2>Cuatro señales reales</h2>
+
+<p>La fibra admite dos polarizaciones ortogonales, X e Y, y cada una lleva su propia señal compleja. En total, cuatro señales reales:</p>
+
+$$\mathbf{s}(t) = \begin{pmatrix} s_X(t) \\ s_Y(t) \end{pmatrix} = \begin{pmatrix} I_X + \j Q_X \\ I_Y + \j Q_Y \end{pmatrix}.$$
+
+<p>De ahí los cuatro DAC y los cuatro ADC de todo transceptor coherente, y de ahí que el objeto matemático natural del receptor sea un vector complejo de dos componentes, sobre el que la fibra actúa como una matriz de 2×2 (capítulo 5).</p>
+
+<h2>Símbolos y muestras</h2>
+
+<p>El transmisor no envía una forma de onda cualquiera. Envía una secuencia de <strong>símbolos</strong> $a_k$ —números complejos elegidos de un conjunto finito, la constelación— uno cada $\Ts$ segundos, cada uno «montado» sobre un pulso $p(t)$:</p>
+
+$$s(t) = \sum_k a_k\, p(t - k\Ts).$$
+
+<p>La cantidad de símbolos por segundo es la <strong>tasa de símbolos</strong> $\Rs = 1/\Ts$, en baudios. El 1600ZR usa $\Rs = 236{,}4$ GBd: un símbolo cada 4,2 picosegundos. El capítulo 3 trata de los $a_k$; el 4, del pulso.</p>
+
+<p>El DSP no ve $s(t)$ sino sus <strong>muestras</strong>, tomadas por el ADC a una frecuencia $f_s$. El cociente $f_s/\Rs$ son las <span class="glosa">muestras por símbolo</span>, y es uno de los números de diseño más importantes del chip.</p>
+
+<h2>Cuántas muestras hacen falta</h2>
+
+<p>El teorema de muestreo dice que una señal compleja cuyo espectro cabe en un ancho de banda total $B$ queda completamente determinada por $B$ muestras complejas por segundo. No el doble de $B$: como cada muestra compleja son dos números reales, $B$ muestras complejas ya son $2B$ números por segundo.</p>
+
+<p>¿Y cuánto vale $B$? Un tren de símbolos a tasa $\Rs$ necesita como mínimo un ancho de banda $\Rs$ (ese es el límite de Nyquist, capítulo 4). Los pulsos reales ocupan un poco más: $B = (1+\beta)\,\Rs$, donde $\beta$ es el <span class="glosa">exceso de banda</span> o <span class="en">roll-off</span>, hoy de 0,05 a 0,2. Entonces:</p>
+
+$$\frac{f_s}{\Rs} \;\ge\; 1 + \beta.$$
+
+<figure class="fig" id="fig-muestreo">
+<figcaption><span class="rotulo">Figura 2.2</span> Muestrear repite el espectro cada $f_s$. Mientras las réplicas no se toquen, no se pierde nada. Bajá las muestras por símbolo hasta que se solapen: eso es <span class="en">aliasing</span>, y lo que se mezcló ya no se puede separar.</figcaption>
+</figure>
+
+<p>Con $\beta = 0{,}1$ alcanzan 1,1 muestras por símbolo. En cambio, los algoritmos clásicos de los libros —y los DSP de las primeras generaciones— suponen <strong>dos</strong> muestras por símbolo, porque hace todo más fácil: sobra espacio entre réplicas, los filtros no tienen que ser abruptos, y varios estimadores clásicos se apoyan en tener una muestra en el centro del símbolo y otra en la transición.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>A 32 GBd, dos muestras por símbolo eran 64 GS/s: razonable. A 236 GBd serían 473 GS/s, y cada muestra adicional cuesta en el ADC, en el DAC y en cada bloque que la procesa. Por eso los DSP actuales trabajan con <strong>poco más de una muestra por símbolo</strong> —entre algo más de 1 y 1,3, es decir de 240 a 300 GS/s; los fabricantes no publican el valor exacto—. Es un cambio profundo: obliga a rehacer la recuperación de reloj, el ecualizador ya no recibe dos muestras por símbolo, salvo que antes se interpole, y el filtro que evita el <span class="en">aliasing</span> tiene que ser muy abrupto. Varios capítulos vuelven sobre esto.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La descripción en banda base compleja, las cuatro señales reales, y el piso de $1 + \beta$ muestras por símbolo son matemática, no tecnología. Valen igual a 32 GBd que a 500.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>La señal del DSP es la envolvente compleja $s = I + \j Q$ de la luz: dos componentes reales por polarización, cuatro en total.</li>
+<li>Las frecuencias positivas y negativas de $s(t)$ son los dos lados de la portadora y llevan información distinta.</li>
+<li>La señal es un tren de símbolos cada $\Ts$ sobre un pulso; ocupa $(1+\beta)\Rs$ de ancho de banda.</li>
+<li>Hacen falta al menos $1+\beta$ muestras complejas por símbolo. Los chips actuales usan poco más que eso.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Una señal de 236,4 GBd con exceso de banda 0,1, ¿qué ancho de banda óptico ocupa? ¿Entra en un canal de 300 GHz?</summary>
+<div><p>$(1 + 0{,}1)\times 236{,}4 = 260$ GHz. Entra, con 40 GHz de guarda: es la grilla que usa el 1600ZR.</p></div>
+</details>
+<details><summary>¿Cuál es la frecuencia de muestreo mínima para esa señal, y cuántas muestras por símbolo son?</summary>
+<div><p>260 GS/s (complejas, es decir 260 GS/s en cada uno de los ADC de I y de Q), que son 1,1 muestras por símbolo. En la práctica se deja algo de margen para que el filtro previo al ADC no tenga que ser ideal.</p></div>
+</details>
+<details><summary>Si intercambiás por error los cables de I y Q, ¿qué le pasa al espectro?</summary>
+<div><p>$Q + \j I = \j\,(I - \j Q) = \j\,s^{*}$: la señal conjugada. Conjugar invierte el sentido de giro de cada componente, así que el espectro queda espejado: lo que estaba por encima de la portadora pasa abajo.</p></div>
+</details>
+</section>

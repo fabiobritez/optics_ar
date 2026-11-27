@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tramas, pilotos y arranque — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Tramas, pilotos y arranque</h1>
+
+<p>Los capítulos anteriores trataron cada bloque del receptor en régimen: ya enganchado, siguiendo pequeñas variaciones. Falta contar dos cosas que los unen. Una es lo que el transmisor <strong>agrega a propósito</strong> para ayudar al receptor: símbolos conocidos, repartidos con una estructura fija. La otra es <strong>cómo se llega</strong> al régimen: en qué orden se engancha cada bloque cuando se enciende el enlace y ninguno sabe nada todavía.</p>
+
+<h2>La trama DSP</h2>
+
+<p>Los símbolos de datos no viajan sueltos. Se agrupan en una estructura periódica que intercala, en posiciones fijas, símbolos cuyo valor el receptor conoce de antemano. En 800ZR y 1600ZR la estructura es la misma:</p>
+
+<figure class="fig">
+<div class="esquema desliza">
+<svg viewBox="0 0 760 262" role="img" aria-label="Estructura de la trama DSP de 1600ZR: una supertrama de 24 subtramas; la primera con secuencia de entrenamiento, palabra de alineación y campos auxiliares; pilotos cada 64 símbolos.">
+  <text class="rot" x="20" y="18">Supertrama · 175 104 símbolos</text>
+  <text class="chico" x="740" y="18" text-anchor="end">741 ns en total · 24 subtramas de 7296 símbolos, 31 ns cada una</text>
+  <g>
+    <rect class="caja foco" x="20" y="28" width="30" height="30"/>
+    <rect class="caja" x="50" y="28" width="30" height="30"/><rect class="caja" x="80" y="28" width="30" height="30"/><rect class="caja" x="110" y="28" width="30" height="30"/><rect class="caja" x="140" y="28" width="30" height="30"/><rect class="caja" x="170" y="28" width="30" height="30"/><rect class="caja" x="200" y="28" width="30" height="30"/><rect class="caja" x="230" y="28" width="30" height="30"/><rect class="caja" x="260" y="28" width="30" height="30"/><rect class="caja" x="290" y="28" width="30" height="30"/><rect class="caja" x="320" y="28" width="30" height="30"/><rect class="caja" x="350" y="28" width="30" height="30"/><rect class="caja" x="380" y="28" width="30" height="30"/><rect class="caja" x="410" y="28" width="30" height="30"/><rect class="caja" x="440" y="28" width="30" height="30"/><rect class="caja" x="470" y="28" width="30" height="30"/><rect class="caja" x="500" y="28" width="30" height="30"/><rect class="caja" x="530" y="28" width="30" height="30"/><rect class="caja" x="560" y="28" width="30" height="30"/><rect class="caja" x="590" y="28" width="30" height="30"/><rect class="caja" x="620" y="28" width="30" height="30"/><rect class="caja" x="650" y="28" width="30" height="30"/><rect class="caja" x="680" y="28" width="30" height="30"/><rect class="caja" x="710" y="28" width="30" height="30"/>
+  </g>
+  <text class="chico" x="35" y="47" text-anchor="middle">0</text><text class="chico" x="65" y="47" text-anchor="middle">1</text><text class="chico" x="95" y="47" text-anchor="middle">2</text><text class="chico" x="725" y="47" text-anchor="middle">23</text>
+  <path class="hilo" d="M20 58L20 104M50 58L740 104" stroke-dasharray="3 3"/>
+  <text class="rot" x="20" y="98" dx="8">Subtrama 0</text>
+  <rect class="caja foco" x="20" y="106" width="64" height="38"/><text x="52" y="130" text-anchor="middle">TS</text>
+  <rect class="caja" x="84" y="106" width="80" height="38"/><text x="124" y="130" text-anchor="middle">FAW</text>
+  <rect class="caja" x="164" y="106" width="58" height="38"/><text x="193" y="130" text-anchor="middle">GOI</text>
+  <rect class="caja" x="222" y="106" width="70" height="38"/><text x="257" y="130" text-anchor="middle">RES</text>
+  <rect class="caja" x="292" y="106" width="56" height="38"/><text x="320" y="130" text-anchor="middle">VS</text>
+  <rect class="caja" x="348" y="106" width="392" height="38"/><text x="544" y="130" text-anchor="middle">datos</text>
+  <text class="chico" x="52" y="160" text-anchor="middle">11</text><text class="chico" x="124" y="160" text-anchor="middle">22</text><text class="chico" x="193" y="160" text-anchor="middle">10</text><text class="chico" x="257" y="160" text-anchor="middle">52</text><text class="chico" x="320" y="160" text-anchor="middle">12</text><text class="chico" x="544" y="160" text-anchor="middle">el resto, hasta 7296 símbolos</text>
+  <text class="rot" x="20" y="198">Pilotos</text>
+  <path class="hilo" d="M20 222H740"/>
+  <g class="punta"><rect x="20" y="212" width="3" height="20"/><rect x="92" y="212" width="3" height="20"/><rect x="164" y="212" width="3" height="20"/><rect x="236" y="212" width="3" height="20"/><rect x="308" y="212" width="3" height="20"/><rect x="380" y="212" width="3" height="20"/><rect x="452" y="212" width="3" height="20"/><rect x="524" y="212" width="3" height="20"/><rect x="596" y="212" width="3" height="20"/><rect x="668" y="212" width="3" height="20"/><rect x="737" y="212" width="3" height="20"/></g>
+  <path class="hilo" d="M24 246H91" marker-start="url(#m13)" marker-end="url(#m13)"/>
+  <defs><marker id="m13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta"/></marker></defs>
+  <text class="chico" x="100" y="250">un piloto cada 64 símbolos: 271 ps</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 13.1</span> Trama DSP de 800ZR y 1600ZR, sin escala. Cada subtrama empieza con una secuencia de entrenamiento (TS). La primera lleva además la palabra de alineación (FAW) y tres campos auxiliares. Los pilotos se intercalan en toda la supertrama.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Elemento</th><th>Cuánto y dónde</th><th>Para qué sirve</th></tr></thead>
+<tbody>
+<tr><td><strong>Pilotos</strong></td><td>1 de cada 64 símbolos. QPSK sobre las cuatro esquinas de la 16QAM, con una secuencia pseudoaleatoria conocida, distinta en X y en Y.</td><td>Referencia absoluta de fase; adaptar el ecualizador; medir el ruido.</td></tr>
+<tr><td><strong>Entrenamiento</strong> (TS)</td><td>11 símbolos al principio de cada subtrama, distintos en X y en Y.</td><td>Encontrar el comienzo de las subtramas; distinguir X de Y; estimar frecuencia.</td></tr>
+<tr><td><strong>Alineación de trama</strong> (FAW)</td><td>22 símbolos, solo en la primera subtrama.</td><td>Encontrar el comienzo de la supertrama y, con él, el de los bloques del FEC.</td></tr>
+<tr><td>GOI</td><td>10 símbolos por supertrama.</td><td>Canal de retorno: el receptor puede informarle al transmisor remoto cosas que midió. Nuevo en 1600ZR.</td></tr>
+<tr><td>RES, VS</td><td>52 y 12 símbolos.</td><td>Reservados y de uso libre del fabricante.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Todo junto ocupa el 1,75 % de los símbolos. En 400ZR la idea era la misma con otras proporciones: un piloto cada 32 y una supertrama de 49 subtramas.</p>
+
+<p>Dos detalles de diseño que se aprecian mejor sabiendo lo que hay detrás. Las semillas de las secuencias piloto están elegidas para que pilotos y entrenamiento, sumados, <strong>no tengan componente de continua</strong>: una continua en la señal aparecería como una portadora residual y confundiría a los lazos. Y los campos reservados van aleatorizados para que no produzcan tonos en el espectro.</p>
+
+<h3>Las ambigüedades</h3>
+
+<p>Los algoritmos ciegos del receptor dejan cosas sin determinar, que la trama resuelve:</p>
+
+<ul>
+<li>El ecualizador entrega dos polarizaciones separadas, pero no sabe cuál es X y cuál es Y (capítulo 9). Como las secuencias de entrenamiento son distintas, se las identifica.</li>
+<li>La recuperación de fase tiene una ambigüedad de 90° (capítulo 10). Los pilotos la fijan.</li>
+<li>Según cómo esté armado el receptor, I y Q pueden salir intercambiadas o con un signo cambiado. La norma lo admite explícitamente y pide que el receptor lo resuelva con la palabra de alineación.</li>
+</ul>
+
+<h2>El arranque</h2>
+
+<p>Cada bloque del receptor necesita que los anteriores ya funcionen, y varios necesitan también de los posteriores. La salida de ese círculo es un orden de encendido en el que cada paso solo requiere lo que ya está resuelto, usando al principio algoritmos <em>robustos pero imprecisos</em> y cambiándolos después por los <em>precisos pero exigentes</em>.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">#</th><th>Paso</th><th>Qué necesita</th><th>Por qué puede funcionar tan temprano</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Ganancia y ajuste del front-end</td><td>Nada</td><td>Opera sobre potencias y valores calibrados.</td></tr>
+<tr><td class="num">2</td><td>Estimar la dispersión cromática</td><td>Solo la señal cruda</td><td>Usa propiedades estadísticas (el tono de reloj, la autocorrelación) que no dependen de la polarización ni de la fase.</td></tr>
+<tr><td class="num">3</td><td>Enganchar el reloj</td><td>Dispersión compensada</td><td>El detector no depende de la fase de la portadora.</td></tr>
+<tr><td class="num">4</td><td>Separar las polarizaciones a ciegas</td><td>Reloj aproximado</td><td>El algoritmo de módulo constante ignora la fase y la frecuencia.</td></tr>
+<tr><td class="num">5</td><td>Estimar el offset de frecuencia</td><td>Polarizaciones separadas</td><td>La cuarta potencia borra la modulación.</td></tr>
+<tr><td class="num">6</td><td>Sincronizar la trama</td><td>Frecuencia casi corregida</td><td>Se correlaciona con la secuencia de entrenamiento conocida.</td></tr>
+<tr><td class="num">7</td><td>Fase con pilotos</td><td>Trama sincronizada</td><td>Ya se sabe dónde están los pilotos.</td></tr>
+<tr><td class="num">8</td><td>Pasar el ecualizador a modo con pilotos o decisiones</td><td>Fase corregida</td><td>Ahora las decisiones son confiables.</td></tr>
+<tr><td class="num">9</td><td>Refinar: dispersión residual, reloj fino, LLR</td><td>Todo lo anterior</td><td>—</td></tr>
+<tr><td class="num">10</td><td>Enganchar el FEC</td><td>Supertrama sincronizada</td><td>La palabra de alineación marca dónde empiezan los bloques.</td></tr>
+</tbody>
+<caption>Secuencia plausible, armada a partir de las dependencias de cada algoritmo. Los fabricantes no publican las suyas, y hay variantes.</caption>
+</table>
+</div>
+
+<p>La norma no dice cómo hacerlo, pero da valores de referencia de cuánto puede tardar: la adquisición del receptor, menos de <strong>10 segundos</strong> desde que aparece señal, y el arranque en frío, en menos de 200. Diez segundos son más de un billón de símbolos; casi todo ese tiempo se va en cosas lentas (sintonizar láseres, estabilizar los controles de bias del modulador y los lazos térmicos), no en la convergencia de los algoritmos.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Lo que puede salir mal</span>
+<p>La mayoría de las fallas difíciles de un receptor no están en el régimen sino en el arranque y en la reenganche tras un transitorio: el estimador de dispersión que elige un valor equivocado, el ecualizador que cae en la singularidad, el estimador de frecuencia que se engancha en una ambigüedad, la sincronización de trama que da un falso positivo. Cada transición de la tabla necesita un criterio de «ya está» y un camino de vuelta si resulta que no estaba.</p>
+</div>
+
+<h2>Lo que el DSP informa</h2>
+
+<p>Un receptor coherente es también un instrumento de medición del enlace, porque para deshacer cada perturbación tuvo que estimarla. La norma 1600ZR obliga a exponer buena parte de esas estimaciones como monitores:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Monitor</th><th>De dónde sale</th></tr></thead>
+<tbody>
+<tr><td>SNR efectiva y margen</td><td>De la BER antes del FEC (invirtiendo la fórmula de 16QAM) o del error sobre los pilotos</td></tr>
+<tr><td>Dispersión cromática</td><td>Del valor configurado en el compensador</td></tr>
+<tr><td>Retardo entre polarizaciones (DGD) y PDL</td><td>De los coeficientes del ecualizador adaptativo</td></tr>
+<tr><td>Velocidad de giro de la polarización</td><td>De cuánto cambian esos coeficientes</td></tr>
+<tr><td>Offset de frecuencia</td><td>Del estimador de frecuencia</td></tr>
+<tr><td>OSNR estimada, EVM</td><td>De la constelación ya recuperada</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El campo GOI de la trama apunta en la misma dirección, pero hacia el otro extremo: está reservado para que el receptor le informe al transmisor remoto defectos que solo él puede medir, como el skew entre I y Q del transmisor, y que este los corrija en origen.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Buena parte del chip que no es «camino de datos» existe por este capítulo: máquinas de estados que secuencian el arranque, detectores de enganche y de pérdida de enganche, correladores de trama, contadores y registros de monitoreo. Es lógica lenta y poco glamorosa, que no aparece en ningún paper, y que en la validación de un producto se lleva una parte desproporcionada del tiempo.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La trama de 1600ZR es la de 800ZR: mismas longitudes, mismas secuencias, misma periodicidad de pilotos. Al doble de tasa, todo dura la mitad en tiempo: los pilotos están cada 271 ps en vez de cada 541. Eso ayuda a seguir la fase del láser, pero no cambia nada medido en símbolos.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>La trama DSP intercala símbolos conocidos: un piloto cada 64, 11 de entrenamiento por subtrama, 22 de alineación por supertrama. Cuesta el 1,75 %.</li>
+<li>Resuelven las ambigüedades que los algoritmos ciegos dejan: cuál polarización es cuál, el cuadrante de fase, el comienzo de los bloques del FEC.</li>
+<li>El arranque va de algoritmos ciegos y robustos a algoritmos con pilotos y precisos, en un orden fijado por lo que cada uno necesita.</li>
+<li>Las estimaciones internas del DSP se exponen como monitores del enlace.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Cuántos pilotos hay por supertrama y cuánto dura una supertrama a 236,4 GBd?</summary>
+<div><p>$175\,104/64 = 2736$ pilotos. Dura $175\,104 \times 4{,}23\ \text{ps} \approx 741$ ns.</p></div>
+</details>
+<details><summary>¿Por qué el ecualizador arranca con módulo constante y no directamente con los pilotos, que son mejores?</summary>
+<div><p>Porque para usar los pilotos hay que saber dónde están (trama sincronizada) y tener la frecuencia casi corregida, y nada de eso es posible con las polarizaciones todavía mezcladas. El módulo constante no necesita ninguna de las dos cosas.</p></div>
+</details>
+<details><summary>La polarización gira a 50 000 rad/s. ¿Cuánto gira durante una supertrama?</summary>
+<div><p>$5\times10^{4} \times 7{,}4\times10^{-7} \approx 0{,}037$ rad, unos 2°. En el tiempo entre dos pilotos, unas 2700 veces menos. A esa velocidad el canal es prácticamente estático dentro de una supertrama.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+</body>
+</html>

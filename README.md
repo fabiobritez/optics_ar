@@ -1,0 +1,54 @@
+# Apuntes de óptica coherente
+
+Dos sitios estáticos, en español, pensados para quien trabaja del lado del DSP en transceptores ópticos coherentes y quiere la película completa, desde los fundamentos.
+
+| Sitio | Carpeta | Contenido |
+|---|---|---|
+| El DSP coherente | [`cdsp/`](cdsp/index.html) | 18 capítulos: señales, ruido y Shannon, pulsos, el canal de fibra, la cadena de recepción bloque por bloque, transmisión, FEC, implementación en silicio, medición, no linealidad y el salto de 1,6 T a 3,2 T. |
+| El modulador Mach-Zehnder | [`mzm/`](mzm/index.html) | 16 capítulos: de la interferencia de dos haces al modulador IQ, el driver, lo que el DSP hace por ellos, alternativas, normas e industria. |
+
+La portada común es [`index.html`](index.html).
+
+## Cómo verlo
+
+No hace falta servidor: abrir `index.html` con doble clic. Para servirlo en local:
+
+```bash
+python3 -m http.server 8000
+```
+
+Las ecuaciones usan KaTeX, incluido en `vendor/katex/` de cada sitio. Las tipografías (Gentium Plus e Inter) se cargan de Google Fonts; sin conexión se ven con las de reemplazo.
+
+## Estructura
+
+```
+index.html                 portada común
+style-other-site.txt       guía de estilo que siguen los dos sitios
+mzm/                       sitio del Mach-Zehnder (páginas escritas a mano)
+  css/estilo.css           estilos
+  js/sitio.js              navegación, índice de capítulos, render de ecuaciones
+  js/graf.js               mini librería de gráficos SVG, sin dependencias
+  js/figs/capNN.js         figuras interactivas de cada capítulo
+  _prueba/                 páginas de prueba de figuras y reglas para programarlas
+cdsp/                      sitio del DSP coherente
+  _src/NOMBRE.html         cuerpo de cada página (esto es lo que se edita)
+  _armar.py, _cabeza.txt   arman las páginas finales a partir de _src/
+  css/, js/, vendor/       igual que en mzm/
+```
+
+Para regenerar las páginas del sitio `cdsp/` después de editar `cdsp/_src/`:
+
+```bash
+python3 cdsp/_armar.py
+```
+
+En `mzm/` las páginas se editan directamente.
+
+## Sobre el contenido
+
+- Los valores «típicos» son órdenes de magnitud tomados de normas públicas (OIF 400ZR, 800ZR, 1600ZR, HB-CDM), artículos y hojas de datos hasta noviembre de 2026; las fuentes están en el capítulo de recursos y en el glosario de cada sitio. Algunas tablas son simulaciones propias y lo indican en su leyenda.
+- El texto y las figuras se elaboraron con asistencia de IA (Claude) y pasaron por revisiones técnicas y visuales independientes. Puede quedar algún error: si encontrás uno, abrí un *issue*.
+
+## Componentes de terceros
+
+- [KaTeX](https://katex.org/) (licencia MIT), en `vendor/katex/`.

@@ -1,0 +1,64 @@
+<!-- titulo: Dónde recurrir -->
+<h1>Dónde recurrir</h1>
+
+<p>Una lista corta y ordenada por necesidad. Donde existe una versión de acceso abierto, el enlace lleva a ella; algunos enlaces doi de IEEE requieren suscripción.</p>
+
+<h2>Para tener la película completa</h2>
+<ul class="refs">
+<li>M. S. Faruk y S. J. Savory, «Digital Signal Processing for Coherent Transceivers Employing Multilevel Formats», <em>J. Lightwave Technol.</em> 35(5), 2017. El tutorial más útil para quien trabaja en un chip: cada bloque, con atención a la implementación. <a href="https://www.repository.cam.ac.uk/bitstream/1810/263634/1/Faruk_et_al-2017-Journal_of_Lightwave_Technology-AM.pdf">Manuscrito abierto</a></li>
+<li>K. Kikuchi, «Fundamentals of Coherent Optical Fiber Communications», <em>J. Lightwave Technol.</em> 34(1), 2016. Fundamentos, de la detección coherente a los algoritmos. <a href="https://doi.org/10.1109/JLT.2015.2463719">doi</a></li>
+<li>S. J. Savory, «Digital Coherent Optical Receivers: Algorithms and Subsystems», <em>IEEE J. Sel. Top. Quantum Electron.</em> 16(5), 2010. El clásico sobre la cadena de recepción. <a href="https://doi.org/10.1109/JSTQE.2010.2044751">doi</a></li>
+<li>D. A. A. Mello y F. A. Barbosa, <em>Digital Coherent Optical Systems</em>, Springer, 2021. Libro de texto con código Matlab/Octave para cada bloque: el más práctico para aprender haciendo.</li>
+</ul>
+
+<h2>Por bloque</h2>
+<ul class="refs">
+<li><strong>Dispersión y ecualizador:</strong> S. J. Savory, «Digital filters for coherent optical receivers», <em>Opt. Express</em> 16(2), 2008. <a href="https://doi.org/10.1364/OE.16.000804">Acceso abierto</a></li>
+<li><strong>Fase:</strong> T. Pfau, S. Hoffmann y R. Noé, «Hardware-Efficient Coherent Digital Receiver Concept With Feedforward Carrier Recovery for M-QAM Constellations», <em>J. Lightwave Technol.</em> 27(8), 2009. <a href="https://ei.uni-paderborn.de/fileadmin/elektrotechnik/fg/ont/docs/auto/publication/HardwareEfficient_Coherent_Digital_Receiver_Concept_With_Feedforward_Carrier_Recovery_for_MQAM_Constellations.pdf">PDF abierto</a></li>
+<li><strong>Conformado probabilístico:</strong> G. Böcherer, F. Steiner y P. Schulte, «Bandwidth Efficient and Rate-Matched LDPC Coded Modulation», 2015. <a href="https://arxiv.org/abs/1502.02733">arXiv:1502.02733</a></li>
+<li><strong>FEC:</strong> B. P. Smith et al., «Staircase Codes: FEC for 100 Gb/s OTN», 2012. <a href="https://arxiv.org/abs/1201.4106">arXiv:1201.4106</a></li>
+<li><strong>Métricas (GMI):</strong> A. Alvarado et al., «Replacing the Soft-Decision FEC Limit Paradigm in the Design of Optical Communication Systems», 2015. <a href="https://arxiv.org/abs/1503.05477">arXiv:1503.05477</a></li>
+<li><strong>No linealidad:</strong> P. Poggiolini et al., «A Detailed Analytical Derivation of the GN Model…», 2012. <a href="https://arxiv.org/abs/1209.0394">arXiv:1209.0394</a></li>
+<li><strong>Implementación en ASIC:</strong> C. Fougstedt et al., «ASIC Design Exploration for DSP and FEC of 400-Gbit/s Coherent Data-Center Interconnect Receivers», OFC 2020. <a href="https://research.chalmers.se/publication/525930/file/525930_Fulltext.pdf">PDF</a></li>
+<li><strong>Coherente liviano:</strong> el acuerdo OIF 800LR. <a href="https://www.oiforum.com/wp-content/uploads/OIF-800LR-01.0.pdf">PDF</a></li>
+</ul>
+
+<h2>Normas</h2>
+<ul class="refs">
+<li>OIF 1600ZR (2026): la referencia de este sitio. Leé primero el diagrama de la cadena de transmisión, la trama DSP y las tablas de requisitos del receptor. <a href="https://www.oiforum.com/wp-content/uploads/OIF-1600ZR-01.0.pdf">PDF</a></li>
+<li>OIF 800ZR (2024) y 400ZR. <a href="https://oiforum.com/wp-content/uploads/OIF-800ZR-01.0.pdf">800ZR</a> · <a href="https://www.oiforum.com/wp-content/uploads/OIF-400ZR-02.0.pdf">400ZR</a></li>
+<li>Índice de acuerdos de la OIF y trabajo en curso (1600ZR+, coherente liviano). <a href="https://www.oiforum.com/technical-work/implementation-agreements-ias/">Acuerdos</a> · <a href="https://www.oiforum.com/technical-work/current-work/">En curso</a></li>
+<li>ITU-T G.709.3 y G.709.6 (tramas y oFEC), OpenZR+ y Open ROADM. <a href="https://www.itu.int/rec/T-REC-G.709.6">G.709.6</a> · <a href="https://openzrplus.org/">OpenZR+</a> · <a href="https://www.openroadm.org/">Open ROADM</a></li>
+</ul>
+
+<h2>Para practicar: simuladores de código abierto</h2>
+<div class="tabla-env">
+<table>
+<thead><tr><th>Herramienta</th><th>Lenguaje</th><th>Para qué</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/edsonportosilva/OptiCommPy">OptiCommPy</a></td><td>Python</td><td>Cadena coherente completa: fibra, dispersión, ecualizador 2×2, fase, BER, EVM, GMI. El mejor punto de partida.</td></tr>
+<tr><td><a href="https://github.com/ChalmersPhotonicsLab/QAMpy">QAMpy</a></td><td>Python</td><td>Ecualizadores (CMA, por radios) y recuperación de fase.</td></tr>
+<tr><td><a href="https://github.com/Telecominfraproject/oopt-gnpy">GNPy</a></td><td>Python</td><td>Planificación de enlaces con el modelo GN: OSNR, potencia óptima. No es DSP.</td></tr>
+<tr><td><a href="https://github.com/NVlabs/sionna">Sionna</a></td><td>Python</td><td>Canal óptico diferenciable, orientado a aprendizaje automático.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Cursos y más libros</h2>
+<ul class="refs">
+<li>J. M. Kahn, curso EE247 de Stanford, «Introduction to Optical Fiber Communications». Apuntes abiertos. <a href="https://web.stanford.edu/class/ee247/">Sitio del curso</a></li>
+<li>NPTEL, «Optical Communications»: curso en video, gratuito. <a href="https://onlinecourses.nptel.ac.in/noc21_ee42/preview">Sitio</a></li>
+<li>J. G. Proakis y M. Salehi, <em>Digital Communications</em>, 5.ª ed. La referencia general para sincronización, ecualización y detección; no es de óptica, pero es de donde salen casi todos los algoritmos.</li>
+<li>G. P. Agrawal, <em>Fiber-Optic Communication Systems</em>, 5.ª ed., Wiley, 2021. La fibra y el sistema completo.</li>
+<li>X. Zhou y C. Xie (eds.), <em>Enabling Technologies for High Spectral-Efficiency Coherent Optical Communication Networks</em>, Wiley, 2016. Capítulos por tema, escritos por gente de la industria.</li>
+<li>J. Cho y P. J. Winzer, «Probabilistic Constellation Shaping for Optical Fiber Communications», <em>J. Lightwave Technol.</em> 37(6), 2019. <a href="https://doi.org/10.1109/JLT.2019.2898855">doi</a></li>
+<li>C. Laperle y M. O'Sullivan, «Advances in High-Speed DACs, ADCs, and DSP for Optical Coherent Transceivers», <em>J. Lightwave Technol.</em> 32(4), 2014. <a href="https://doi.org/10.1109/JLT.2013.2284134">doi</a></li>
+</ul>
+
+<h2>Dónde se publica lo nuevo</h2>
+<ul>
+<li><strong>OFC</strong> (marzo) y <strong>ECOC</strong> (septiembre): las dos conferencias donde se presenta casi todo, incluidos los récords y los anuncios de fabricantes.</li>
+<li><strong>Journal of Lightwave Technology</strong> y <strong>Optics Express</strong>: algoritmos y sistemas.</li>
+<li><strong>ISSCC</strong> y <strong>JSSC</strong>: los conversores y transceptores como circuitos; es donde aparecen los números reales de ADC y DAC.</li>
+<li>Los <a href="../mzm/index.html">apuntes sobre el Mach-Zehnder</a>, para el lado de transmisión analógico y óptico.</li>
+</ul>

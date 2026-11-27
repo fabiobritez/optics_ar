@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mach-Zehnder — apuntes para un DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<p class="rotulo" style="margin:0">Apuntes · óptica para gente de DSP</p>
+<h1>El modulador Mach-Zehnder</h1>
+<p class="bajada">De la interferencia de dos haces al modulador IQ que maneja tu chip: un recorrido desde los fundamentos, escrito para quien mira el enlace desde el lado del DSP.</p>
+
+<p>En un transceptor coherente, el DSP calcula con muchísimo cuidado cuatro formas de onda. Después las convierte a voltaje, las amplifica… y se las entrega a un pedazo de cristal o de semiconductor de unos milímetros que las tiene que <strong>imprimir en la luz</strong>. Ese componente es el <strong>modulador Mach-Zehnder</strong> (MZM), y es la última cosa que toca tu señal antes de irse por la fibra.</p>
+
+<p>Todo lo que el modulador hace bien, el DSP lo aprovecha. Todo lo que hace mal —su curva senoidal, su ancho de banda finito, sus desbalances, su punto de trabajo que se corre con la temperatura— el DSP lo tiene que conocer, tolerar o compensar. Por eso vale la pena entenderlo aunque uno nunca vaya a diseñar uno.</p>
+
+<div class="nota clave">
+<span class="rotulo">Cómo está armado</span>
+<p>Dieciséis capítulos cortos, en orden. Los primeros no suponen nada de fotónica: solo señales, fasores y algo de física de grado. Cada capítulo arranca con una tira «Estás acá» que marca de qué parte de la cadena se habla, tiene figuras para tocar (mové los deslizadores) y notas <span class="rotulo">En el chip</span> que conectan el tema con el DSP. Al final, un resumen y un par de preguntas para comprobar.</p>
+</div>
+
+<p style="margin-top:1.6em"><a class="boton primario" href="01-mapa.html">Empezar por el mapa</a> &nbsp; <a class="boton" href="glosario.html">Glosario y referencias</a></p>
+
+<div id="indice"></div>
+
+<h2>Convenciones</h2>
+<ul>
+<li><strong>Términos en inglés.</strong> La industria habla en inglés, así que cada término aparece la primera vez en castellano con su original al lado (<span class="en">bias</span>, <span class="en">driver</span>, <span class="en">skew</span>…) y después se usa el que realmente vas a escuchar en el trabajo.</li>
+<li><strong>Voltaje normalizado.</strong> Casi todos los ejes están en unidades de $\Vpi$, el voltaje de media onda del modulador. Se define en el capítulo 4 y se usa siempre igual: es el voltaje que lleva la salida de un Mach-Zehnder del máximo al mínimo.</li>
+<li><strong>Campo y potencia.</strong> $E$ es el campo óptico (complejo, con fase); $P \propto |E|^2$ es la potencia. Confundirlos es el error más común al empezar: el capítulo 2 está para eso.</li>
+<li><strong>Números.</strong> Los valores «típicos» son órdenes de magnitud de productos y publicaciones recientes, con la fuente en las <a href="glosario.html#referencias">referencias</a>. Los de tu proyecto pueden diferir.</li>
+</ul>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+</body>
+</html>

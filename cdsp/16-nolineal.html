@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La fibra no es lineal — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>La fibra no es lineal</h1>
+
+<p>Hasta acá el canal fue lineal: todo lo que la fibra hacía se podía deshacer con filtros, y la única manera de mejorar la SNR era lanzar más potencia. Si eso fuera toda la historia, bastaría subir la potencia para alcanzar cualquier distancia. No se puede, porque a potencias altas <strong>el vidrio deja de ser lineal</strong>, y esa es la razón última por la que la capacidad de una fibra tiene techo.</p>
+
+<h2>El efecto Kerr</h2>
+
+<p>El índice de refracción de la sílice depende, muy levemente, de la intensidad de la luz que la atraviesa:</p>
+
+$$n = n_0 + n_2\,I.$$
+
+<p>El coeficiente $n_2$ es minúsculo, pero la luz viaja confinada en un núcleo de unos 80 µm² durante decenas de kilómetros, y el efecto se acumula. La consecuencia es que la señal modifica la fase de su propia propagación, proporcionalmente a su potencia instantánea:</p>
+
+$$\phi_{\text{NL}} = \gamma\,P\,L_{\text{ef}},\qquad \gamma \approx 1{,}3\ \text{W}^{-1}\text{km}^{-1}.$$
+
+<p>$L_{\text{ef}}$ es la <span class="glosa">longitud efectiva</span>: como la potencia cae con la atenuación, casi todo el efecto ocurre en los primeros 20 km después de cada amplificador, sin importar cuánto mida el tramo.</p>
+
+<p>Según a quién afecte, el fenómeno recibe nombres distintos: <span class="glosa">automodulación de fase</span> (SPM) cuando un canal se distorsiona a sí mismo, <span class="glosa">modulación de fase cruzada</span> (XPM) cuando la potencia de un canal altera la fase de sus vecinos. Combinada con la dispersión, que convierte variaciones de fase en variaciones de amplitud y viceversa, la distorsión resultante es compleja, depende de los datos de todos los canales y, para fines prácticos, es impredecible.</p>
+
+<h2>El modelo de ruido gaussiano</h2>
+
+<p>Justamente por ser tan enredada, la distorsión no lineal admite una descripción estadística muy simple. En enlaces sin compensación óptica de dispersión —todos los coherentes—, la señal se dispersa tanto que parece ruido gaussiano, y la interferencia no lineal que genera también. Se la puede tratar como <strong>un ruido aditivo más</strong>, independiente del de los amplificadores, cuya potencia crece con el <em>cubo</em> de la potencia de la señal:</p>
+
+$$\text{SNR} = \frac{P}{P_{\text{ASE}} + \eta\,P^{3}}.$$
+
+<p>Es el <strong>modelo GN</strong> (de <span class="en">Gaussian noise</span>), y contiene casi todo lo que hace falta saber.</p>
+
+<figure class="fig" id="fig-gn">
+<figcaption><span class="rotulo">Figura 16.1</span> SNR en función de la potencia lanzada por canal. Con poca potencia domina el ruido de los amplificadores y la SNR sube 1 dB por dB. Con mucha, domina la no linealidad y baja 2 dB por dB. En el medio hay un máximo. Agregá tramos: el máximo baja, pero casi no se mueve de lugar.</figcaption>
+</figure>
+
+<p>Derivando e igualando a cero salen tres resultados que conviene saber de memoria:</p>
+
+<ul>
+<li><strong>Hay una potencia óptima</strong>, $P_{\text{ópt}} = \big(P_{\text{ASE}}/2\eta\big)^{1/3}$. Lanzar más empeora las cosas.</li>
+<li>En ese punto, el ruido no lineal vale exactamente <strong>la mitad</strong> del ruido de los amplificadores. Es la «regla de los 3 dB».</li>
+<li>La SNR máxima es el techo del enlace. Ningún transceptor, por bueno que sea, la supera sin compensar la no linealidad.</li>
+</ul>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Tasa de símbolos</th><th class="num">Potencia óptima por canal</th><th class="num">SNR máxima, 10 tramos</th><th class="num">SNR máxima, 25 tramos</th></tr></thead>
+<tbody>
+<tr><td>59,84 GBd</td><td class="num">−0,1 dBm</td><td class="num">18,4 dB</td><td class="num">14,4 dB</td></tr>
+<tr><td>118,2 GBd</td><td class="num">+2,8 dBm</td><td class="num">18,4 dB</td><td class="num">14,4 dB</td></tr>
+<tr><td>236,4 GBd</td><td class="num">+5,8 dBm</td><td class="num">18,4 dB</td><td class="num">14,4 dB</td></tr>
+</tbody>
+<caption>Ejemplo calculado con el modelo GN para fibra estándar, tramos de 80 km, amplificadores de 5 dB de figura de ruido y la banda C llena de canales. Los valores absolutos se mueven 1 o 2 dB con otras fibras y otros supuestos; la tendencia no.</caption>
+</table>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>Mirá las dos últimas columnas: la SNR máxima <strong>no depende de la tasa de símbolos</strong>. La potencia óptima por canal se duplica cuando el canal es el doble de ancho, de modo que la potencia <em>por hertz</em> es siempre la misma. El límite no lineal es una propiedad de la fibra y de la distancia, no del transceptor. (Es exacto en este modelo; modelos más finos y las mediciones muestran una dependencia débil con la tasa de cada portadora, que es la que aprovechan las subportadoras de más abajo.) Por eso, llenando el mismo espectro, 16 canales de 1,6 T llegan igual de lejos que 64 de 400 G: lo que se gana al subir la tasa por canal no es alcance ni capacidad total, es <em>menos transceptores</em>.</p>
+</div>
+
+<h2>Qué puede hacer el DSP</h2>
+
+<p>La no linealidad es determinista: si se conocen la señal y la fibra, se puede calcular. Eso sugiere compensarla.</p>
+
+<h3>Retropropagación digital</h3>
+
+<p>La idea más directa: simular numéricamente la fibra <em>al revés</em>. La propagación se resuelve por pasos alternando un tramo de dispersión (en frecuencia) y un giro de fase proporcional a la potencia instantánea (en el tiempo); la retropropagación (DBP, <span class="en">digital backpropagation</span>) hace lo mismo con los signos invertidos. La compensación de dispersión del capítulo 7 es el caso particular de un solo paso y sin la parte no lineal.</p>
+
+<p>El problema es doble. El costo: cada paso es un par de FFT como las de la compensación de dispersión, y hacen falta uno o varios por tramo de fibra. Y la ganancia: el receptor solo conoce <em>su</em> canal, así que solo puede deshacer la distorsión que el canal se hizo a sí mismo; la que le hicieron los vecinos, que suele ser la mayor, queda. En un sistema con la fibra llena, compensar el propio canal da alrededor de medio dB, y sumar los vecinos inmediatos, cerca de 1 dB.</p>
+
+<p>Multiplicar varias veces el bloque más caro del chip por menos de un decibel no cierra. Hasta donde se sabe públicamente, ningún producto coherente usa retropropagación digital, y el experimento de 2,4 Tb/s a 300 GBd que se cita en el capítulo 17 tampoco.</p>
+
+<h3>Alternativas más baratas</h3>
+
+<ul>
+<li><strong>Compensación por perturbaciones.</strong> Calcular una corrección aproximada, de primer orden, a partir de productos de tres símbolos vecinos. Mucho más barata que retropropagar, con parte de la ganancia.</li>
+<li><strong>Subportadoras digitales.</strong> La interferencia no lineal depende de la tasa de símbolos de cada portadora, y tiene un mínimo para tasas bajas, de 2 a 10 GBd. Repartir la señal en varias subportadoras (capítulo 12) da de 5 a 20 % más de alcance sin compensar nada.</li>
+<li><strong>Constelaciones.</strong> Las distribuciones con menos variación de potencia generan menos interferencia; algunos esquemas de conformado probabilístico están diseñados pensando en eso, y no solo en el canal gaussiano.</li>
+<li><strong>La recuperación de fase</strong> absorbe, de paso, la parte de la distorsión no lineal que se manifiesta como un giro de fase lento común a muchos símbolos.</li>
+</ul>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Para un enlace ZR —un solo tramo de hasta 120 km, con potencias por canal modestas— la no linealidad es irrelevante: se trabaja muy a la izquierda del máximo de la figura, limitado por la potencia disponible y por la OSNR. Importa en larga distancia, donde cada décima de dB de SNR son decenas de kilómetros. Si tu chip atiende los dos mercados, la no linealidad es una de las cosas que distinguen sus modos: aparece como un ruido que <em>no</em> es gaussiano ni blanco, tiene memoria y componentes de fase, y pone a prueba la recuperación de fase y la calidad de las LLR más que el ruido de los amplificadores.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El índice de la fibra depende de la potencia (efecto Kerr): la señal se distorsiona a sí misma y a sus vecinas.</li>
+<li>En enlaces coherentes esa distorsión se modela como un ruido que crece con $P^3$: hay una potencia óptima y una SNR máxima.</li>
+<li>Ese máximo no depende de la tasa de símbolos: es de la fibra.</li>
+<li>Compensarla en el DSP es posible pero caro y rinde alrededor de 1 dB; en productos se prefieren subportadoras y conformado.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>En el óptimo, ¿cuánto empeora la SNR respecto de un enlace sin no linealidad a la misma potencia?</summary>
+<div><p>El ruido total es el de los amplificadores más la mitad: 1,5 veces. La SNR es 1,76 dB peor que si la fibra fuera lineal a esa potencia.</p></div>
+</details>
+<details><summary>Un enlace está en su potencia óptima y se sube 1 dB la potencia de todos los canales. ¿Qué pasa con la SNR?</summary>
+<div><p>Casi nada: en el máximo la curva es plana. El ruido de los amplificadores relativo baja 1 dB y el no lineal relativo sube 2 dB, y como pesaban 2 a 1, se compensan. Subiendo 3 dB ya se pierden algo más de 2 dB.</p></div>
+</details>
+<details><summary>¿Por qué la retropropagación digital no puede compensar la interferencia de los canales vecinos?</summary>
+<div><p>Porque para calcularla hay que conocer la forma de onda de esos canales, y el receptor solo detecta el suyo. Los vecinos pueden incluso haberse agregado o sacado a mitad de camino.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap16.js"></script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternativas al Mach-Zehnder — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Alternativas al Mach-Zehnder</h1>
+
+<p>Después de trece capítulos sobre un solo dispositivo, la pregunta es justa: ¿es la única manera? No. Hay otras formas de poner datos en la luz, algunas más viejas y otras mucho más chicas y eficientes, y en los enlaces cortos de detección directa el Mach-Zehnder ni siquiera es la opción más usada. Este capítulo las recorre con una pregunta fija: <strong>qué le falta a cada una para reemplazarlo en un transmisor coherente</strong>.</p>
+
+<p>Conviene tener presente qué es exactamente lo que el MZM hace bien, porque es la vara con la que se mide el resto:</p>
+
+<ul>
+<li>entrega <strong>campo con signo</strong>: pasa por cero e invierte la fase exactamente 180°;</li>
+<li><strong>no tiene chirp</strong> en push-pull;</li>
+<li>funciona en <strong>toda la banda</strong> de longitudes de onda, sin resonancias que sintonizar;</li>
+<li>su curva es <strong>conocida y sin memoria</strong>, así que el DSP la puede invertir.</li>
+</ul>
+
+<p>Y lo que cuesta: es grande (milímetros a centímetros), pide volts y pierde mucha luz. Las alternativas atacan esos tres costos.</p>
+
+<h2>Modular el láser</h2>
+
+<p>La más simple, ya mencionada en el capítulo 1: variar la corriente del láser. Es el <strong>láser modulado directamente</strong> (DML). No hay modulador: un componente menos, sin pérdida de inserción.</p>
+
+<p>El problema es que en un láser los portadores controlan a la vez la ganancia y el índice de refracción, así que al cambiar la potencia cambia también la frecuencia óptica. Ese chirp tiene dos partes: una <span class="glosa">transitoria</span>, en los flancos, y una <span class="glosa">adiabática</span>, por la cual los «unos» salen a una frecuencia un poco distinta que los «ceros». El parámetro de chirp de un láser es de 4 a 6, contra casi cero de un modulador externo. Con la dispersión de la fibra, eso limita el alcance a unos pocos kilómetros a 1550 nm.</p>
+
+<p>Se usa en enlaces cortos, sobre todo en la banda de 1310 nm, donde la fibra casi no dispersa. Y no es una tecnología muerta: en 2020 se mostró un láser de membrana con 108 GHz de ancho de banda, capaz de 256 Gb/s en PAM4 sobre 2 km.</p>
+
+<h2>Electroabsorción</h2>
+
+<p>El <strong>modulador de electroabsorción</strong> (EAM) es un tramo corto de semiconductor cuyo borde de absorción está apenas por debajo de la longitud de onda de trabajo. Sin voltaje es transparente. Con voltaje inverso, el borde se corre (los mismos efectos que el InP usaba para cambiar el índice en el capítulo 4, Franz-Keldysh y QCSE) y el material empieza a absorber. Es, literalmente, un atenuador controlado por voltaje.</p>
+
+<figure class="fig" id="fig-eam">
+<figcaption><span class="rotulo">Figura 14.1</span> Curva de un modulador de electroabsorción, con un modelo empírico. La potencia cae con el voltaje de forma parecida a una exponencial; el campo es su raíz cuadrada y nunca cambia de signo. Mové el bias: hay que elegir entre perder luz en el nivel alto o resignar extinción.</figcaption>
+</figure>
+
+<p>Sus números explican por qué domina los centros de datos:</p>
+
+<ul>
+<li><strong>Es diminuto.</strong> De 75 a 150 µm en InP, unos 50 µm en germanio-silicio. Un MZM mide de diez a cien veces más.</li>
+<li><strong>Pide poco voltaje.</strong> Alrededor de 2 V pico a pico, sin amplificador de varios volts.</li>
+<li><strong>Es rápido</strong>, porque al ser tan corto es casi un capacitor puntual. Hay productos a 112 GBd y demostraciones a 224 GBd.</li>
+<li><strong>Se integra con el láser</strong> en el mismo chip de InP. El conjunto es el <strong>EML</strong> (<span class="en">electro-absorption modulated laser</span>), el transmisor típico de 100 y 200 Gb/s por carril en PAM4.</li>
+</ul>
+
+<p>Y sus límites explican por qué no reemplaza al MZM en coherente:</p>
+
+<ul>
+<li><strong>Solo atenúa.</strong> El campo de salida es siempre positivo: no hay forma de obtener el símbolo $-1$. Es un modulador de intensidad.</li>
+<li><strong>Tiene chirp, y depende del bias.</strong> Absorción e índice están atados, así que al modular una se mueve el otro. El parámetro de chirp es positivo con poco voltaje, pasa por cero y se vuelve negativo con mucho.</li>
+<li><strong>Depende de la longitud de onda y de la temperatura.</strong> Funciona en una ventana de 20 a 30 nm, y su borde de absorción se corre 0,5 a 0,6 nm por grado, cinco veces más rápido que la longitud de onda del láser. Hay que controlar la temperatura o reajustar el bias.</li>
+<li><strong>Extinción modesta.</strong> Hasta unos 10 dB con datos, contra más de 20 dB de un MZM.</li>
+</ul>
+
+<h2>Anillos resonantes</h2>
+
+<p>La otra alternativa compacta, propia del silicio. Una guía cerrada sobre sí misma, de unos 10 µm de radio, pegada a la guía principal. La luz que cumple la condición de resonancia —un número entero de longitudes de onda en la vuelta— queda atrapada dando vueltas y se disipa; el resto pasa de largo. El espectro de transmisión tiene una muesca angosta en cada resonancia.</p>
+
+<p>Para modular, se pone una juntura PN en el anillo: el voltaje cambia el índice, la muesca se corre unas decenas de picómetros y, si el láser está sintonizado en el flanco de la muesca, la potencia transmitida sube o baja. El truco es que la luz da varias vueltas antes de salir: el mismo cambio de índice que en un MZM necesita milímetros acá actúa repetidamente sobre unas decenas de micrones.</p>
+
+<figure class="fig" id="fig-anillo">
+<figcaption><span class="rotulo">Figura 14.2</span> Un modulador de anillo. A la izquierda, la muesca de transmisión y dónde cae el láser; el voltaje mueve la desintonía. A la derecha, el campo de salida en el plano complejo: no recorre una recta, como el MZM, sino un círculo. Amplitud y fase cambian juntas.</figcaption>
+</figure>
+
+<p>Las ventajas son espectaculares en tamaño y consumo: capacidades de 10 a 20 fF, excitación de 1,6 a 1,8 V directamente desde CMOS, y energías de pocos femtojoules por bit, contra unos 200 de un MZM de silicio. Además, cada anillo actúa solo sobre <em>su</em> longitud de onda, así que varios anillos en fila sobre una misma guía modulan varios canales sin necesidad de separarlos. Es la tecnología de la óptica co-empaquetada que ya se despliega en conmutadores para centros de datos, a 200 Gb/s por longitud de onda.</p>
+
+<p>Los límites son la otra cara de la resonancia:</p>
+
+<ul>
+<li><strong>Banda óptica angostísima.</strong> La muesca mide una fracción de nanómetro. El anillo solo sirve para una longitud de onda, y hay que mantenerlo sintonizado.</li>
+<li><strong>Sensibilidad térmica.</strong> La resonancia se corre unos 80 pm por grado. Con una muesca de 350 pm de ancho (valores típicos a 1310 nm), un solo grado la mueve casi un cuarto de su ancho. Cada anillo lleva su calefactor y su lazo de control, permanentemente.</li>
+<li><strong>Compromiso entre eficiencia y velocidad.</strong> Cuanto más selectivo es el anillo (mayor factor de calidad $Q$), menos voltaje necesita, pero más tarda la luz en entrar y salir. El ancho de banda queda limitado a $f \approx c/(\lambda Q)$: unos 60 GHz con $Q = 3700$ a 1310 nm.</li>
+<li><strong>Curva no lineal y con chirp.</strong> La muesca es una lorentziana, no un seno, y como muestra la figura la fase gira junto con la amplitud.</li>
+</ul>
+
+<h2>Lado a lado</h2>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th></th><th>Mach-Zehnder</th><th>Electroabsorción</th><th>Anillo de silicio</th><th>Láser modulado directamente</th></tr></thead>
+<tbody>
+<tr><td>Tamaño</td><td>2 mm a varios cm</td><td>50 a 150 µm</td><td>~10 µm de radio</td><td>El propio láser</td></tr>
+<tr><td>Excitación</td><td>Varios volts (de $\Vpi$ a $2\Vpi$)</td><td>~2 V</td><td>1,6 a 1,8 V</td><td>Corriente, decenas de mA</td></tr>
+<tr><td>Banda óptica</td><td>Toda la banda C, o más</td><td>20 a 30 nm; depende de la temperatura</td><td>Menos de 1 nm; 80 pm/K</td><td>La del láser</td></tr>
+<tr><td>Chirp</td><td>Nulo en push-pull</td><td>Variable con el bias, de positivo a negativo</td><td>Sí</td><td>Alto ($\alpha$ de 4 a 6)</td></tr>
+<tr><td>Extinción</td><td>20 dB o más</td><td>Hasta ~10 dB con datos</td><td>Buena en resonancia; se usa parcialmente</td><td>Baja</td></tr>
+<tr><td>¿Campo con signo?</td><td><strong>Sí</strong></td><td>No</td><td>No, por sí solo</td><td>No</td></tr>
+<tr><td>Energía por bit</td><td>Decenas a cientos de fJ</td><td>Decenas de fJ</td><td>Unos pocos fJ</td><td>—</td></tr>
+<tr><td>Dónde gana</td><td>Coherente; también detección directa a las tasas más altas</td><td>Detección directa, 100 y 200 G por carril</td><td>Óptica co-empaquetada, muchos canales</td><td>Enlaces cortos y baratos</td></tr>
+</tbody>
+<caption>Valores representativos de productos y publicaciones hasta 2026. Fuentes en las <a href="glosario.html#referencias">referencias</a>.</caption>
+</table>
+</div>
+
+<p>La fila que decide es la del signo. Las tres alternativas son, en la práctica, moduladores de <em>intensidad</em>. (Un anillo muy acoplado puede invertir el signo del campo al pasar por la resonancia —probalo en la figura 14.2—, pero lo hace girando la fase por el camino, no cruzando el cero en línea recta.) Sirven donde alcanza con eso.</p>
+
+<h2>Otras arquitecturas para generar I y Q</h2>
+
+<p>Una cosa es cambiar el dispositivo y otra cambiar la <em>arquitectura</em>: mantener la idea de generar un campo complejo, pero no con dos Mach-Zehnder anidados a 90°. Se propusieron varias.</p>
+
+<h3>Polar en vez de cartesiana</h3>
+
+<p>En lugar de modular I y Q, modular amplitud y fase: un modulador de intensidad seguido de un modulador de fase. Suena natural, y tiene los mismos problemas que los transmisores polares en radio. Cada vez que la constelación pasa cerca del origen, la amplitud baja a cero y la fase pega un salto de 180°: las señales de amplitud y de fase tienen un espectro mucho más ancho que I y Q. Además hay que alinearlas en el tiempo con precisión, y cualquier sobrepico del driver de fase se convierte directamente en error de fase. Hay una ironía instructiva: incluso los formatos de <em>fase pura</em>, como QPSK, se generan mejor con Mach-Zehnder en el nulo que con moduladores de fase, porque el MZM da saltos de 180° exactos sin importar cuán limpio sea el voltaje.</p>
+
+<h3>Un solo Mach-Zehnder, dos señales</h3>
+
+<p>Un MZM cuyos dos brazos se excitan con señales <em>independientes</em> (<span class="en">dual-drive</span>) entrega $\tfrac12(\e^{\,\j\phi_1} + \e^{\,\j\phi_2})$: la suma de dos fasores de largo fijo y ángulo libre. Con dos ángulos se alcanza cualquier punto de un disco. Un solo interferómetro hace el trabajo de tres.</p>
+
+<figure class="fig" id="fig-doble">
+<figcaption><span class="rotulo">Figura 14.3</span> Un solo MZM con excitación independiente en cada brazo. Apretá «Siguiente símbolo» y mirá los ángulos que hacen falta para cada punto de una 16QAM: la relación entre el símbolo y los voltajes no se parece a nada lineal.</figcaption>
+</figure>
+
+<p>El costo está en la figura. Para el punto de amplitud $\rho$ y ángulo $\theta$ hacen falta $\phi_{1,2} = \theta \pm \arccos\rho$: un mapeo con arcocosenos y ángulos que tiene que calcular el DSP, y señales de excitación que, igual que en el esquema polar, ocupan más ancho de banda que I y Q y necesitan toda la excursión de fase. Es la misma idea que la amplificación «con componentes no lineales» de radio. No pasó de la investigación.</p>
+
+<h3>Sumar moduladores binarios</h3>
+
+<p>Antes de que hubiera DAC de decenas de gigamuestras, generar 16QAM era un problema: hacen falta cuatro niveles por eje. La solución fue hacerlo con óptica. Cuatro MZM en paralelo, cada uno con una señal binaria, sumados con amplitudes en proporción 2 a 1 (un modulador «cuádruple paralelo», 2007); o dos moduladores IQ en serie, cada uno aportando dos bits (2010, 16QAM a 40 GBd). El modulador hacía de conversor digital-analógico.</p>
+
+<p>La llegada de los DAC rápidos dentro del DSP volvió innecesario ese malabarismo, y un único modulador IQ con señales multinivel se impuso. Pero la idea no murió: es exactamente el «DAC óptico» de electrodos segmentados que reaparece en el <a href="16-frontera.html">capítulo 16</a>, ahora para ahorrarse el DAC y el driver lineal a 200 GBd.</p>
+
+<h3>Interferómetros con otra cosa en los brazos</h3>
+
+<p>Si el problema del EAM y del anillo es que no dan signo, la solución es meterlos en un interferómetro: dos campos positivos restados dan un campo con signo.</p>
+
+<ul>
+<li><strong>Anillos en los brazos de un Mach-Zehnder.</strong> Dos anillos en push-pull, uno por brazo, y el conjunto anidado como modulador IQ. Se obtiene campo con signo y sin chirp, en una fracción del tamaño. Es el competidor más serio: en 2024 se mostraron 150 GBd con 16QAM y más de 1 Tb/s neto con doble polarización sobre 80 km. A cambio, hereda la banda angosta y los calefactores de los anillos.</li>
+<li><strong>EAM en los brazos.</strong> Mismo principio, con moduladores de electroabsorción en germanio-silicio. Hay demostraciones de QPSK a decenas de gigabaudios.</li>
+<li><strong>Michelson.</strong> Un Mach-Zehnder «doblado»: los brazos terminan en espejos y la luz los recorre dos veces. La mitad de largo para el mismo voltaje, a costa de un límite de velocidad por el tiempo de ida y vuelta.</li>
+</ul>
+
+<h3>Coherente sin modulador</h3>
+
+<p>La más audaz: dos láseres modulados directamente, sincronizados en fase con un láser maestro por inyección óptica, combinados a 90°, y restando al final la portadora del maestro para recuperar el signo. Se mostró QPSK y 16QAM, con menos de 1 dB de penalidad frente a un modulador de niobato después de 230 km. Paga 5 dB de pérdida inherente por cancelar la portadora, y las tasas quedan limitadas por el láser.</p>
+
+<div class="nota clave">
+<span class="rotulo">Idea clave</span>
+<p>Mirá qué tienen en común todas las arquitecturas que logran campo complejo: <strong>restan dos campos</strong>. Con Mach-Zehnder anidados, con anillos o EAM dentro de un interferómetro, con dos láseres y una portadora cancelada. El signo de un campo óptico solo se obtiene por interferencia. Por eso las alternativas que funcionan en coherente no son alternativas <em>al</em> interferómetro, sino a lo que va en sus brazos.</p>
+</div>
+
+<h2>Dónde el Mach-Zehnder pierde terreno</h2>
+
+<p>En detección directa dentro del centro de datos, claramente: los EML dominan a 100 y 200 Gb/s por carril, y los anillos, la óptica co-empaquetada. Pero hay dos movimientos en sentido contrario. Al subir a 400 Gb/s por carril, la extinción y el chirp del EAM empiezan a pesar, y vuelve a aparecer el Mach-Zehnder (en InP o en niobato de película delgada) también para intensidad. Y la detección coherente está bajando hacia enlaces de 2 a 10 km, donde llega con su modulador IQ.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Cada alternativa le cambia el trabajo al DSP:</p>
+<ul>
+<li>Con un <strong>EML</strong>, la curva es exponencial y viene con chirp: el DSP de un enlace PAM4 predistorsiona el espaciado de los niveles y ecualiza en recepción lo que el chirp y la dispersión deformaron.</li>
+<li>Con un <strong>anillo</strong>, la curva lorentziana comprime los niveles bajos, tiene memoria (la luz tarda en salir del anillo) y cambia con la temperatura. La predistorsión tiene que seguir ese punto de trabajo.</li>
+<li>Con un <strong>MZM de doble excitación</strong>, el mapeo de símbolo a voltajes es una tabla no lineal en lugar de dos caminos independientes.</li>
+<li>Con <strong>moduladores binarios</strong> o segmentados, el DSP entrega bits en vez de muestras: desaparecen el DAC y el pre-énfasis tal como los conocés.</li>
+</ul>
+<p>El modulador IQ con Mach-Zehnder es, de todos, el que mejor encaja con un DSP que piensa en I y Q: dos caminos reales, independientes, con una no linealidad suave y conocida. Buena parte de su dominio en coherente viene de ahí.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Láser modulado directamente, electroabsorción y anillos son más chicos y eficientes que un MZM, pero son moduladores de intensidad, con chirp.</li>
+<li>El EAM depende de la temperatura y de la longitud de onda; el anillo, muchísimo más, y solo sirve para una longitud de onda.</li>
+<li>Para campo complejo se probaron arquitecturas polares, de doble excitación y con moduladores binarios; ninguna desplazó al par de Mach-Zehnder anidados con DAC.</li>
+<li>El signo del campo solo sale de una interferencia. Los competidores reales en coherente son interferómetros con anillos o EAM en los brazos.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué un EML no puede transmitir BPSK?</summary>
+<div><p>Porque el EAM solo atenúa: su campo de salida va de casi cero a un máximo, siempre con la misma fase. BPSK necesita los símbolos $+1$ y $-1$, es decir, una inversión de fase de 180°.</p></div>
+</details>
+<details><summary>Un anillo tiene $Q = 5000$ a 1550 nm. ¿Qué ancho de banda de modulación permite, aproximadamente?</summary>
+<div><p>$f \approx c/(\lambda Q) = 3\times10^{8}/(1{,}55\times10^{-6}\times 5000) \approx 39$ GHz. Para ir más rápido hay que bajar $Q$, y entonces hace falta más voltaje para el mismo efecto.</p></div>
+</details>
+<details><summary>En un MZM de doble excitación, ¿qué ángulos dan el origen? ¿Y el punto de máxima amplitud a 45°?</summary>
+<div><p>El origen ($\rho = 0$) pide $\arccos 0 = 90°$: los dos fasores opuestos, por ejemplo $\phi_1 = \theta + 90°$ y $\phi_2 = \theta - 90°$ para cualquier $\theta$. El de máxima amplitud ($\rho = 1$) pide $\arccos 1 = 0$: los dos fasores alineados, $\phi_1 = \phi_2 = 45°$.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap14.js"></script>
+</body>
+</html>

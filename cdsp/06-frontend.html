@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El receptor coherente y los conversores — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El receptor coherente y los conversores</h1>
+
+<p>Entre la fibra y la primera muestra digital hay un tramo analógico: la óptica que convierte la luz en cuatro corrientes, los amplificadores y los conversores. No es DSP, pero define <strong>qué le llega al DSP</strong>: de qué está hecha cada muestra, con cuánta precisión, y con qué defectos propios. Y el primer bloque digital existe solo para corregir esos defectos.</p>
+
+<h2>De luz a corriente sin perder la fase</h2>
+
+<p>Un fotodiodo entrega una corriente proporcional a la <em>potencia</em> óptica: el módulo al cuadrado del campo. Solo, pierde la fase. El receptor coherente la conserva con un truco de interferencia: antes del fotodiodo suma la señal con la luz de un láser propio, el <strong>oscilador local</strong> (OL). Al elevar la suma al cuadrado aparece un término cruzado:</p>
+
+$$|E_s + E_{\text{OL}}|^2 = |E_s|^2 + |E_{\text{OL}}|^2 + 2\operatorname{Re}\{E_s E_{\text{OL}}^{*}\}.$$
+
+<p>Ese tercer término es <em>lineal</em> en el campo de la señal, y está amplificado por el oscilador local. Si se hace lo mismo con el oscilador local desfasado 90°, se obtiene la parte imaginaria. El dispositivo que produce las cuatro combinaciones necesarias (señal ± OL, señal ± j·OL) es el <strong>híbrido de 90°</strong>.</p>
+
+<p>Los dos primeros términos, que no interesan, se eliminan detectando cada par de salidas complementarias con dos fotodiodos y restando sus corrientes: <span class="glosa">detección balanceada</span>. De paso se cancela el ruido de intensidad del oscilador local.</p>
+
+$$i_I \propto \sqrt{P_s P_{\text{OL}}}\,\cos\big(\Delta\omega\,t + \theta_s - \theta_{\text{OL}}\big),\qquad i_Q \propto \sqrt{P_s P_{\text{OL}}}\,\sin\big(\Delta\omega\,t + \theta_s - \theta_{\text{OL}}\big).$$
+
+<p>Un divisor de polarización a la entrada y dos híbridos completan el conjunto: ocho fotodiodos, cuatro pares, cuatro amplificadores de transimpedancia y <strong>cuatro señales eléctricas</strong>. La fórmula muestra de dónde salen el offset de frecuencia ($\Delta\omega$) y el ruido de fase ($\theta_s - \theta_{\text{OL}}$) del capítulo 10: son las diferencias entre los dos láseres.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Lo que sale no son X e Y del transmisor</span>
+<p>El divisor de polarización del receptor tiene sus propios ejes, que no tienen ninguna relación con los del transmisor a cien kilómetros. Las cuatro señales son I y Q de dos polarizaciones <em>del receptor</em>, cada una mezcla de las dos transmitidas. Separarlas es tarea del ecualizador (capítulo 9).</p>
+</div>
+
+<h2>Los defectos del front-end</h2>
+
+<p>Las cuatro señales recorren cuatro caminos físicos distintos, y ninguno es idéntico a otro:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Defecto</th><th>Origen</th><th>Lo que admite la norma del componente</th><th>Efecto</th></tr></thead>
+<tbody>
+<tr><td>Retardo entre carriles (<span class="en">skew</span>)</td><td>Longitudes distintas de guías, pistas y encapsulado</td><td>Hasta 50 ps fijos; variación de 1 a 2 ps</td><td>I y Q desalineadas: imagen que crece con la frecuencia</td></tr>
+<tr><td>Error de cuadratura</td><td>El híbrido no da 90° exactos</td><td>±7,5°</td><td>I y Q no perpendiculares</td></tr>
+<tr><td>Desbalance de ganancia</td><td>Fotodiodos y amplificadores desiguales</td><td>Del orden de 1 dB</td><td>Constelación estirada en un eje</td></tr>
+<tr><td>Continua residual</td><td>Detección balanceada imperfecta</td><td>—</td><td>Un punto fijo sumado a la constelación</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Son los mismos defectos que tiene el transmisor (los trata el <a href="../mzm/09-dsp.html">sitio del Mach-Zehnder</a>), y la tolerancia es igual de exigente: para 16QAM, perder 1 dB sin compensación alguna requiere 1,6 dB de desbalance, 10,5° de error o un skew del 11 % del símbolo. A 236 GBd, ese 11 % son <strong>0,47 picosegundos</strong>. Los 50 ps que admite el componente son más de once símbolos.</p>
+
+<p>La diferencia con el transmisor es que estos defectos están <em>al principio</em> de la cadena digital, antes de que nada los mezcle con otra cosa. Se corrigen de entrada, con un bloque casi estático:</p>
+
+<ul>
+<li>un <strong>retardo fraccional por carril</strong> (interpolador), con valores calibrados;</li>
+<li>una <strong>ortogonalización</strong> que iguala las potencias de I y Q y les quita la correlación (el método de Gram-Schmidt);</li>
+<li>resta de la continua y control automático de ganancia.</li>
+</ul>
+
+<p>Lo que quede lo puede absorber un ecualizador que trate por separado las partes real e imaginaria. Es importante hacerlo <em>antes</em> de compensar la dispersión: ese filtro mezcla I con Q a lo largo de cientos de símbolos, y después ya no hay forma simple de separar lo que era un desbalance del receptor.</p>
+
+<h2>Los conversores</h2>
+
+<p>Cuatro ADC convierten las señales en números. A 236 GBd tienen que muestrear a 240 gigamuestras por segundo o más señales con contenido hasta casi 120 GHz. Ningún conversor único llega a eso: se construyen <strong>entrelazando en el tiempo</strong> decenas o cientos de conversores más lentos, que se turnan para tomar muestras. El entrelazado trae sus propios defectos —cada sub-conversor tiene su ganancia, su offset y su instante de muestreo levemente distintos—, que producen tonos espurios y se corrigen con calibraciones internas.</p>
+
+<p>Dos números resumen la calidad de un conversor rápido.</p>
+
+<h3>Bits efectivos</h3>
+
+<p>La resolución nominal es de unos 8 bits. La <strong>resolución efectiva</strong> (ENOB), que incluye ruido y distorsión, es menor, y cae con la frecuencia. Cada bit efectivo son unos 6 dB de relación señal-ruido:</p>
+
+$$\text{SNR} = 6{,}02\,\text{ENOB} + 1{,}76\ \text{dB}.$$
+
+<p>La resolución necesaria depende del formato: aproximadamente un bit más cada vez que se cuadruplica el número de puntos. Para 16QAM alcanzan unos 5 a 6 bits efectivos; pedir más es caro y mejora poco, porque el ruido óptico domina.</p>
+
+<h3>Jitter</h3>
+
+<p>Muestrear en el instante equivocado es como medir el valor equivocado: si el reloj de muestreo tiembla, el error que comete es proporcional a la <em>pendiente</em> de la señal, y por lo tanto a su frecuencia. Un <span class="en">jitter</span> de valor eficaz $\sigma_j$ limita la relación señal-ruido de un tono de frecuencia $f$ a</p>
+
+$$\text{SNR}_{\text{jitter}} = -20\log_{10}\!\left(2\pi f\,\sigma_j\right).$$
+
+<figure class="fig" id="fig-adc">
+<figcaption><span class="rotulo">Figura 6.1</span> Los dos límites de un conversor rápido. La resolución pone un techo plano; el jitter, uno que cae 6 dB cada vez que se duplica la frecuencia. Subí la tasa de símbolos: el borde de banda se mete en la zona donde manda el jitter.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Para sostener</th><th class="num">a 30 GHz</th><th class="num">a 60 GHz</th><th class="num">a 120 GHz</th></tr></thead>
+<tbody>
+<tr><td>5 bits efectivos (32 dB)</td><td class="num">135 fs</td><td class="num">68 fs</td><td class="num">34 fs</td></tr>
+<tr><td>6 bits efectivos (38 dB)</td><td class="num">68 fs</td><td class="num">34 fs</td><td class="num">17 fs</td></tr>
+</tbody>
+<caption>Jitter eficaz máximo del reloj de muestreo para que no limite por debajo de esa resolución, a la frecuencia indicada. Es el peor caso: un tono en el borde de banda. Para una señal de banda ancha el efecto promedio es menor.</caption>
+</table>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>El jitter tolerable se mide en femtosegundos y baja a la mitad cada vez que la tasa se duplica: unas decenas de femtosegundos a 236 GBd, y la mitad de eso a 470. Generar y distribuir un reloj así de limpio por todo un chip, hasta cientos de sub-conversores, es uno de los problemas de circuito más duros de cada generación, y un límite real a cuánto se puede subir la tasa por portadora.</p>
+</div>
+
+<h2>Muestras por símbolo, otra vez</h2>
+
+<p>El capítulo 2 mostró que alcanza con $1 + \beta$ muestras por símbolo, y que los chips actuales usan poco más que eso. Eso deja muy poco espacio entre el espectro de la señal y su primera réplica, así que el filtro analógico previo al conversor tiene que cortar abruptamente… o no existir, y que el ancho de banda limitado de los fotodiodos y amplificadores haga ese trabajo. La respuesta en frecuencia del front-end es parte del diseño del sistema, no un detalle.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Los conversores son la frontera entre dos equipos que suelen hablar poco entre sí: analógico y digital. Varias decisiones de DSP son, en realidad, decisiones sobre los conversores. Cuántas muestras por símbolo (potencia del ADC contra dificultad de la recuperación de reloj). Cuántos bits conservar después del ADC (cada bit de más se arrastra por toda la cadena). Dónde poner el control de ganancia para aprovechar el fondo de escala sin recortar. Y si el reloj se corrige en el ADC o interpolando en digital.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La mezcla con un oscilador local, el híbrido de 90° y la detección balanceada son la definición de un receptor coherente, y las fórmulas del jitter y de los bits efectivos valen para cualquier conversor. Lo que cambia es dónde cae el borde de banda sobre esas curvas.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El oscilador local convierte la detección de potencia en una medición lineal del campo; el híbrido de 90° y los fotodiodos balanceados entregan I y Q de dos polarizaciones.</li>
+<li>Los cuatro carriles difieren en retardo, ganancia y ángulo. Se corrige al principio, antes de la dispersión, con valores calibrados.</li>
+<li>Los ADC son entrelazados; su calidad se resume en bits efectivos (5 a 6) y jitter (decenas de femtosegundos).</li>
+<li>El jitter limita más cuanto mayor es la frecuencia: su tolerancia se reduce a la mitad con cada duplicación de la tasa.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un reloj tiene 100 fs de jitter eficaz. ¿Qué SNR permite en el borde de banda de una señal de 118 GBd? ¿Y de 236 GBd?</summary>
+<div><p>A 59 GHz: $-20\log_{10}(2\pi\cdot59\times10^{9}\cdot10^{-13}) \approx 28{,}6$ dB. A 118 GHz: 22,6 dB. Para 16QAM, que necesita unos 13 dB más margen, todavía alcanza; para 64QAM a 236 GBd estaría muy justo.</p></div>
+</details>
+<details><summary>¿Por qué el skew del receptor se corrige antes de la compensación de dispersión?</summary>
+<div><p>Porque el skew es un defecto entre las partes real e imaginaria de la señal, y la compensación de dispersión es un filtro complejo largo que las mezcla. Después de ese filtro, el efecto del skew queda desparramado sobre cientos de símbolos y ya no se deshace con un simple retardo.</p></div>
+</details>
+<details><summary>Si el oscilador local se hace más potente, ¿mejora la señal?</summary>
+<div><p>El término útil crece con $\sqrt{P_{\text{OL}}}$, así que la señal eléctrica crece, y supera con más holgura el ruido térmico de los amplificadores. Pero en un enlace amplificado el ruido dominante es el ASE, que llega con la señal y se amplifica igual: la SNR óptica no cambia.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap06.js"></script>
+</body>
+</html>

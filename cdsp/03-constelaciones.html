@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constelaciones, ruido y capacidad — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Constelaciones, ruido y capacidad</h1>
+
+<p>Cada símbolo es un número complejo elegido de un conjunto finito. Cuántos elementos tiene ese conjunto decide cuántos bits lleva cada símbolo; qué tan separados están decide cuánto ruido aguantan. Entre esas dos cosas hay un compromiso que no depende de la tecnología, y un límite teórico —el de Shannon— contra el que se mide todo sistema.</p>
+
+<h2>Constelaciones</h2>
+
+<p>El conjunto de símbolos posibles, dibujado en el plano complejo, es la <strong>constelación</strong>. Las que usa la óptica coherente son casi todas <span class="glosa">QAM cuadradas</span>: una grilla de $\sqrt{M}\times\sqrt{M}$ puntos, que equivale a elegir por separado un nivel para $I$ y otro para $Q$.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Formato</th><th class="num">Puntos</th><th class="num">Niveles por eje</th><th class="num">Bits por símbolo</th><th class="num">Con dos polarizaciones</th></tr></thead>
+<tbody>
+<tr><td>QPSK</td><td class="num">4</td><td class="num">2</td><td class="num">2</td><td class="num">4</td></tr>
+<tr><td>16QAM</td><td class="num">16</td><td class="num">4</td><td class="num">4</td><td class="num">8</td></tr>
+<tr><td>64QAM</td><td class="num">64</td><td class="num">8</td><td class="num">6</td><td class="num">12</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Con 8 bits por símbolo y 236,4 GBd, el 1600ZR pone en la fibra 1891 Gb/s. De ahí salen los 1600 Gb/s de datos; el resto es corrección de errores, pilotos y trama (capítulos 11 y 13).</p>
+
+<p>La asignación de bits a puntos no es arbitraria. Se usa <strong>código Gray</strong>: dos puntos vecinos difieren en un solo bit. Como casi todos los errores consisten en confundir un punto con su vecino, cada símbolo errado cuesta un solo bit errado.</p>
+
+<h2>Ruido</h2>
+
+<p>Al receptor no le llega el punto que se transmitió sino ese punto más ruido. El ruido dominante en un enlace amplificado es la emisión espontánea de los amplificadores ópticos, y se modela muy bien como <strong>gaussiano, aditivo y blanco</strong> (AWGN): una perturbación compleja, independiente en $I$ y en $Q$, de varianza total $N_0$. Lo que importa es su tamaño relativo al de la señal:</p>
+
+$$\text{SNR} = \frac{E_s}{N_0},$$
+
+<p>con $E_s$ la energía media por símbolo. En este sitio las constelaciones están normalizadas a $E_s = 1$, así que subir la SNR es achicar la nube.</p>
+
+<figure class="fig" id="fig-ruido">
+<figcaption><span class="rotulo">Figura 3.1</span> Constelación recibida con ruido gaussiano. Las líneas grises son las fronteras de decisión: un símbolo que las cruza se decide mal. Cambiá de formato sin tocar la SNR: a igual potencia, los puntos de 64QAM están mucho más juntos.</figcaption>
+</figure>
+
+<p>El receptor decide por el punto más cercano. Se equivoca cuando el ruido empuja la muestra del otro lado de una frontera, y la probabilidad de que eso pase depende de un solo número: la distancia entre vecinos, medida en desvíos estándar del ruido. Para QAM cuadrada con Gray, la tasa de error de bits es, con muy buena aproximación:</p>
+
+$$\text{BER} \approx \frac{2}{\log_2 M}\left(1 - \frac{1}{\sqrt{M}}\right)\operatorname{erfc}\!\left(\sqrt{\frac{3\,\text{SNR}}{2\,(M-1)}}\right).$$
+
+<p>El argumento de la función error tiene todo lo importante: la SNR aparece dividida por $M-1$. <strong>Cada vez que se cuadruplica el número de puntos (2 bits más por símbolo), hace falta unas cuatro veces más SNR —6 dB— para el mismo error.</strong></p>
+
+<figure class="fig" id="fig-ber">
+<figcaption><span class="rotulo">Figura 3.2</span> Tasa de error antes de la corrección de errores, en función de la SNR. Las curvas son casi copias desplazadas unos 6 dB. La línea punteada es la tasa de error que un código corrector moderno todavía puede limpiar.</figcaption>
+</figure>
+
+<h3>No hace falta que no haya errores</h3>
+
+<p>Un enlace óptico tiene que entregar menos de un bit errado cada $10^{15}$. Pero eso se le pide a la <em>salida</em> del corrector de errores (FEC). A su entrada, un FEC moderno tolera una BER del orden de $2\times10^{-2}$: uno de cada cincuenta bits mal. Ese número, el <strong>umbral del FEC</strong>, es el que fija cuánta SNR hace falta de verdad:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Formato</th><th class="num">SNR para BER de 2 × 10⁻²</th><th class="num">SNR para BER de 1,25 × 10⁻²</th></tr></thead>
+<tbody>
+<tr><td>QPSK</td><td class="num">6,3 dB</td><td class="num">7,0 dB</td></tr>
+<tr><td>16QAM</td><td class="num">12,7 dB</td><td class="num">13,6 dB</td></tr>
+<tr><td>64QAM</td><td class="num">18,4 dB</td><td class="num">19,4 dB</td></tr>
+</tbody>
+<caption>Valores teóricos, con ruido gaussiano y un receptor ideal. Los dos umbrales corresponden a los dos FEC de las normas ZR (capítulo 11). Un receptor real necesita uno o varios dB más: la «penalidad de implementación» del capítulo 15.</caption>
+</table>
+</div>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Esos 12,7 dB son el piso de todo el sistema en 16QAM: sumados todos los ruidos, la SNR efectiva no puede bajar de ahí. Cada imperfección del transceptor —ruido de cuantización de los conversores, errores residuales del ecualizador, ruido de fase mal seguido, distorsión del driver— se suma como un ruido más al de la fibra. El presupuesto que se reparten es la distancia entre la SNR que da el enlace y ese piso: la norma reserva unos 5 dB (capítulo 15). Cuando se dice que un bloque «cuesta 0,2 dB», se habla de cuánto de ese presupuesto consume.</p>
+</div>
+
+<h2>El límite de Shannon</h2>
+
+<p>¿Cuántos bits por símbolo se pueden transmitir sin errores con una SNR dada? En 1948 Shannon dio la respuesta para el canal con ruido gaussiano:</p>
+
+$$C = \log_2\!\left(1 + \text{SNR}\right)\quad\text{bits por símbolo, por polarización.}$$
+
+<p>Es un límite duro: por encima no se puede, por debajo sí, con un código lo bastante bueno. Y es logarítmico: <strong>cada bit adicional por símbolo cuesta 3 dB de SNR</strong>, es decir, el doble de potencia de señal o la mitad de ruido.</p>
+
+<figure class="fig" id="fig-capacidad">
+<figcaption><span class="rotulo">Figura 3.3</span> El límite de Shannon y lo que puede transportar cada formato con símbolos equiprobables. Cada constelación se pega a Shannon con poca SNR y se satura en sus $\log_2 M$ bits. En el medio queda siempre una brecha.</figcaption>
+</figure>
+
+<p>La figura dice tres cosas que conviene llevarse:</p>
+
+<ul>
+<li>Una constelación de $M$ puntos nunca lleva más de $\log_2 M$ bits, por buena que sea la SNR. Para aprovechar una SNR alta hay que subir de formato.</li>
+<li>En la zona de trabajo, una QAM cuadrada queda algo por debajo de Shannon aun con un código perfecto. Esa brecha, que para constelaciones grandes tiende a 1,53 dB, existe porque la constelación es una grilla uniforme y la entrada óptima sería gaussiana. Recuperarla es el objetivo del <span class="glosa">conformado probabilístico</span> (capítulo 12).</li>
+<li>Entre formatos hay «escalones» de 2 bits. Un enlace con SNR para 5 bits por símbolo tiene que conformarse con 16QAM y desperdiciar margen, o usar algo intermedio. Esa granularidad fina es la otra razón de ser del conformado.</li>
+</ul>
+
+<h3>Medir contra el límite</h3>
+
+<p>La BER antes del FEC es una medida cómoda, pero tiene un defecto: supone decisiones duras, y los FEC modernos usan decisiones blandas (capítulo 11). La medida que hoy se prefiere es la <strong>información mutua generalizada</strong> (GMI): cuántos bits por símbolo podría entregar, como máximo, un decodificador blando que trabaja bit a bit —como los reales— a partir de lo que realmente sale del DSP. Normalizada por los bits del formato se llama NGMI, y vale 1 para un canal perfecto. Un FEC queda caracterizado por la NGMI mínima con la que funciona, con mucha más fidelidad que por un umbral de BER.</p>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La curva de Shannon, los 6 dB por cada 2 bits de una QAM, y la brecha de conformado no dependen de la tasa de símbolos ni del nodo de silicio. Duplicar la capacidad de un canal subiendo de formato siempre costó, y siempre va a costar, lo mismo en SNR. Por eso las generaciones recientes crecieron duplicando la <em>tasa de símbolos</em> y no los bits por símbolo.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Una QAM de $M$ puntos lleva $\log_2 M$ bits por símbolo. Con Gray, un símbolo errado es casi siempre un solo bit errado.</li>
+<li>La SNR $= E_s/N_0$ decide la tasa de error. Cada 2 bits más por símbolo cuestan unos 6 dB.</li>
+<li>Lo que importa es llegar al umbral del FEC (BER de $\sim2\times10^{-2}$): 6,3 dB en QPSK, 12,7 en 16QAM, 18,4 en 64QAM, en teoría.</li>
+<li>Shannon: $\log_2(1+\text{SNR})$ bits por símbolo. Un bit más cuesta 3 dB. La GMI mide cuánto de eso se aprovecha.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un enlace tiene 16 dB de SNR. ¿Qué formato elegirías, y cuánto margen queda?</summary>
+<div><p>16QAM: necesita 12,7 dB, quedan 3,3 dB. Para 64QAM faltan 2,4 dB. Shannon dice que a 16 dB caben 5,4 bits por símbolo, así que 16QAM (4 bits menos lo que se lleva el FEC) deja capacidad sin usar: un caso típico para conformado probabilístico.</p></div>
+</details>
+<details><summary>¿Por qué pasar de 16QAM a 64QAM da solo 50 % más de bits pero cuesta casi 6 dB?</summary>
+<div><p>Porque los bits crecen con el logaritmo del número de puntos (de 4 a 6) mientras que la separación entre puntos, a potencia constante, se achica con su raíz. Es la misma ley logarítmica de Shannon vista desde la constelación.</p></div>
+</details>
+<details><summary>Dos receptores dan la misma BER antes del FEC, pero uno tiene mejor NGMI. ¿Cuál preferís?</summary>
+<div><p>El de mejor NGMI. A igual cantidad de decisiones duras erradas, sus valores blandos son más informativos (por ejemplo, porque su ruido es más gaussiano y menos a ráfagas), y el decodificador blando va a corregir más.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap03.js"></script>
+</body>
+</html>

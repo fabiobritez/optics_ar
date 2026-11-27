@@ -1,0 +1,5 @@
+# configuración local de herramientas
+.claude/
+# Python
+__pycache__/
+*.pyc

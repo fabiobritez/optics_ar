@@ -1,0 +1,104 @@
+<!-- titulo: Decidir, demapear y corregir | figs: cap11 -->
+<h1>Decidir, demapear y corregir</h1>
+
+<p>Al final de la cadena de recepción hay dos constelaciones quietas y limpias de todo lo que se podía limpiar. Lo que queda es ruido, y contra el ruido no hay filtro que valga: uno de cada cincuenta bits está mal. El último bloque convierte eso en menos de un error cada mil billones. Es el <strong>corrector de errores</strong> (FEC, <span class="en">forward error correction</span>), y es probablemente el bloque que más ha hecho por el alcance de los enlaces ópticos en las últimas dos décadas.</p>
+
+<h2>La idea de un código</h2>
+
+<p>El transmisor no envía solo los bits de datos. A cada bloque de $k$ bits le agrega $n - k$ bits de <strong>paridad</strong>, calculados a partir de los datos, y envía los $n$. Las palabras de $n$ bits que pueden salir del codificador son muy pocas comparadas con todas las posibles, y están «lejos» unas de otras: para pasar de una válida a otra hay que cambiar muchos bits. Si el canal altera unos pocos, lo recibido no es una palabra válida, y el decodificador busca la válida más cercana.</p>
+
+<p>Dos números describen el costo y el beneficio:</p>
+
+<ul>
+<li>La <strong>sobrecarga</strong> (<span class="en">overhead</span>): $n/k - 1$. Un 15 % significa transmitir un 15 % más de bits que los útiles, o lo que es igual, ocupar un 15 % más de ancho de banda para los mismos datos.</li>
+<li>El <strong>umbral</strong>: la tasa de error de entrada por debajo de la cual el código entrega la calidad pedida (menos de $10^{-15}$ a la salida).</li>
+</ul>
+
+<figure class="fig" id="fig-fec-duro">
+<figcaption><span class="rotulo">Figura 11.1</span> Tasa de error a la salida de dos códigos Reed-Solomon clásicos, en función de la tasa de error a la entrada. La caída es brutal: por encima del umbral el código casi no ayuda; apenas por debajo, limpia todo. Por esa forma se la llama «cascada» o «acantilado».</figcaption>
+</figure>
+
+<p>La figura muestra el comportamiento típico de cualquier FEC, con un código sencillo que se puede calcular exactamente. Hay un umbral nítido. Del lado bueno, mejorar un poco la entrada mejora la salida en órdenes de magnitud; del lado malo, no hay nada que hacer. Por eso un enlace óptico no se degrada de a poco: funciona perfecto, o no funciona.</p>
+
+<h2>Decisión dura y decisión blanda</h2>
+
+<p>El Reed-Solomon de la figura trabaja con <span class="glosa">decisión dura</span>: recibe bits ya decididos, ceros y unos. Al decidir se tiró información: una muestra que cayó pegada a la frontera y otra que cayó en el centro de su región dan el mismo bit, pero la primera es mucho menos confiable.</p>
+
+<p>Un decodificador de <strong>decisión blanda</strong> recibe, por cada bit, un número con signo: el signo dice qué valor es más probable, y la magnitud, con cuánta seguridad. Ese número es la <strong>relación de verosimilitud logarítmica</strong>, LLR:</p>
+
+$$L = \ln\frac{P(\text{bit}=0 \mid y)}{P(\text{bit}=1 \mid y)}.$$
+
+<figure class="fig" id="fig-llr">
+<figcaption><span class="rotulo">Figura 11.2</span> LLR de los dos bits que lleva una componente de 16QAM, según dónde cayó la muestra. Cerca de una frontera la LLR es casi cero: «no sé». Lejos, es grande. El bit de signo y el de amplitud tienen confiabilidades muy distintas en el mismo punto.</figcaption>
+</figure>
+
+<p>Con el mapeo Gray, cada eje de la 16QAM lleva dos bits que se pueden tratar por separado: uno dice de qué lado del cero está el nivel, el otro si es interno o externo. El bloque que calcula las LLR a partir de las muestras es el <strong>demapeador blando</strong>. Su versión exacta suma exponenciales; la que se implementa (<span class="en">max-log</span>) solo considera el punto más cercano de cada clase, y resulta lineal por tramos: una tabla o unas pocas comparaciones.</p>
+
+<p>La información blanda vale mucho: a igual sobrecarga, un código blando gana del orden de 1 a 2 dB sobre uno duro. Cuesta en consumo, porque el decodificador ya no manipula bits sino números de varios bits, y lo hace de forma iterativa.</p>
+
+<h2>Los códigos de verdad</h2>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Código</th><th>Tipo</th><th class="num">Sobrecarga</th><th class="num">Umbral de BER</th><th class="num">Ganancia neta</th><th>Dónde</th></tr></thead>
+<tbody>
+<tr><td>RS(255,239)</td><td>Duro</td><td class="num">6,7 %</td><td class="num">~8 × 10⁻⁵</td><td class="num">6,2 dB</td><td>Redes de 10G; el primer FEC óptico normalizado</td></tr>
+<tr><td>Escalera (<span class="en">staircase</span>)</td><td>Duro, iterativo</td><td class="num">6,7 %</td><td class="num">~4,5 × 10⁻³</td><td class="num">9,4 dB</td><td>100G de larga distancia</td></tr>
+<tr><td>CFEC</td><td>Concatenado: Hamming blando + escalera duro</td><td class="num">14,8 %</td><td class="num">1,25 × 10⁻²</td><td class="num">10,8 dB</td><td>400ZR</td></tr>
+<tr><td>oFEC</td><td>Blando, iterativo; tipo escalera, con códigos BCH como componentes</td><td class="num">15,3 %</td><td class="num">2 × 10⁻²</td><td class="num">11,1 a 11,6 dB</td><td>OpenZR+, 800ZR, <strong>1600ZR</strong></td></tr>
+<tr><td>Propietarios (LDPC y afines)</td><td>Blando, iterativo</td><td class="num">15 a 27 %</td><td class="num">2 a 3,75 × 10⁻²</td><td class="num">11,5 a 12 dB</td><td>Equipos de larga distancia</td></tr>
+</tbody>
+<caption>Los umbrales de los códigos blandos son valores teóricos de referencia; el real depende de cada implementación. El umbral del escalera está tomado del análisis de sus autores.</caption>
+</table>
+</div>
+
+<p>La <strong>ganancia neta de codificación</strong> (NCG) resume un código en un número: cuántos dB menos de SNR hacen falta, respecto de no codificar, para llegar a $10^{-15}$, ya descontado lo que cuesta transmitir la paridad. Pasar de 6 a casi 12 dB en veinte años equivale a cuadruplicar el alcance, sin tocar la óptica.</p>
+
+<h3>El oFEC, por dentro</h3>
+
+<p>Es el código del 1600ZR, y vale la pena una idea de cómo está hecho. Los bits se acomodan en una estructura tal que <strong>cada bit pertenece a dos palabras de código distintas</strong>, cada una un código BCH corto de 256 bits (239 de datos más paridad), capaz de corregir unos pocos errores por sí solo. El decodificador itera: corrige lo que puede en un sentido, y las correcciones ayudan a las palabras que cruzan en el otro sentido, que a su vez corrigen más, y así. Las primeras pasadas usan los valores blandos; las últimas, ya casi sin errores, son duras y baratas.</p>
+
+<p>El código es el mismo desde los módulos de 400G. Lo que cambia con la tasa es cuántos hay: el 800ZR reparte los bits entre 4 codificadores en paralelo; el 1600ZR, entre 8.</p>
+
+<h2>Entrelazar</h2>
+
+<p>Un código corrige unos pocos errores <em>por palabra</em>. Si los errores vienen desparramados, perfecto. Si vienen en ráfaga —un salto de ciclo, un transitorio de polarización, una palabra mal decodificada del código vecino—, caen todos en la misma palabra y la superan. El <strong>entrelazador</strong> reordena los bits entre el codificador y el canal, de modo que bits contiguos en la línea pertenezcan a palabras distintas; el receptor deshace el reordenamiento, y la ráfaga queda repartida de a pocos errores por palabra.</p>
+
+<p>En óptica coherente el entrelazado tiene además otra función: los 8 bits de un símbolo DP-16QAM no son igual de confiables (los de signo más que los de amplitud; una polarización más que la otra si hay PDL). Repartir cada palabra de código entre todas las posiciones le da a cada una la misma mezcla de bits buenos y malos.</p>
+
+<div class="nota ojo">
+<span class="rotulo">El umbral de BER es una simplificación</span>
+<p>Decir «el oFEC aguanta $2\times10^{-2}$» supone que el ruido es gaussiano. Un decodificador blando no ve la BER sino las LLR, y dos canales con la misma BER pueden darle LLR de calidad muy distinta: errores a ráfagas, ruido de fase residual o distorsión no lineal son peores que el ruido gaussiano equivalente. Por eso la métrica moderna es la información mutua generalizada (capítulo 3), y por eso el umbral real «depende de la implementación», como dice textualmente la norma.</p>
+</div>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>El decodificador es uno de los dos o tres bloques más grandes del chip. Como referencia, el decodificador CFEC de un 400ZR en 7 nm consume unos 420 mW, del orden de 1 pJ por bit; los blandos de mayor ganancia, más. Su latencia —cuánto tarda un bit en atravesarlo— es de fracciones de microsegundo a unos pocos, y se suma a la de todo el enlace. Y su interfaz con el resto del DSP es precisa: necesita LLR bien escaladas, lo que exige una buena estimación de la varianza del ruido, que se mide sobre los pilotos. Un DSP que entrega símbolos excelentes pero LLR mal calibradas pierde décimas de dB sin que ninguna constelación lo muestre.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>El límite de Shannon del capítulo 3 dice cuánto se puede ganar, y los códigos actuales están a menos de 1 o 2 dB de él para su sobrecarga. No queda mucho por exprimir: la ganancia de codificación ya no va a duplicarse otra vez. El progreso en FEC es ahora de consumo y de latencia, no de decibeles.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Un código agrega paridad para que las palabras válidas queden lejos entre sí. Sobrecarga típica: 15 %.</li>
+<li>Su curva es un acantilado: por debajo del umbral corrige todo, por encima nada.</li>
+<li>La decisión blanda (LLR) conserva la confiabilidad de cada bit y vale 1 a 2 dB. El demapeador blando la calcula.</li>
+<li>1600ZR usa oFEC: 15,3 % de sobrecarga, umbral teórico de $2\times10^{-2}$, 8 codificadores en paralelo, más entrelazado contra ráfagas.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Con oFEC, ¿qué fracción de los bits de la línea son datos, contando solo el código?</summary>
+<div><p>$3552/4096 = 0{,}867$. Junto con el 1,8 % de pilotos y trama, da el 85 % del capítulo 1.</p></div>
+</details>
+<details><summary>Una muestra cae exactamente sobre una frontera de decisión. ¿Cuánto vale la LLR del bit que esa frontera separa, y qué le dice al decodificador?</summary>
+<div><p>Cero: los dos valores son igual de probables. El decodificador trata ese bit como «borrado» y lo resuelve con la paridad de las palabras a las que pertenece. Un decodificador duro habría recibido un 0 o un 1 con plena confianza, la mitad de las veces equivocado.</p></div>
+</details>
+<details><summary>¿Por qué un salto de ciclo de 64 símbolos es mucho peor que 64 errores aislados?</summary>
+<div><p>Porque produce cientos de bits errados seguidos, con LLR grandes y equivocadas: el decodificador no solo recibe errores, recibe errores <em>con alta confianza</em>. El entrelazador reparte la ráfaga, pero cada palabra afectada arranca con información engañosa.</p></div>
+</details>
+</section>

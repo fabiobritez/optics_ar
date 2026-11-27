@@ -1,0 +1,292 @@
+/*
+  MZM — apuntes para un DSP coherente.
+  Reglas del estilo (ver ../style-other-site.txt):
+  · Serif (Gentium Plus) para casi todo; sans (Inter) solo para rótulos, botones y navegación.
+  · Filetes de 1 px en lugar de cajas y sombras. Radio 8 px si hace falta un borde.
+  · Un solo acento (azul). Verde / ámbar / rojo tienen significado, no decoran.
+  · Los colores --s1, --s2, --s3 son SOLO para marcas de gráficos (paleta validada
+    para daltonismo en claro y oscuro). El texto nunca usa el color de una serie.
+  · El modo oscuro sigue al sistema.
+*/
+:root {
+  --fondo: #f6f7f9; --papel: #fff; --tinta: #181b26; --suave: #596072;
+  --linea: #dde1e8; --acento: #2a3f8f; --acento-fondo: #edf0f9;
+  --verde: #2b7a57; --verde-fondo: #e8f3ee;
+  --ambar: #9a6200; --ambar-fondo: #fbf3e2;
+  --rojo: #b0382e; --rojo-fondo: #f9ebe9;
+  /* gráficos */
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --ref: #8a90a0; --grilla: #e9ecf1; --eje: #c3c8d3;
+  --serif: "Gentium Plus", "Charis SIL", "Noto Serif", serif;
+  --sans: "Inter", system-ui, sans-serif;
+  --radio: 8px;
+  --col: 760px; --ancha: 1020px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #101219; --papel: #171a23; --tinta: #e9e7e2; --suave: #9ca3b4;
+    --linea: #2a2e3b; --acento: #a9b9f2; --acento-fondo: #1e2440;
+    --verde: #6cc39a; --verde-fondo: #16281f;
+    --ambar: #e0a84a; --ambar-fondo: #2b2212;
+    --rojo: #e98478; --rojo-fondo: #2e1a18;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --ref: #7c8496; --grilla: #222632; --eje: #3a3f4f;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font: 400 20px/1.6 var(--serif);
+  overflow-x: hidden;
+}
+@media (max-width: 640px) { body { font-size: 18px; } }
+
+h1, h2, h3 { font-weight: 400; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 5.2vw, 3.1rem); margin-top: .25em; }
+h2 { font-size: 1.7rem; margin-top: 2.4em; margin-bottom: .5em; }
+h3 { font-size: 1.3rem; font-style: italic; margin-top: 1.8em; margin-bottom: .3em; }
+p { margin: 0 0 1em; text-wrap: pretty; }
+a { color: var(--acento); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+strong { font-weight: 700; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 2px; }
+hr { border: 0; border-top: 1px solid var(--linea); margin: 2.4em 0; }
+sub, sup { line-height: 0; }
+ul, ol { padding-left: 1.3em; margin: 0 0 1em; }
+li { margin-bottom: .35em; }
+li::marker { color: var(--suave); }
+
+.rotulo {
+  font: 500 .78rem var(--sans); text-transform: uppercase;
+  letter-spacing: .14em; color: var(--suave);
+}
+
+/* ——— Barra superior ——— */
+.barra {
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--fondo) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linea);
+}
+.barra-in {
+  max-width: var(--ancha); margin: 0 auto; padding: 10px 20px;
+  display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap;
+}
+.marca { font: 400 1.15rem var(--serif); color: var(--tinta); text-decoration: none; margin-right: auto; }
+.marca em { color: var(--suave); }
+.barra nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.barra nav a {
+  font: 400 .8rem var(--sans); color: var(--suave); text-decoration: none;
+  padding-bottom: 2px; border-bottom: 1px solid transparent;
+}
+.barra nav a:hover { color: var(--tinta); }
+.barra nav a[aria-current] { color: var(--tinta); border-bottom-color: var(--tinta); }
+
+/* ——— Página ——— */
+main { max-width: var(--col); margin: 36px auto 0; padding: 0 20px 80px; }
+main > .ancha, .ancha { width: min(var(--ancha), 100vw - 40px); margin-left: 50%; transform: translateX(-50%); }
+.bajada { font-style: italic; font-size: 1.3rem; color: var(--suave); max-width: 56ch; margin: .5em 0 1.4em; line-height: 1.4; }
+
+/* ——— Tira de ubicación: dónde estamos en la cadena ——— */
+.cadena {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0;
+  border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea);
+  padding: 10px 0; margin: 0 0 2em;
+}
+.cadena .rotulo { margin-right: 14px; }
+.cadena span.b {
+  font: 400 .78rem var(--sans); color: var(--suave);
+  padding: 2px 8px; border-radius: 4px; white-space: nowrap;
+}
+.cadena span.b.foco { background: var(--acento-fondo); color: var(--acento); font-weight: 500; }
+.cadena span.f { color: var(--suave); font: 400 .78rem var(--sans); }
+
+/* ——— Notas al margen del texto ——— */
+.nota { border-left: 1px solid var(--acento); padding: .1em 0 .1em 1em; margin: 1.6em 0; }
+.nota > .rotulo { display: block; color: var(--acento); margin-bottom: .3em; }
+.nota p:last-child { margin-bottom: 0; }
+.nota.clave { border-left-color: var(--verde); }
+.nota.clave > .rotulo { color: var(--verde); }
+.nota.ojo { border-left-color: var(--ambar); }
+.nota.ojo > .rotulo { color: var(--ambar); }
+
+.glosa { font-style: italic; color: var(--suave); }
+.en { font-style: italic; }
+
+/* ——— Ecuaciones ——— */
+.katex { font-size: 1.04em; text-transform: none; letter-spacing: normal; }
+.katex-display { margin: 1.1em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.ec { margin: 1.2em 0; }
+
+/* ——— Tablas ——— */
+.tabla-env { overflow-x: auto; margin: 1.6em 0; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.4; }
+th {
+  font: 500 .76rem var(--sans); letter-spacing: .03em;
+  color: var(--suave); text-align: left; vertical-align: bottom;
+  padding: 8px 12px 8px 0; border-bottom: 1px solid var(--tinta);
+}
+td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) {
+  .tabla-env table { min-width: 560px; }
+  .tabla-env::before { content: "Deslizá la tabla hacia el costado →"; display: block; font: 400 .7rem var(--sans); color: var(--suave); padding-bottom: 4px; position: sticky; left: 0; }
+  .katex-display { font-size: .76em; }
+  .fig-controles .ctl { width: 100%; }
+  .fig-controles .ctl input[type=range] { flex: 1 1 110px; width: auto; min-width: 90px; }
+  .fig-controles .ctl .ctl-rotulo { white-space: normal; }
+}
+caption { caption-side: bottom; text-align: left; font-style: italic; color: var(--suave); padding-top: .6em; font-size: .9rem; }
+
+/* ——— Figuras ——— */
+.fig { margin: 2.2em 0; padding: 18px 0 14px; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.fig figcaption { font-style: italic; color: var(--suave); font-size: .92rem; line-height: 1.45; margin-top: 12px; max-width: 64ch; }
+.fig figcaption .rotulo { font-style: normal; margin-right: .6em; }
+.fig-controles { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: center; margin-bottom: 12px; }
+.fig-controles:empty, .fig-lecturas:empty { display: none; }
+.fig-lienzo { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 10px 6px; }
+.fig-paneles { display: grid; gap: 10px; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); }
+@media (max-width: 640px) { .fig-paneles { grid-template-columns: 1fr; } }
+.fig-paneles > div { min-width: 0; }
+.fig-panel-titulo { font: 500 .7rem var(--sans); text-transform: uppercase; letter-spacing: .12em; color: var(--suave); margin: 2px 0 4px 4px; }
+.fig-lecturas { display: flex; flex-wrap: wrap; gap: 6px 34px; margin-top: 12px; }
+.lectura { display: flex; flex-direction: column; }
+.lectura .rotulo { font-size: .68rem; text-transform: none; letter-spacing: .06em; }
+.lectura output { font: 400 1.25rem var(--serif); font-variant-numeric: tabular-nums; }
+.lectura output sup { font-size: .62em; line-height: 0; vertical-align: .55em; }
+
+/* controles */
+.ctl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font: 400 .8rem var(--sans); color: var(--suave); }
+.ctl-rotulo { white-space: nowrap; }
+.ctl output { min-width: 5.2em; color: var(--tinta); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctl input[type=range] { width: 150px; accent-color: var(--acento); margin: 0; height: 22px; }
+.ctl input[type=checkbox] { accent-color: var(--acento); width: 15px; height: 15px; margin: 0; }
+.ctl.casilla { gap: 7px; cursor: pointer; }
+.opciones { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
+.opciones button {
+  font: 400 .78rem var(--sans); color: var(--suave); background: transparent;
+  border: 0; border-left: 1px solid var(--linea); padding: 5px 11px; cursor: pointer;
+}
+.opciones button:first-child { border-left: 0; }
+.opciones button[aria-pressed=true] { background: var(--acento-fondo); color: var(--acento); font-weight: 500; }
+.boton {
+  font: 500 .8rem var(--sans); color: var(--tinta); background: transparent;
+  border: 1px solid var(--linea); border-radius: var(--radio); padding: 6px 14px; cursor: pointer; text-decoration: none; display: inline-block;
+}
+.boton.primario { background: var(--acento); border-color: var(--acento); color: var(--fondo); }
+
+/* ——— Gráficos (js/graf.js) ——— */
+.graf { position: relative; }
+.graf svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.graf text { font: 400 12px var(--sans); font-size: calc(12px * var(--fk, 1)); fill: var(--suave); }
+.graf .titulo-eje { font-size: calc(11.5px * var(--fk, 1)); letter-spacing: .02em; }
+.graf .grilla line { stroke: var(--grilla); stroke-width: 1; }
+.graf .ejes line, .graf .ejes path { stroke: var(--eje); stroke-width: 1; fill: none; }
+.graf .cero { stroke: var(--eje); stroke-width: 1; }
+.graf .curva { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.graf .s1 { stroke: var(--s1); } .graf .s2 { stroke: var(--s2); } .graf .s3 { stroke: var(--s3); }
+.graf .sref { stroke: var(--ref); } .graf .stinta { stroke: var(--tinta); }
+.graf .r1 { fill: var(--s1); } .graf .r2 { fill: var(--s2); } .graf .r3 { fill: var(--s3); }
+.graf .rref { fill: var(--ref); } .graf .rtinta { fill: var(--tinta); }
+.graf .punteada { stroke-dasharray: 5 5; }
+.graf .fina { stroke-width: 1; }
+.graf .lavado { opacity: .12; stroke: none; }
+.graf .marca-pt { stroke: var(--papel); stroke-width: 2; }
+.graf .anot { fill: var(--tinta); font-size: calc(12.5px * var(--fk, 1)); }
+.graf .anot.suave { fill: var(--suave); }
+.graf .mira { stroke: var(--ref); stroke-width: 1; }
+.graf-leyenda { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 4px 4px; font: 400 .76rem var(--sans); color: var(--suave); }
+.graf-leyenda span { display: inline-flex; align-items: center; gap: 7px; }
+.graf-leyenda i { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
+.graf-leyenda i.pt { width: 8px; height: 8px; border: 0; border-radius: 50%; }
+.graf-leyenda i.k1 { border-color: var(--s1); } .graf-leyenda i.k2 { border-color: var(--s2); } .graf-leyenda i.k3 { border-color: var(--s3); }
+.graf-leyenda i.kref { border-color: var(--ref); border-top-style: dashed; } .graf-leyenda i.ktinta { border-color: var(--tinta); }
+.graf-leyenda i.pt.k1 { background: var(--s1); } .graf-leyenda i.pt.k2 { background: var(--s2); } .graf-leyenda i.pt.k3 { background: var(--s3); }
+.graf-leyenda i.pt.kref { background: var(--ref); } .graf-leyenda i.pt.ktinta { background: var(--tinta); }
+.graf-globo {
+  position: absolute; pointer-events: none; z-index: 5; white-space: nowrap;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: 6px;
+  padding: 5px 9px; font: 400 .72rem/1.5 var(--sans); color: var(--tinta);
+  font-variant-numeric: tabular-nums; display: none;
+}
+.graf-globo b { font-weight: 500; }
+.graf-globo .k { display: inline-block; width: 10px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+.graf-globo .k.k1 { border-color: var(--s1); } .graf-globo .k.k2 { border-color: var(--s2); } .graf-globo .k.k3 { border-color: var(--s3); }
+.graf-globo .k.kref { border-color: var(--ref); } .graf-globo .k.ktinta { border-color: var(--tinta); }
+.graf-globo .x { color: var(--suave); }
+
+/* ——— Diagramas SVG dibujados a mano (mapa, esquemas) ——— */
+.esquema svg { display: block; width: 100%; height: auto; }
+.esquema.desliza { overflow-x: auto; }
+.esquema.desliza svg { min-width: 600px; }
+.esquema.desliza::after { content: "Deslizá el diagrama hacia el costado para verlo completo →"; display: none; font: 400 .7rem var(--sans); color: var(--suave); padding-top: 6px; }
+@media (max-width: 640px) { .esquema.desliza::after { display: block; } }
+.esquema [data-bloque]:focus-visible { outline: none; }
+.esquema [data-bloque]:focus-visible .caja { stroke: var(--acento); stroke-width: 2; }
+.esquema text { font: 400 13px var(--sans); fill: var(--tinta); }
+.esquema text.chico { font-size: 11px; fill: var(--suave); }
+.esquema text.rot { font: 500 10.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; fill: var(--suave); }
+.esquema .caja { fill: var(--papel); stroke: var(--eje); stroke-width: 1; }
+.esquema .caja.foco { fill: var(--acento-fondo); stroke: var(--acento); }
+.esquema .hilo { stroke: var(--suave); stroke-width: 1.25; fill: none; }
+.esquema .luz { stroke: var(--s2); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.esquema .elec { stroke: var(--s1); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+.esquema .punta { fill: var(--suave); }
+.esquema .punta-luz { fill: var(--s2); }
+.esquema .punta-elec { fill: var(--s1); }
+.esquema .electrodo { fill: var(--s1); opacity: .22; stroke: none; }
+.esquema [data-bloque] { cursor: pointer; }
+.esquema [data-bloque]:hover .caja, .esquema [data-bloque].sel .caja { stroke: var(--acento); stroke-width: 2; }
+.detalle-bloque { max-width: 72ch; min-height: 7.5em; border-left: 1px solid var(--acento); padding-left: 1em; margin-top: 14px; font-size: .95rem; }
+.detalle-bloque .rotulo { display: block; color: var(--acento); margin-bottom: .2em; }
+.detalle-bloque p { margin: 0 0 .4em; }
+
+/* ——— Índice ——— */
+.parte { margin-top: 2.6em; }
+.parte > .rotulo { display: block; padding-bottom: 8px; border-bottom: 1px solid var(--tinta); }
+.cap { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 0 12px; padding: 14px 0; border-bottom: 1px solid var(--linea); text-decoration: none; color: inherit; align-items: baseline; }
+.cap:hover .cap-t { color: var(--acento); }
+.cap-n { font: 400 .8rem var(--sans); color: var(--suave); font-variant-numeric: tabular-nums; }
+.cap-t { font-size: 1.3rem; line-height: 1.2; }
+.cap-d { grid-column: 2; font-style: italic; color: var(--suave); font-size: .95rem; line-height: 1.4; margin-top: 2px; }
+.cap-e { font: 400 .72rem var(--sans); color: var(--suave); white-space: nowrap; }
+/* tilde dibujado con CSS: «visto» */
+.visto::before {
+  content: ""; display: inline-block; width: .34em; height: .68em; margin-right: .5em;
+  border: solid var(--verde); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-.12em);
+}
+.visto { color: var(--verde); }
+@media (max-width: 640px) {
+  .cap { grid-template-columns: 2em 1fr; }
+  .cap-e { grid-column: 2; margin-top: 4px; }
+}
+
+/* ——— Cierre de capítulo ——— */
+.llevar { border-top: 1px solid var(--tinta); margin-top: 3em; padding-top: 1em; }
+.llevar h2 { margin-top: .2em; font-size: 1.4rem; }
+details { border-bottom: 1px solid var(--linea); padding: .55em 0; }
+details summary { cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: "+"; font: 400 .9rem var(--sans); color: var(--acento); display: inline-block; width: 1.3em; }
+details[open] summary::before { content: "–"; }
+details > div { padding: .5em 0 .3em 1.3em; color: var(--suave); }
+details > div p:last-child { margin-bottom: 0; }
+
+.pie-nav { display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--linea); margin-top: 3em; padding-top: 1.2em; }
+.pie-nav a { text-decoration: none; color: var(--tinta); max-width: 46%; }
+.pie-nav a .rotulo { display: block; margin-bottom: 2px; }
+.pie-nav a:hover span:last-child { color: var(--acento); }
+.pie-nav a.sig { text-align: right; margin-left: auto; }
+
+.refs { font-size: .9rem; line-height: 1.45; }
+.refs li { margin-bottom: .7em; }
+dl.glosario dt { font-weight: 700; margin-top: 1em; }
+dl.glosario dt .en { font-weight: 400; color: var(--suave); }
+dl.glosario dd { margin: 0; color: var(--tinta); }
+
+@media print {
+  .barra, .pie-nav, .fig-controles { display: none; }
+  body { background: #fff; font-size: 11.5pt; }
+}

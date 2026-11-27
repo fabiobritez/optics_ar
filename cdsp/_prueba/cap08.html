@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba — Recuperar el reloj</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Recuperar el reloj</h1>
+<p class="bajada">Página de prueba de las figuras del capítulo 8.</p>
+<figure class="fig" id="fig-gardner">
+  <figcaption><span class="rotulo">Figura 8.1</span> Curva S del detector de Gardner y su ganancia según el exceso de banda del pulso.</figcaption>
+</figure>
+</main>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/sitio.js"></script>
+<script src="../js/graf.js"></script>
+<script src="../js/figs/cap08.js"></script>
+<script>
+/* Solo para probar: ?set=fig-id:índice:valor;… mueve deslizadores; ?auto=1 pulsa el botón primario. */
+(function () {
+  var q = {};
+  location.search.slice(1).split('&').forEach(function (p) { var kv = p.split('='); if (kv[0]) q[kv[0]] = decodeURIComponent(kv[1] || ''); });
+  if (q.set) q.set.split(';').forEach(function (s) {
+    var a = s.split(':'), f = document.getElementById(a[0]); if (!f) return;
+    var inp = f.querySelectorAll('input[type=range]')[+a[1]]; if (!inp) return;
+    inp.value = a[2]; inp.dispatchEvent(new Event('input'));
+  });
+  if (q.auto) Array.prototype.forEach.call(document.querySelectorAll('.boton.primario'), function (b) { b.click(); });
+})();
+</script>
+</body>
+</html>

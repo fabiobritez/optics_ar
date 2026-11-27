@@ -1,0 +1,130 @@
+<!-- titulo: De 1,6 T a 3,2 T | figs: cap17 -->
+<h1>De 1,6 T a 3,2 T</h1>
+
+<p>Este capítulo junta las notas «cambia con la tasa» de todo el sitio y las pone a trabajar sobre una pregunta concreta: qué pasa con cada bloque del DSP cuando la tasa por longitud de onda se duplica otra vez. No hay todavía una norma de 3,2 T que consultar. Lo que sí hay son las leyes de escala, que no dependen de ninguna norma, y permiten anticipar bastante bien dónde va a doler.</p>
+
+<h2>Tres palancas</h2>
+
+<p>La tasa de bits por longitud de onda es, en esencia, tasa de símbolos × bits por símbolo × número de portadoras. Para duplicarla hay que duplicar alguno de los tres factores, o repartir entre ellos, y cada uno tiene su precio.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Palanca</th><th>Qué exige</th><th>Qué cuesta en el enlace</th><th>Qué cuesta en el chip</th></tr></thead>
+<tbody>
+<tr><td><strong>Más tasa de símbolos</strong><br>~470 GBd con 16QAM</td><td>El doble de ancho de banda en DAC, driver, modulador, fotodiodos y ADC: ~236 GHz</td><td>3 dB más de OSNR; el doble de espectro</td><td>Todo lo de la figura de abajo</td></tr>
+<tr><td><strong>Más bits por símbolo</strong><br>64QAM o conformado, a tasa parecida</td><td>Unos 6 dB más de SNR por cada 2 bits; mucho menos ruido propio del transceptor</td><td>Menos alcance</td><td>Conversores con más resolución, menos jitter, correcciones más finas</td></tr>
+<tr><td><strong>Más portadoras</strong><br>2 × 1,6 T</td><td>Dos láseres o dos subportadoras; dos caminos de datos</td><td>Nada nuevo</td><td>El doble de todo: no hay ahorro por integración óptica</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El estado público a fines de 2026, para ubicarse: ningún organismo de normas tiene un proyecto de 3,2 T coherente. La OIF, que acaba de publicar el 1600ZR, trabaja en el 1600ZR+ (más alcance, con conformado y dos subportadoras, a unos 250 GBd según lo que adelantaron los participantes; la norma todavía no está publicada) y en una versión coherente «liviana» de 1,6 T para distancias cortas, de la que dice que podría escalar a 3,2 T. Hay fabricantes que anunciaron soluciones «capaces de 3,2 T» para ese segmento corto, y al menos uno ha dicho que espera que los primeros módulos de 3,2 T usen <strong>dos longitudes de onda</strong>, y que pasar a una sola, de unos 500 GBd, tendrá que esperar a que la electrónica lo permita. En laboratorio, con procesamiento fuera de línea, se superaron los 2,4 Tb/s por longitud de onda a 300 GBd sobre más de mil kilómetros.</p>
+
+<h2>Lo que hace duplicar la tasa de símbolos</h2>
+
+<p>Si se toma la primera palanca, casi todo lo que el DSP ve está fijado por la física en unidades absolutas —picosegundos, gigahertz, ps/nm, radianes por segundo— y lo que cambia es el tamaño del símbolo con que se lo mide.</p>
+
+<figure class="fig" id="fig-escala">
+<figcaption><span class="rotulo">Figura 17.1</span> Cómo cambia cada magnitud respecto de 236,4 GBd al mover la tasa de símbolos. Barras hacia arriba: crece. Hacia abajo: se achica. Solo una mejora en el gráfico; la tabla agrega otra.</figcaption>
+</figure>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Magnitud</th><th>Ley</th><th class="num">118 GBd</th><th class="num">236 GBd</th><th class="num">473 GBd</th><th>Bloque que lo sufre</th></tr></thead>
+<tbody>
+<tr><td>Memoria de dispersión (2400 ps/nm)</td><td>$\propto \Rs^2$</td><td class="num">269 símb.</td><td class="num">1 075</td><td class="num">4 300</td><td>Compensación de dispersión</td></tr>
+<tr><td>Precisión al estimar la dispersión</td><td>$\propto 1/\Rs^2$</td><td class="num">~140 ps/nm</td><td class="num">~35</td><td class="num">~9</td><td>Arranque</td></tr>
+<tr><td>Retardo entre polarizaciones (30 ps)</td><td>$\propto \Rs$</td><td class="num">3,5 símb.</td><td class="num">7</td><td class="num">14</td><td>Ecualizador adaptativo</td></tr>
+<tr><td>Medio símbolo (apaga el tono de reloj)</td><td>$\propto 1/\Rs$</td><td class="num">4,2 ps</td><td class="num">2,1 ps</td><td class="num">1,06 ps</td><td>Recuperación de reloj</td></tr>
+<tr><td>Skew para 16QAM (11 % del símbolo)</td><td>$\propto 1/\Rs$</td><td class="num">0,93 ps</td><td class="num">0,47 ps</td><td class="num">0,23 ps</td><td>Calibración de I y Q</td></tr>
+<tr><td>Jitter para 5 bits efectivos en el borde de banda</td><td>$\propto 1/\Rs$</td><td class="num">68 fs</td><td class="num">34 fs</td><td class="num">17 fs</td><td>Reloj, ADC y DAC</td></tr>
+<tr><td>Borde de banda analógico</td><td>$\propto \Rs$</td><td class="num">59 GHz</td><td class="num">118 GHz</td><td class="num">236 GHz</td><td>Pre-énfasis; todo lo analógico</td></tr>
+<tr><td>Paralelismo a reloj fijo</td><td>$\propto \Rs$</td><td class="num">×½</td><td class="num">×1</td><td class="num">×2</td><td>Latencia de todos los lazos</td></tr>
+<tr><td>OSNR necesaria, mismo formato</td><td>$+3$ dB por duplicación</td><td class="num">22,5 dB</td><td class="num">25,5 dB</td><td class="num">28,5 dB</td><td>Margen del transceptor</td></tr>
+<tr><td>Ruido de fase del láser por símbolo</td><td>$\propto 1/\Rs$</td><td class="num">×2</td><td class="num">×1</td><td class="num">×½</td><td><em>Mejora</em></td></tr>
+<tr><td>Giro de polarización por símbolo</td><td>$\propto 1/\Rs$</td><td class="num">×2</td><td class="num">×1</td><td class="num">×½</td><td><em>Mejora</em> (pero la latencia de la actualización, no)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>La letra chica del ruido de fase</h3>
+
+<p>El capítulo 10 dijo que el ruido de fase del láser molesta menos al subir la tasa. Es cierto para el láser transmisor. Para el <strong>oscilador local</strong> hay un efecto que va en sentido contrario, y que crece justamente con la tasa y con la distancia.</p>
+
+<p>El ruido de fase del transmisor viaja con la señal por la fibra y se dispersa junto con ella; el filtro que compensa la dispersión los «recompone» a los dos, y el ruido de fase vuelve a ser un simple giro. El ruido de fase del oscilador local, en cambio, se suma <em>en el receptor</em>, a una señal que todavía está dispersada. Cuando el filtro de compensación recompone la señal, <em>desparrama</em> ese giro de fase sobre cientos de símbolos, y lo convierte en un ruido de amplitud y fase que la recuperación de portadora ya no puede seguir. Es el <strong>ruido de fase realzado por la ecualización</strong> (EEPN). Su varianza es</p>
+
+$$\sigma^2_{\text{EEPN}} = \frac{\pi\lambda^2}{2c}\; D\,L\;\Delta\nu_{\text{OL}}\;\Rs.$$
+
+<p>Proporcional a la dispersión acumulada, al ancho de línea del oscilador local y a la tasa de símbolos. Comparado con el ruido de fase ordinario, que baja con $\Rs$, el cociente crece con $D\,L\,\Rs^2$: la misma ley que la memoria de dispersión.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Enlace, oscilador local de 100 kHz</th><th class="num">59,84 GBd</th><th class="num">118,2 GBd</th><th class="num">236,4 GBd</th></tr></thead>
+<tbody>
+<tr><td>80 km</td><td class="num">1 MHz</td><td class="num">3,8 MHz</td><td class="num">15 MHz</td></tr>
+<tr><td>1000 km</td><td class="num">12 MHz</td><td class="num">48 MHz</td><td class="num">190 MHz</td></tr>
+<tr><td>3000 km</td><td class="num">37 MHz</td><td class="num">143 MHz</td><td class="num">571 MHz</td></tr>
+</tbody>
+<caption>Ancho de línea <em>equivalente</em> que agrega el EEPN. Para comparar: la búsqueda ciega de fase tolera unos 33 MHz con 16QAM a 236 GBd. La equivalencia es aproximada: el EEPN no es una caminata aleatoria y la recuperación de fase lo sigue solo en parte.</caption>
+</table>
+</div>
+
+<p>La comparación con la tolerancia de la búsqueda de fase es pesimista, porque el EEPN se parece más a un ruido adicional que a una caminata de fase: tratado así, a 236 GBd y 1000 km con un oscilador local de 100 kHz cuesta del orden de medio dB. En un enlace ZR de 100 km es una penalidad chica. Pero crece con la distancia y con la tasa: al duplicar la tasa de símbolos, el ancho de línea equivalente se cuadruplica y, aun contando que lo tolerable en hertz se duplica, el problema queda el doble de grave. Es uno de los motivos por los que las normas nuevas piden láseres de menor ancho de línea (150 kHz en 1600ZR, contra 500 kHz en las anteriores), y uno de los argumentos a favor de las subportadoras digitales para los modos de largo alcance: cada subportadora, de menor tasa, sufre mucho menos EEPN.</p>
+
+<h2>Lo que no cambia</h2>
+
+<ul>
+<li><strong>La teoría.</strong> Shannon, los 6 dB por cada 2 bits, Nyquist, el filtro adaptado, la brecha de conformado.</li>
+<li><strong>La fibra.</strong> Su dispersión en ps/nm, su PMD en picosegundos, su velocidad de giro en rad/s, su límite no lineal por hertz.</li>
+<li><strong>La estructura del receptor.</strong> Front-end, dispersión, reloj, ecualizador 2×2, portadora, demapeo blando, FEC. Es la misma desde 2010 y nada indica que cambie.</li>
+<li><strong>Los compromisos.</strong> Paso de adaptación contra ruido propio; ventana de promediado contra velocidad de la fase; exceso de banda contra dificultad del reloj; ganancia de lazo contra latencia.</li>
+<li><strong>La trama y el FEC</strong>, si la historia sirve de guía: 1600ZR reutilizó los de 800ZR con cambios menores (más codificadores en paralelo y un campo nuevo en la trama).</li>
+</ul>
+
+<h2>Qué mirar desde tu bloque</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Si trabajás en…</th><th>Lo que la próxima generación te va a pedir</th></tr></thead>
+<tbody>
+<tr><td>Compensación de dispersión</td><td>FFT mucho más grandes o esquemas por sub-bandas; estimación de arranque de alta precisión; convivir con el EEPN.</td></tr>
+<tr><td>Recuperación de reloj</td><td>Detectores que no dependan del exceso de banda ni se apaguen con retardos de 1 ps; menos muestras por símbolo; jitter de decenas de femtosegundos.</td></tr>
+<tr><td>Ecualizador adaptativo</td><td>El doble de coeficientes; actualización más espaciada sin perder seguimiento; quizá procesamiento en frecuencia; corrección de I y Q integrada.</td></tr>
+<tr><td>Portadora</td><td>Menos problema con el láser, más con el EEPN y con la latencia; más peso de los pilotos.</td></tr>
+<tr><td>FEC</td><td>El doble de caudal con la misma ganancia: más decodificadores en paralelo, y la presión es de consumo y latencia.</td></tr>
+<tr><td>Transmisión</td><td>Pre-énfasis sobre un canal analógico que cae más; calibración de skew de cientos de femtosegundos; predistorsión del driver.</td></tr>
+<tr><td>Arquitectura y verificación</td><td>Más paralelismo, lazos más lentos en símbolos, más casos raros que no se pueden simular.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>El otro camino: coherente liviano</h2>
+
+<p>No todo va hacia más alcance y más complejidad. Para enlaces de 2 a 20 km dentro de un campus o entre edificios, hay una rama que usa detección coherente quitándole casi todo: se trabaja donde la fibra casi no dispersa, o se limita la dispersión a unas decenas de ps/nm, con lo que el bloque de dispersión desaparece o se vuelve trivial; el FEC es más liviano y de menor latencia; se toleran láseres de 1 MHz; y el presupuesto se mide en potencia recibida, no en OSNR. La norma 800LR de la OIF es el primer ejemplo. A 3,2 T, es probable que sea el primer segmento en adoptar coherente de muy alta tasa, precisamente porque lo que peor escala —la dispersión y el EEPN— casi no existe ahí.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Una observación sobre el aprendizaje automático, que suele aparecer en estas discusiones. Hay mucha investigación sobre ecualizadores neuronales y compensación no lineal aprendida. Hasta donde es público, nada de eso está en el camino de datos de un producto: en las publicaciones que comparan costos, un ecualizador neuronal cuesta varias veces lo que el bloque de dispersión. Donde sí se usa es fuera del camino de datos, sobre la telemetría que el DSP genera: predicción de fallas, ajuste de parámetros, planificación.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Duplicar la tasa: más símbolos por segundo, más bits por símbolo o más portadoras. Cada una cuesta algo distinto; no hay norma de 3,2 T todavía.</li>
+<li>Al duplicar la tasa de símbolos, la memoria de dispersión se cuadruplica; el EEPN, el retardo entre polarizaciones, el ancho de banda y el paralelismo se duplican; las tolerancias de skew y jitter se reducen a la mitad.</li>
+<li>Mejoran el ruido de fase del láser y el giro de polarización por símbolo, con la excepción del EEPN en enlaces largos.</li>
+<li>No cambian la teoría, la fibra, la estructura del receptor ni sus compromisos.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>A 473 GBd con 16QAM, ¿qué ancho de banda óptico ocupa el canal con $\beta = 0{,}1$ y cuánta OSNR teórica necesita?</summary>
+<div><p>$1{,}1 \times 473 = 520$ GHz: un canal de unos 600 GHz, y solo ocho en la banda C. OSNR teórica: $12{,}7 + 10\log_{10}(473/12{,}5) = 28{,}5$ dB.</p></div>
+</details>
+<details><summary>¿Por qué dos portadoras de 236 GBd no sufren más dispersión que una, y una sola de 473 GBd sí?</summary>
+<div><p>Porque la memoria de dispersión depende del ancho de banda de <em>cada</em> señal que se procesa por separado. Dos portadoras son dos señales de 1075 símbolos de memoria cada una; una sola del doble de ancho se ensancha el doble en tiempo y tiene símbolos de la mitad de duración: 4300.</p></div>
+</details>
+<details><summary>Un enlace de 1000 km funciona bien a 118 GBd con un oscilador local de 100 kHz. ¿Qué ancho de línea haría falta a 236 GBd para tener el mismo EEPN?</summary>
+<div><p>El ancho de línea equivalente del EEPN va con $\Rs^2$ a igual distancia (48 MHz contra 190 MHz en la tabla): cuatro veces más. Pero lo tolerable en hertz también se duplica con la tasa. Para quedar igual de lejos del límite alcanza con la mitad del ancho de línea, 50 kHz, o con repartir la señal en subportadoras.</p></div>
+</details>
+</section>

@@ -1,0 +1,158 @@
+<!-- titulo: Del algoritmo al silicio | figs: cap14 -->
+<h1>Del algoritmo al silicio</h1>
+
+<p>Los capítulos anteriores describieron los algoritmos como aparecen en los artículos: una muestra entra, se hace una cuenta, sale una muestra, y el resultado se usa para la siguiente. Un chip no puede funcionar así. Entre el algoritmo de pizarrón y el circuito hay tres restricciones —<strong>paralelismo</strong>, <strong>precisión finita</strong> y <strong>potencia</strong>— que terminan decidiendo qué algoritmos se usan de verdad, y que son la razón por la que el DSP de un producto no se parece al de un paper.</p>
+
+<h2>Cientos de muestras por ciclo</h2>
+
+<p>Los ADC entregan más de 240 mil millones de muestras por segundo. La lógica digital de un chip, aun en 3 nm, corre a una frecuencia de reloj del orden de 1 GHz: no puede hacer una operación por muestra. La única salida es procesar <strong>muchas muestras a la vez</strong> en cada ciclo de reloj, en ramas paralelas:</p>
+
+$$P = \frac{f_{\text{muestreo}}}{f_{\text{reloj}}}.$$
+
+<figure class="fig" id="fig-paralelo">
+<figcaption><span class="rotulo">Figura 14.1</span> Muestras que hay que procesar en cada ciclo de reloj, según la tasa de símbolos, para tres relojes. Un ciclo de reloj «dura» cientos de símbolos.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Caso</th><th class="num">Tasa</th><th class="num">Reloj</th><th class="num">Paralelismo</th></tr></thead>
+<tbody>
+<tr><td>Diseño de investigación publicado, 22 nm</td><td class="num">60 GBd</td><td class="num">535 MHz</td><td class="num">128 a 224</td></tr>
+<tr><td>1,6 T (estimación)</td><td class="num">236 GBd</td><td class="num">1 a 1,5 GHz</td><td class="num">~180 a 270</td></tr>
+<tr><td>3,2 T en una portadora (estimación)</td><td class="num">~470 GBd</td><td class="num">1,5 GHz</td><td class="num">~350</td></tr>
+</tbody>
+<caption>Los relojes de los chips comerciales no son públicos; las dos últimas filas son cuentas con valores supuestos.</caption>
+</table>
+</div>
+
+<p>Para los bloques que solo miran hacia adelante —un filtro fijo, una FFT, el demapeador—, paralelizar es cuestión de área: se copia el circuito $P$ veces. Cuesta silicio y potencia, pero funciona igual que el algoritmo original.</p>
+
+<h3>El problema: los lazos</h3>
+
+<p>Los bloques con <strong>realimentación</strong> son otra historia. Un lazo necesita que el resultado de una muestra esté disponible para corregir la siguiente. En un circuito paralelo y segmentado en etapas (<span class="en">pipeline</span>), el resultado tarda varios ciclos de reloj en recorrer el lazo, y cada ciclo son cientos de símbolos. Con 20 etapas y 266 muestras por ciclo (unos 236 símbolos), la corrección llega unos <strong>4700 símbolos tarde</strong>.</p>
+
+<p>Un lazo con retardo no puede ser rápido: si se le sube la ganancia para que siga mejor, la corrección —que llega tarde— empuja en la dirección equivocada y el lazo oscila. Su ancho de banda máximo cae en proporción inversa al paralelismo.</p>
+
+<figure class="fig" id="fig-latencia">
+<figcaption><span class="rotulo">Figura 14.2</span> Un lazo que sigue la fase de un láser, con y sin latencia. Aumentá la latencia: el margen de ganancia estable se achica, la mejor ganancia posible baja y el error mínimo sube. Pasada la línea, el lazo es inestable.</figcaption>
+</figure>
+
+<p>Esta figura explica varias decisiones que, vistas desde el algoritmo, parecen caprichosas.</p>
+
+<ul>
+<li><strong>La fase se recupera hacia adelante.</strong> Un lazo de fase clásico sería más simple y eficiente que probar 32 fases por símbolo, pero la fase se mueve apreciablemente en cientos a miles de símbolos, lo mismo que tarda el lazo en reaccionar, y con ruido aditivo hay que promediar en ventanas mucho más cortas que eso. La búsqueda ciega y los pilotos no realimentan nada.</li>
+<li><strong>El ecualizador se actualiza por bloques.</strong> El canal de polarización cambia en microsegundos o más; un bloque dura nanosegundos. Se acumula el gradiente sobre muchos símbolos y se actualizan los coeficientes cada tanto, usando incluso solo una parte de las salidas.</li>
+<li><strong>Se separa estimar de corregir.</strong> La corrección tiene que aplicarse a todas las muestras y a toda velocidad; la estimación puede hacerse con una fracción de las muestras y más despacio.</li>
+<li><strong>El error dirigido por decisión es caro.</strong> Para calcularlo hay que pasar por la recuperación de frecuencia, de fase y el decisor: es el lazo más largo del receptor. El de módulo constante se cierra a la salida del propio filtro.</li>
+<li><strong>Los pilotos permiten trocear.</strong> Con una referencia absoluta cada 64 símbolos, cada rama paralela puede arrancar su propia estimación sin depender del resultado de la rama anterior.</li>
+</ul>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>A reloj constante, duplicar la tasa de símbolos duplica el paralelismo y, con él, la latencia de todos los lazos medida en símbolos. Lo que a 32 GBd era un lazo cómodo, a 236 GBd tiene que rediseñarse como estimación por bloques. Es una de las razones de fondo por las que cada generación trae más pilotos, más estructuras hacia adelante y menos lazos cerrados símbolo a símbolo.</p>
+</div>
+
+<h2>Pocos bits</h2>
+
+<p>En una simulación todo es de doble precisión. En un chip, cada bit de más en una palabra es un cable más en cada rama paralela, un sumador más ancho, un multiplicador que crece con el cuadrado. Área y potencia crecen al menos linealmente con el ancho de palabra, y por eso se usa <strong>el mínimo que no arruina el resultado</strong>.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Señal</th><th class="num">Bits</th></tr></thead>
+<tbody>
+<tr><td>Muestras del ADC</td><td class="num">6 a 8</td></tr>
+<tr><td>Interior de la FFT de dispersión</td><td class="num">12</td></tr>
+<tr><td>Fases del filtro de dispersión</td><td class="num">8</td></tr>
+<tr><td>Entrada del ecualizador adaptativo</td><td class="num">6</td></tr>
+<tr><td>Coeficientes del ecualizador</td><td class="num">7</td></tr>
+<tr><td>Recuperación de fase, 16QAM</td><td class="num">8 a 9</td></tr>
+</tbody>
+<caption>Anchos de palabra de un receptor de 400G publicado (Chalmers, 2020), diseñado para una penalidad total de implementación menor que 2 dB. Sirven como orden de magnitud.</caption>
+</table>
+</div>
+
+<p>Elegir esos anchos es un trabajo de diseño en sí mismo: hay que decidir dónde se redondea y dónde se satura, cuánto crece la palabra a lo largo de una FFT, cuánta precisión necesita un acumulador que integra errores minúsculos durante millones de símbolos. Un bit de menos en el lugar equivocado no da un error visible; da décimas de dB de penalidad o, peor, un salto de ciclo una vez por hora.</p>
+
+<h2>Watts</h2>
+
+<p>Un módulo enchufable disipa lo que su caja puede evacuar: unos 30 W en total para uno de 1,6 T. El DSP se lleva la mayor parte. Todo el diseño está limitado por potencia, no por área.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Bloque</th><th class="num">Potencia</th><th class="num">Fracción</th></tr></thead>
+<tbody>
+<tr><td>Ecualizador adaptativo (16 coeficientes)</td><td class="num">3,25 W</td><td class="num">51 %</td></tr>
+<tr><td>ADC (valor de referencia)</td><td class="num">1,42 W</td><td class="num">22 %</td></tr>
+<tr><td>Compensación de dispersión (FFT de 256)</td><td class="num">0,97 W</td><td class="num">15 %</td></tr>
+<tr><td>Recuperación de fase</td><td class="num">0,50 W</td><td class="num">8 %</td></tr>
+<tr><td>Interpolador</td><td class="num">0,14 W</td><td class="num">2 %</td></tr>
+<tr><td>FEC (duro, liviano)</td><td class="num">0,07 a 0,14 W</td><td class="num">~2 %</td></tr>
+</tbody>
+<caption>Reparto en un receptor de investigación de 400G para enlaces cortos (60 GBd, CMOS de 22 nm; Fougstedt y colaboradores, 2020). No es un producto, pero es de los pocos repartos publicados.</caption>
+</table>
+</div>
+
+<p>El reparto depende mucho del alcance. En ese diseño, pensado para 100 km, domina el ecualizador. En un receptor comercial de 2014 (40 nm, sin contar el FEC), el 44 % era dispersión cromática y el 28 % ecualizador. Y con un FEC blando de alta ganancia, el decodificador se suma a los primeros puestos.</p>
+
+<p>Hay una diferencia de naturaleza entre el DSP y el FEC que conviene conocer: el DSP conmuta con <em>cada</em> muestra, haya o no errores; el decodificador solo trabaja de verdad cuando hay algo que corregir, y permite cambiar área por potencia.</p>
+
+<h3>De dónde sale el ahorro</h3>
+
+<ul>
+<li><strong>El nodo.</strong> Cada salto de tecnología da un 30 a 35 % menos de potencia y 1,6 a 1,7 veces más densidad. No alcanza: la tasa se duplica en el mismo lapso.</li>
+<li><strong>Menos muestras por símbolo.</strong> Cada muestra que no se toma no se procesa, en ningún bloque.</li>
+<li><strong>Menos alcance prometido.</strong> Limitar la dispersión a 2400 ps/nm (ZR) en lugar de 50 000 achica el bloque más grande.</li>
+<li><strong>Aritmética simplificada.</strong> Actualizar el ecualizador con el signo del error y de los datos, sin multiplicar; fases del filtro de dispersión restringidas a valores baratos.</li>
+<li><strong>Apagar lo que no se usa.</strong> Coeficientes del ecualizador que valen cero, tramos del filtro de dispersión, relojes de bloques inactivos.</li>
+</ul>
+
+<p>El resultado, a nivel de módulo: de unos 40 pJ por bit en 400ZR a unos 36 en 800ZR y alrededor de 20 en 1600ZR.</p>
+
+<h2>Los conversores publicados</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Conversor</th><th>Nodo</th><th class="num">Tasa</th><th class="num">Ancho de banda</th><th class="num">Bits efectivos</th><th class="num">Jitter</th></tr></thead>
+<tbody>
+<tr><td>ADC y DAC de Inphi, 2021</td><td>7 nm</td><td class="num">40 a 97 GS/s</td><td class="num">40 GHz</td><td class="num">—</td><td class="num">—</td></tr>
+<tr><td>ADC de Broadcom, 2024</td><td>16 nm</td><td class="num">105 GS/s</td><td class="num">40 GHz</td><td class="num">6,2 a 21 GHz</td><td class="num">51 fs</td></tr>
+<tr><td>ADC de Marvell, 2024</td><td>5 nm</td><td class="num">200 GS/s</td><td class="num">62 GHz</td><td class="num">6,0 a 21 GHz; 4,9 a 47 GHz</td><td class="num">&lt; 90 fs</td></tr>
+<tr><td>DAC de Marvell, 2024</td><td>5 nm</td><td class="num">160 GS/s</td><td class="num">57 GHz</td><td class="num">—</td><td class="num">65 fs</td></tr>
+</tbody>
+<caption>Conversores de transceptores coherentes presentados en ISSCC. Todos tienen 8 bits nominales y son entrelazados en el tiempo. Los bits efectivos están calculados a partir de la relación señal a ruido y distorsión publicada.</caption>
+</table>
+</div>
+
+<p>Dos observaciones. La resolución efectiva cae al subir la frecuencia, de 6 bits a menos de 5: es el efecto del jitter del capítulo 6. Y con 90 fs de jitter, a 118 GHz —el borde de banda de 1,6 T— el límite sería de unos 23,5 dB: para sostener allí 5 bits efectivos hacen falta unos 35 fs.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Una consecuencia práctica para quien verifica: la tasa de error que hay que garantizar es $10^{-15}$, un error cada diez minutos a 1,6 Tb/s, como máximo. Los eventos que la amenazan —un salto de ciclo, una saturación rara, un desborde en un acumulador— ocurren una vez cada $10^{12}$ o $10^{14}$ símbolos. La simulación no llega ahí: una del circuito, de 26 días de máquina, alcanzó $3\times10^{-8}$. Esos casos se buscan emulando el diseño en FPGA durante semanas, o se evitan por construcción, con análisis.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>Que un lazo con retardo tiene un ancho de banda limitado es teoría de control, y que la potencia crece con el ancho de palabra y con la cantidad de ramas es aritmética. Las reglas del juego son fijas; lo que cambia es cuán apretado queda todo cuando la tasa se duplica y la caja del módulo no.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El chip procesa cientos de muestras por ciclo de reloj. Lo que no realimenta se paraleliza copiando; lo que realimenta gana cientos o miles de símbolos de latencia.</li>
+<li>Por eso la fase se estima hacia adelante, el ecualizador se actualiza por bloques y los pilotos son tan útiles.</li>
+<li>Las palabras son de 6 a 12 bits; cada bit cuesta área y potencia en todas las ramas.</li>
+<li>El consumo manda. Qué bloque domina depende del alcance: ecualizador en enlaces cortos, dispersión y FEC en largos.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un lazo tiene 15 etapas de pipeline en un chip que procesa 200 símbolos por ciclo. ¿Cuántos símbolos de latencia tiene? ¿Puede seguir un ruido de fase que cambia apreciablemente en 100 símbolos?</summary>
+<div><p>$15 \times 200 = 3000$ símbolos. No: cuando la corrección llega, la fase ya cambió treinta veces. Ese ruido hay que estimarlo hacia adelante.</p></div>
+</details>
+<details><summary>¿Por qué el ecualizador puede actualizarse por bloques sin perder desempeño, y la fase no?</summary>
+<div><p>Por las escalas de tiempo. La polarización cambia, como mucho, en microsegundos: cientos de miles de símbolos. La fase del láser, en cientos a miles, y hay que promediarla en ventanas de decenas. Un bloque de mil símbolos es instantáneo para la primera y eterno para la segunda.</p></div>
+</details>
+<details><summary>Entre 5 nm y 3 nm la potencia por operación baja un 30 %. Si la tasa se duplica, ¿qué pasa con el consumo si no se cambia nada más?</summary>
+<div><p>El doble de muestras con el 70 % de energía por operación da 1,4 veces la potencia, sin contar que la dispersión pide un filtro cuatro veces más largo y el ecualizador uno dos veces más largo. La diferencia hay que ganarla en arquitectura.</p></div>
+</details>
+</section>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El mapa — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El mapa</h1>
+
+<p>Un enlace óptico coherente hace algo fácil de enunciar: toma bits en una punta, los convierte en luz, manda esa luz por decenas o miles de kilómetros de fibra y, en la otra punta, vuelve a sacar los mismos bits. Todo lo demás son detalles… pero son muchos, y están repartidos entre tres mundos que casi no se hablan: el <strong>digital</strong>, el <strong>analógico de radiofrecuencia</strong> y el <strong>óptico</strong>.</p>
+
+<p>Si trabajás en el DSP, tu día transcurre en el primero. El modulador Mach-Zehnder está en el tercero, justo en la frontera con el segundo. Este capítulo recorre la cadena completa para que quede claro <em>qué hay entre tu código y el modulador</em>, y qué le pasa a la señal después.</p>
+
+<h2>La cadena completa</h2>
+
+<p>Tocá cualquier bloque para ver qué hace, qué le entra y qué le sale.</p>
+
+<figure class="fig ancha" id="fig-mapa">
+<div class="esquema desliza">
+<svg viewBox="-60 0 1075 412" style="min-width:780px" role="img" aria-label="Diagrama de bloques de un enlace coherente: DSP de transmisión, DAC, driver, modulador con su láser, fibra, receptor coherente con oscilador local, ADC y DSP de recepción.">
+  <defs>
+    <marker id="m-hilo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta"/></marker>
+    <marker id="m-elec" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta-elec"/></marker>
+    <marker id="m-luz" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker>
+  </defs>
+
+  <!-- contorno del chip -->
+  <rect x="8" y="40" width="274" height="330" rx="8" fill="none" stroke="var(--eje)" stroke-dasharray="4 4"/>
+  <text class="rot" x="16" y="30">Tu chip · DSP coherente (CMOS)</text>
+  <text class="rot" x="320" y="30">Analógico RF</text>
+  <text class="rot" x="670" y="30">Óptico</text>
+
+  <!-- TX: señales -->
+  <path class="hilo" d="M-50 110H18" marker-end="url(#m-hilo)"/>
+  <text class="chico" x="-50" y="100">bits</text>
+  <path class="hilo" d="M160 110H188" marker-end="url(#m-hilo)"/>
+  <path class="elec" d="M270 110H318" marker-end="url(#m-elec)"/>
+  <path class="elec" d="M410 110H458" marker-end="url(#m-elec)"/>
+  <text class="chico" x="365" y="180" text-anchor="middle">4 carriles:</text>
+  <text class="chico" x="365" y="195" text-anchor="middle">XI XQ YI YQ</text>
+  <path class="luz" d="M550 42V58" marker-end="url(#m-luz)"/>
+  <!-- fibra -->
+  <path class="luz" d="M640 110H900Q950 110 950 160V250Q950 300 900 300H642" marker-end="url(#m-luz)"/>
+  <circle cx="950" cy="205" r="17" fill="var(--fondo)" class="luz"/>
+  <circle cx="950" cy="205" r="11" fill="none" class="luz" style="stroke-width:1.25"/>
+  <!-- RX: señales -->
+  <path class="luz" d="M550 362V352" marker-end="url(#m-luz)"/>
+  <path class="elec" d="M460 300H272" marker-end="url(#m-elec)"/>
+  <text class="chico" x="366" y="290" text-anchor="middle">4 señales analógicas</text>
+  <path class="hilo" d="M190 300H162" marker-end="url(#m-hilo)"/>
+  <path class="hilo" d="M20 300H-48" marker-end="url(#m-hilo)"/>
+  <text class="chico" x="-50" y="290">bits</text>
+
+  <!-- bloques TX -->
+  <g data-bloque="dsptx" tabindex="0" role="button" aria-label="DSP de transmisión">
+    <rect class="caja" x="20" y="60" width="140" height="100" rx="8"/>
+    <text x="90" y="104" text-anchor="middle">DSP TX</text>
+    <text class="chico" x="90" y="124" text-anchor="middle">FEC · símbolos · filtros</text>
+  </g>
+  <g data-bloque="dac" tabindex="0" role="button" aria-label="Conversores digital-analógico">
+    <rect class="caja" x="190" y="60" width="80" height="100" rx="8"/>
+    <text x="230" y="104" text-anchor="middle">4 × DAC</text>
+    <text class="chico" x="230" y="124" text-anchor="middle">D → A</text>
+  </g>
+  <g data-bloque="driver" tabindex="0" role="button" aria-label="Driver">
+    <rect class="caja" x="320" y="60" width="90" height="100" rx="8"/>
+    <text x="365" y="104" text-anchor="middle">4 × Driver</text>
+    <text class="chico" x="365" y="124" text-anchor="middle">mV → V</text>
+  </g>
+  <g data-bloque="mod" tabindex="0" role="button" aria-label="Modulador IQ de doble polarización" class="sel">
+    <rect class="caja foco" x="460" y="60" width="180" height="100" rx="8"/>
+    <text x="550" y="98" text-anchor="middle">Modulador IQ</text>
+    <text x="550" y="116" text-anchor="middle">de doble polarización</text>
+    <text class="chico" x="550" y="138" text-anchor="middle">4 Mach-Zehnder</text>
+  </g>
+  <g data-bloque="laser" tabindex="0" role="button" aria-label="Láser de transmisión">
+    <rect class="caja" x="500" y="6" width="100" height="34" rx="8"/>
+    <text x="550" y="28" text-anchor="middle">Láser</text>
+  </g>
+  <g data-bloque="fibra" tabindex="0" role="button" aria-label="Fibra óptica">
+    <rect x="690" y="62" width="230" height="96" fill="transparent" class="caja" style="stroke:none;fill:transparent"/>
+    <text x="800" y="98" text-anchor="middle">Fibra óptica</text>
+    <text class="chico" x="800" y="132" text-anchor="middle">atenuación · dispersión · ruido</text>
+  </g>
+
+  <!-- bloques RX -->
+  <g data-bloque="rx" tabindex="0" role="button" aria-label="Receptor coherente">
+    <rect class="caja" x="460" y="250" width="180" height="100" rx="8"/>
+    <text x="550" y="294" text-anchor="middle">Receptor coherente</text>
+    <text class="chico" x="550" y="314" text-anchor="middle">híbrido 90° · fotodiodos · TIA</text>
+  </g>
+  <g data-bloque="ol" tabindex="0" role="button" aria-label="Oscilador local">
+    <rect class="caja" x="490" y="364" width="120" height="34" rx="8"/>
+    <text x="550" y="386" text-anchor="middle">Oscilador local</text>
+  </g>
+  <g data-bloque="adc" tabindex="0" role="button" aria-label="Conversores analógico-digital">
+    <rect class="caja" x="190" y="250" width="80" height="100" rx="8"/>
+    <text x="230" y="294" text-anchor="middle">4 × ADC</text>
+    <text class="chico" x="230" y="314" text-anchor="middle">A → D</text>
+  </g>
+  <g data-bloque="dsprx" tabindex="0" role="button" aria-label="DSP de recepción">
+    <rect class="caja" x="20" y="250" width="140" height="100" rx="8"/>
+    <text x="90" y="294" text-anchor="middle">DSP RX</text>
+    <text class="chico" x="90" y="314" text-anchor="middle">ecualización · fase · FEC</text>
+  </g>
+</svg>
+</div>
+<div class="detalle-bloque" id="detalle-mapa" aria-live="polite"></div>
+<figcaption><span class="rotulo">Figura 1.1</span> Un enlace coherente de punta a punta. En azul, señales eléctricas analógicas; en naranja, luz. El recuadro punteado es el ASIC del DSP, que incluye los conversores. El modulador es donde la señal deja de ser un voltaje y pasa a ser luz.</figcaption>
+</figure>
+
+<h2>Tres mundos, dos fronteras</h2>
+
+<p>La señal de transmisión cruza dos fronteras antes de salir. Conviene tener presente qué es en cada tramo, porque cada bloque le pide algo distinto al anterior.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Tramo</th><th>Qué es la señal</th><th>Números típicos</th></tr></thead>
+<tbody>
+<tr><td>Dentro del DSP</td><td>Muestras digitales. Cuatro secuencias: XI, XQ, YI, YQ.</td><td>~8 bits por muestra; algo más de una muestra por símbolo</td></tr>
+<tr><td>DAC → driver</td><td>Voltaje analógico diferencial, cuatro carriles.</td><td>300 a 600 mV pico a pico diferencial (mVppd), sobre 100 Ω</td></tr>
+<tr><td>Driver → modulador</td><td>El mismo voltaje, amplificado. Va dentro del encapsulado.</td><td>Unos pocos volts pico a pico; ganancia de 12 a 20 dB</td></tr>
+<tr><td>Láser → modulador</td><td>Luz de onda continua (CW): una portadora pura, sin datos.</td><td>Hasta unos +17 dBm (50 mW)</td></tr>
+<tr><td>Modulador → fibra</td><td>Luz modulada en amplitud y fase, en dos polarizaciones.</td><td>De −10 a 0 dBm según la norma y si hay amplificador</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Fijate en el salto de la segunda a la tercera fila. Un DAC en CMOS de pocos nanómetros entrega unos cientos de milivolts; el modulador necesita volts (cuántos, lo fija un parámetro llamado $\Vpi$, capítulo 4). Ese abismo lo cubre el <strong><span class="en">driver</span></strong>, un amplificador lineal de banda muy ancha, casi siempre en SiGe. Como es difícil llevar volts a 100 GHz por una placa, el driver se monta pegado al modulador, en el mismo encapsulado: el conjunto se llama <strong>CDM</strong> (<span class="en">coherent driver modulator</span>) y está normalizado por la OIF.</p>
+
+<h2>Por qué hace falta un modulador</h2>
+
+<p>La forma más simple de poner datos en la luz sería prender y apagar el láser variando su corriente. Se llama <span class="glosa">modulación directa</span> y se usa en enlaces baratos y cortos. Tiene dos problemas que la descartan acá:</p>
+
+<ul>
+<li>Al cambiar la corriente del láser no solo cambia su potencia: también se corre su frecuencia (<span class="en">chirp</span>). La fibra dispersa esas frecuencias y el pulso se ensancha.</li>
+<li>Solo se controla la <em>potencia</em>. Un transmisor coherente necesita fijar la <strong>amplitud y la fase</strong> del campo óptico, incluido su signo, de manera independiente en dos polarizaciones.</li>
+</ul>
+
+<p>La solución es dejar el láser tranquilo, emitiendo una portadora limpia y constante, y modularla <em>afuera</em> con un dispositivo aparte: un <span class="glosa">modulador externo</span>. El Mach-Zehnder es el modulador externo que permite controlar el campo con signo, y por eso todos los transmisores coherentes llevan Mach-Zehnder.</p>
+
+<h2>Qué hay dentro del bloque «modulador»</h2>
+
+<p>El bloque del diagrama no es un Mach-Zehnder: son <strong>cuatro</strong>, uno por carril, anidados de a dos.</p>
+
+<ul>
+<li>Cada MZM «hijo» modula una dimensión real: la componente I o la componente Q de una polarización (capítulos 5 y 6).</li>
+<li>Dos hijos, combinados con 90° de desfase dentro de un interferómetro «padre», forman un <strong>modulador IQ</strong>: con él se alcanza cualquier punto del plano complejo (capítulo 7).</li>
+<li>Dos moduladores IQ, uno para cada polarización, más un combinador de polarización, forman el modulador de doble polarización (DP-IQM).</li>
+</ul>
+
+<p>Entonces: tus cuatro DAC alimentan, a través de cuatro drivers, cuatro Mach-Zehnder. Lo que cada uno hace con su voltaje es el tema de este sitio.</p>
+
+<h2>Lo que la norma le exige al conjunto</h2>
+
+<p>Las normas de interfaz de la OIF (400ZR, 800ZR, 1600ZR) no dicen cómo construir el modulador, pero sí cuán limpia tiene que salir la señal. Varias de esas exigencias son, en el fondo, especificaciones del modulador y de lo bien que el DSP lo corrige:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Requisito del transmisor</th><th class="num">400ZR</th><th class="num">800ZR</th><th class="num">1600ZR</th><th>De dónde viene</th></tr></thead>
+<tbody>
+<tr><td>Tasa de símbolos (GBd)</td><td class="num">59,8</td><td class="num">118,2</td><td class="num">236,4</td><td>—</td></tr>
+<tr><td>Offset de continua I-Q (portadora residual)</td><td class="num">≤ −26 dB</td><td class="num">≤ −26 dB</td><td class="num">≤ −26 dB</td><td>Bias fuera del nulo, extinción finita · cap. 8 y 10</td></tr>
+<tr><td>Desbalance de amplitud I-Q</td><td class="num">≤ 1 dB</td><td class="num">≤ 1 dB</td><td class="num">≤ 1 dB</td><td>Hijos, drivers o DAC desiguales · cap. 9</td></tr>
+<tr><td>Error de fase I-Q</td><td class="num">±5°</td><td class="num">±5°</td><td class="num">±5°</td><td>Bias del padre fuera de 90° · cap. 7 y 10</td></tr>
+<tr><td>Skew I-Q</td><td class="num">≤ 0,75 ps</td><td class="num">≤ 0,75 ps</td><td class="num">≤ 0,38 ps</td><td>Retardos distintos entre carriles · cap. 9</td></tr>
+</tbody>
+<caption>Requisitos tomados de los acuerdos de implementación OIF-400ZR-02.0, OIF-800ZR-01.0 y OIF-1600ZR-01.0. Los tres usan DP-16QAM.</caption>
+</table>
+</div>
+
+<p>No hace falta entender todavía cada fila. La idea es que veas que palabras como <span class="en">skew</span>, desbalance o error de cuadratura no son abstracciones: son números con tope en una norma, que se cumplen entre el modulador, su control de bias y tu DSP.</p>
+
+<h2>Cuatro generaciones en una tabla</h2>
+
+<p>Cada generación duplica más o menos la tasa de símbolos, y con ella el ancho de banda que se le pide a todo lo analógico, modulador incluido.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Generación</th><th class="num">Tasa de símbolos</th><th>Formato típico</th><th>Nodo del DSP</th><th class="num">Ancho de banda del modulador + driver</th></tr></thead>
+<tbody>
+<tr><td>100G (≈ 2010)</td><td class="num">~32 GBd</td><td>DP-QPSK</td><td>40 a 32 nm</td><td class="num">~20 GHz</td></tr>
+<tr><td>400G (400ZR, ≈ 2020)</td><td class="num">~60 GBd</td><td>DP-16QAM</td><td>7 nm</td><td class="num">≥ 35 GHz</td></tr>
+<tr><td>800G (800ZR, ≈ 2024)</td><td class="num">118 a 140 GBd</td><td>DP-16QAM, PCS</td><td>5 a 4 nm</td><td class="num">≥ 75 GHz</td></tr>
+<tr><td>1,6T (1600ZR, 2026)</td><td class="num">200 a 236 GBd</td><td>DP-16QAM, PCS</td><td>3 a 2 nm</td><td class="num">~100 a 118 GHz</td></tr>
+</tbody>
+<caption>Los anchos de banda de 400G y 800G son los límites de −3 dB de las clases 40 y 80 del acuerdo OIF HB-CDM 2.0. PCS: conformado probabilístico de la constelación.</caption>
+</table>
+</div>
+
+<p>Una regla para ubicarse: una señal de $R_s$ símbolos por segundo ocupa en banda base hasta $R_s(1+\beta)/2$, con $\beta$ el exceso de banda del filtro de pulso. A 236 GBd eso es casi 120 GHz por carril. Ningún modulador llega cómodo ahí, y lo que falta lo pone el DSP con pre-énfasis (capítulo 9).</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Visto desde el DSP, el modulador es el último bloque del «canal de transmisión». Idealmente sería un cable: muestra compleja que entra, campo óptico proporcional que sale. En la práctica es un cable con cinco defectos, y cada uno tiene su capítulo:</p>
+<ul>
+<li><strong>No es lineal.</strong> Su curva es un seno (cap. 5 y 6). Si lo excitás poco, es lineal pero desperdicia luz; si lo excitás mucho, comprime.</li>
+<li><strong>Filtra.</strong> Su ancho de banda es comparable a la señal o menor (cap. 8).</li>
+<li><strong>Sus dos mitades no son iguales.</strong> I y Q difieren en ganancia, retardo y ángulo (cap. 7 y 9).</li>
+<li><strong>Se corre.</strong> Su punto de trabajo deriva con la temperatura y el tiempo, y hay que sostenerlo con un lazo de control (cap. 10).</li>
+<li><strong>Pierde mucha luz.</strong> Entre 14 y 20 dB entre el láser y la fibra (cap. 7 y 8).</li>
+</ul>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Cadena de transmisión: DSP → 4 DAC → 4 drivers → modulador (+ láser) → fibra. La de recepción la deshace: receptor coherente (+ oscilador local) → 4 ADC → DSP.</li>
+<li>El modulador es la frontera entre lo eléctrico y lo óptico. Recibe volts y una portadora limpia; entrega luz modulada en amplitud y fase.</li>
+<li>«El modulador» son cuatro Mach-Zehnder: I y Q de cada polarización.</li>
+<li>Sus defectos (no linealidad, ancho de banda, desbalances, deriva, pérdidas) son, en buena medida, problemas que el DSP tiene que conocer.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué son cuatro los DAC de un transmisor coherente?</summary>
+<div><p>Porque la luz lleva dos polarizaciones (X e Y) y en cada una se modula un campo complejo, con parte en fase (I) y en cuadratura (Q). Dos por dos: XI, XQ, YI, YQ. Cada una maneja un Mach-Zehnder.</p></div>
+</details>
+<details><summary>El DAC entrega 500 mVppd y el modulador pide 3 V. ¿Qué ganancia tiene que tener el driver?</summary>
+<div><p>$20\log_{10}(3/0{,}5) \approx 15{,}6$ dB. Está dentro del rango típico de un driver de modulador (12 a 20 dB).</p></div>
+</details>
+<details><summary>¿Por qué no se modula directamente la corriente del láser?</summary>
+<div><p>Porque así solo se controla la potencia (no la fase ni el signo del campo) y porque al variar la corriente la frecuencia del láser se corre (chirp), lo que la dispersión de la fibra convierte en distorsión.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/figs/cap01.js"></script>
+</body>
+</html>

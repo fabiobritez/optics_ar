@@ -1,0 +1,26 @@
+<!-- titulo: Apuntes desde los fundamentos -->
+<p class="rotulo" style="margin:0">Apuntes · el chip, bloque por bloque</p>
+<h1>El DSP coherente</h1>
+<p class="bajada">Qué hace un procesador digital de señales coherente, por qué lo hace y qué cambia —y qué no— cuando la tasa pasa de 1,6 a 3,2 terabits por segundo.</p>
+
+<p>Un transceptor óptico coherente moderno es, en buena medida, un chip. La óptica convierte luz en voltajes y voltajes en luz; todo lo demás —deshacer cientos de kilómetros de dispersión, separar dos polarizaciones que la fibra mezcló, perseguir la fase de dos láseres que nunca coinciden, corregir uno de cada cincuenta bits— lo hace el <strong>DSP</strong>, a más de doscientos mil millones de símbolos por segundo.</p>
+
+<p>Si trabajás en ese chip, es probable que conozcas muy bien tu bloque y bastante menos el resto. Este sitio es para tener la película completa: de dónde viene la señal que te llega, qué le pasa después de que la entregás, y qué partes de todo eso son física y matemática que <strong>no van a cambiar</strong> en la próxima generación y cuáles son decisiones de ingeniería que sí.</p>
+
+<div class="nota clave">
+<span class="rotulo">Cómo está armado</span>
+<p>Dieciocho capítulos en seis partes. La primera ubica; la segunda junta los fundamentos (señales, ruido, pulsos, el canal) sin suponer más que análisis de señales de grado; la tercera y la cuarta recorren las cadenas de recepción y transmisión bloque por bloque; la quinta mira el chip como chip; la sexta entra en lo avanzado y en el salto a 3,2 T. Cada capítulo empieza con una tira «Estás acá» que marca el bloque del que se habla, tiene figuras para tocar y notas <span class="rotulo">En el chip</span>, y cierra con un resumen y preguntas. Las notas <span class="rotulo">No cambia</span> y <span class="rotulo">Cambia con la tasa</span> separan lo permanente de lo que escala.</p>
+</div>
+
+<p style="margin-top:1.6em"><a class="boton primario" href="01-mapa.html">Empezar por el mapa</a> &nbsp; <a class="boton" href="18-recursos.html">Dónde recurrir</a> &nbsp; <a class="boton" href="glosario.html">Glosario</a></p>
+
+<div id="indice"></div>
+
+<h2>Convenciones</h2>
+<ul>
+<li><strong>Términos en inglés.</strong> Cada término aparece primero en castellano con el original al lado, y después se usa el que vas a escuchar en el trabajo (<span class="en">skew</span>, <span class="en">taps</span>, <span class="en">roll-off</span>…).</li>
+<li><strong>Símbolos.</strong> $\Rs$ es la tasa de símbolos, en gigabaudios (GBd); $\Ts = 1/\Rs$, el período de símbolo. A 236,4 GBd, $\Ts \approx 4{,}2$ ps.</li>
+<li><strong>SNR y OSNR.</strong> SNR es siempre $E_s/N_0$ por polarización, lo que ve el DSP. OSNR es la relación señal-ruido óptica medida en 0,1 nm, lo que mide un instrumento. El capítulo 5 las conecta.</li>
+<li><strong>El ejemplo de referencia</strong> es el 1600ZR de la OIF: DP-16QAM a 236,4 GBd. Cuando un número depende de la tasa, se da para ese caso y se dice cómo escala.</li>
+<li><strong>El otro sitio.</strong> El modulador, el driver y los conversores del lado de transmisión están tratados a fondo en los <a href="../mzm/index.html">apuntes sobre el Mach-Zehnder</a>; acá se los menciona y se enlaza.</li>
+</ul>

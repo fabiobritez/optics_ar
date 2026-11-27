@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Prueba de la librería</h1>
+<p class="bajada">Página de prueba: una figura con todos los tipos de marca.</p>
+<p>Texto con una ecuación en línea $E = \cos\!\left(\frac{\pi v}{2\Vpi}\right)$ y una destacada:</p>
+$$\Pout = \Pin \cos^2\!\left(\frac{\pi v}{2\Vpi}\right)$$
+<figure class="fig" id="fig-demo">
+  <figcaption><span class="rotulo">Figura 0.1</span> Campo y potencia de un MZM ideal.</figcaption>
+</figure>
+<figure class="fig" id="fig-demo2">
+  <figcaption><span class="rotulo">Figura 0.2</span> Fasores y barras.</figcaption>
+</figure>
+<div class="nota"><span class="rotulo">En el chip</span><p>Una nota de ejemplo.</p></div>
+</main>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/sitio.js"></script>
+<script src="../js/graf.js"></script>
+<script>
+(function () {
+  var F = Graf.figura('fig-demo');
+  var G = Graf.crear(F.lienzo, { x: [-2.5, 2.5], y: [-1.15, 1.15], ejeX: 'v / Vπ', ejeY: 'Salida (normalizada)', marcasX: [-2, -1, 0, 1, 2] });
+  G.curva('campo', function (x) { return Math.cos(Math.PI * x / 2); }, { serie: 1, nombre: 'Campo' });
+  G.curva('pot', function (x) { var c = Math.cos(Math.PI * x / 2); return c * c; }, { serie: 2, nombre: 'Potencia' });
+  var lp = Graf.lectura(F.lecturas, 'Potencia'), lc = Graf.lectura(F.lecturas, 'Campo');
+  function pintar(v) {
+    var c = Math.cos(Math.PI * v / 2);
+    G.vlinea('vb', v); G.punto('pc', v, c, { serie: 1 }); G.punto('pp', v, c * c, { serie: 2, etiqueta: 'bias' });
+    lp(Graf.num(c * c)); lc(Graf.num(c));
+  }
+  Graf.deslizador(F.controles, { rotulo: 'Bias', min: -2.5, max: 2.5, paso: 0.01, valor: -0.5, formato: function (v) { return Graf.num(v) + ' Vπ'; }, alCambiar: pintar });
+  Graf.opciones(F.controles, { rotulo: 'Ver', opciones: [['a', 'Campo'], ['b', 'Potencia']], valor: 'a' });
+  Graf.casilla(F.controles, { rotulo: 'Predistorsión', valor: true });
+  pintar(-0.5);
+
+  var F2 = Graf.figura('fig-demo2');
+  var P = F2.paneles(2, ['Plano complejo', 'Bandas laterales']);
+  var A = Graf.crear(P[0], { ancho: 360, alto: 320, x: [-1.2, 1.2], y: [-1.2, 1.2], igual: true, ejeX: 'I', ejeY: 'Q', marcasX: [-1, 0, 1], marcasY: [-1, 0, 1] });
+  var circ = []; for (var i = 0; i <= 120; i++) circ.push([Math.cos(i * Math.PI / 60), Math.sin(i * Math.PI / 60)]);
+  A.curva('c', circ, { serie: 'ref', punteada: true, fina: true });
+  A.flecha('e1', 0, 0, 0.5, 0, { serie: 1, nombre: 'Brazo 1' });
+  A.flecha('e2', 0.5, 0, 0.75, 0.43, { serie: 2, nombre: 'Brazo 2' });
+  A.flecha('s', 0, 0, 0.75, 0.43, { serie: 'tinta', nombre: 'Suma' });
+  var pts = []; [-3, -1, 1, 3].forEach(function (a) { [-3, -1, 1, 3].forEach(function (b) { pts.push([a / 4, b / 4]); }); });
+  A.puntos('q', pts, { serie: 3, r: 3.5, nombre: '16QAM', info: function (p) { return 'I ' + Graf.num(p[0]) + ' · Q ' + Graf.num(p[1]); } });
+  var B = Graf.crear(P[1], { ancho: 360, alto: 320, x: [-4.6, 4.6], y: [-60, 0], ejeX: 'Orden de banda lateral', ejeY: 'dB', marcasX: [-4, -3, -2, -1, 0, 1, 2, 3, 4], cursor: false });
+  var bs = []; for (var n = -4; n <= 4; n++) bs.push([n, Math.max(-60, 20 * Math.log10(Math.abs(Graf.besselJ(n, 1.2)) + 1e-9))]);
+  B.barras('b', bs, { serie: 1, base: -60 });
+})();
+</script>
+</body>
+</html>

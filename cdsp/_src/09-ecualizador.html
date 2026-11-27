@@ -1,0 +1,116 @@
+<!-- titulo: El ecualizador adaptativo 2×2 | figs: cap09 -->
+<h1>El ecualizador adaptativo 2×2</h1>
+
+<p>El transmisor mandó dos señales, una por cada polarización. Lo que llega a los dos pares de fotodiodos del receptor no son esas dos señales sino dos <em>mezclas</em> de ellas, porque la fibra rota el estado de polarización de forma arbitraria, distinta en cada frecuencia y cambiante en el tiempo. Separarlas es el trabajo del <strong>ecualizador adaptativo</strong>: el bloque más característico de un receptor coherente, y el único de la cadena principal que tiene que perseguir algo que se mueve rápido.</p>
+
+<h2>El problema en una ecuación</h2>
+
+<p>En una banda angosta, la fibra actúa sobre las dos polarizaciones como una matriz de 2×2 (la matriz de Jones del capítulo 5):</p>
+
+$$\begin{pmatrix} r_X \\ r_Y \end{pmatrix} = \mathbf{J}\begin{pmatrix} s_X \\ s_Y \end{pmatrix}.$$
+
+<p>Si $\mathbf J$ fuera conocida y constante, bastaría multiplicar por su inversa. Pero depende de la frecuencia —por eso hace falta un filtro y no una simple matriz—, es desconocida y cambia. El ecualizador es entonces una matriz de <strong>cuatro filtros FIR</strong> complejos, en la disposición que se conoce como «mariposa»:</p>
+
+$$\hat s_X = \mathbf h_{xx}^{H}\mathbf r_X + \mathbf h_{xy}^{H}\mathbf r_Y,\qquad \hat s_Y = \mathbf h_{yx}^{H}\mathbf r_X + \mathbf h_{yy}^{H}\mathbf r_Y.$$
+
+<p>Cada salida es una combinación filtrada de las dos entradas. Los filtros directos ($\mathbf h_{xx}$, $\mathbf h_{yy}$) recuperan lo que quedó en su lugar; los cruzados ($\mathbf h_{xy}$, $\mathbf h_{yx}$) restan lo que se coló de la otra polarización.</p>
+
+<h2>Adaptar sin saber qué se transmitió</h2>
+
+<p>¿Cómo se ajustan los coeficientes si el receptor no conoce los símbolos? La respuesta clásica usa una propiedad de la señal que no depende de los datos.</p>
+
+<h3>Módulo constante</h3>
+
+<p>Los cuatro puntos de una QPSK están todos a la misma distancia del origen. Si las polarizaciones están mezcladas, la salida es una suma de dos QPSK y su módulo varía de símbolo a símbolo; si están bien separadas, es constante. El <strong>algoritmo de módulo constante</strong> (CMA) mueve los coeficientes en la dirección que reduce esa variación:</p>
+
+$$\varepsilon_X = R - |\hat s_X|^2,\qquad \mathbf h_{xx} \leftarrow \mathbf h_{xx} + \mu\,\varepsilon_X\,\hat s_X^{*}\,\mathbf r_X,\qquad \mathbf h_{xy} \leftarrow \mathbf h_{xy} + \mu\,\varepsilon_X\,\hat s_X^{*}\,\mathbf r_Y,$$
+
+<p>y lo mismo para Y. El parámetro $\mu$ es el <span class="glosa">paso de adaptación</span>. Es un descenso por gradiente estocástico: en cada símbolo se da un pasito pequeño en la dirección que ese símbolo sugiere, y el promedio de muchos pasitos converge.</p>
+
+<figure class="fig" id="fig-cma">
+<figcaption><span class="rotulo">Figura 9.1</span> Un ecualizador CMA de un coeficiente separando dos QPSK mezcladas. Apretá «Adaptar». La salida pasa de una nube sin forma a cuatro grupos; el error cae hasta el piso que fija el ruido. Los cuatro grupos quedan girados en un ángulo cualquiera: el CMA no sabe nada de la fase.</figcaption>
+</figure>
+
+<p>Jugá con el paso. Con $\mu$ grande converge rápido, pero una vez convergido los coeficientes siguen sacudiéndose con el ruido de cada símbolo y la constelación queda más sucia. Con $\mu$ chico queda limpia, pero tarda, y no podrá seguir un canal que cambie rápido. <strong>Ese compromiso entre velocidad de seguimiento y ruido propio no tiene solución: solo se elige un punto.</strong></p>
+
+<h3>Por qué el CMA es tan útil</h3>
+
+<p>El error del CMA depende solo de $|\hat s|^2$. Un giro de fase no lo cambia. Eso significa que el ecualizador puede converger <strong>antes</strong> de que se haya recuperado la frecuencia y la fase de la portadora: con la constelación todavía girando a gigahertz. Rompe el círculo vicioso de «para ecualizar necesito la fase, y para estimar la fase necesito haber ecualizado», y por eso sigue siendo la forma habitual de arrancar.</p>
+
+<h2>Más allá de QPSK</h2>
+
+<p>Una 16QAM no tiene módulo constante: sus puntos caen en tres anillos. El CMA igual converge —empuja la salida hacia un radio «promedio»—, pero su error nunca llega a cero y deja ruido propio. Hay dos mejoras, que se usan en secuencia:</p>
+
+<ul>
+<li><strong>Dirigido por radios</strong> (RDE): en cada símbolo se decide a cuál de los tres anillos pertenece la salida y se mide el error respecto de <em>ese</em> radio. Sigue siendo insensible a la fase.</li>
+<li><strong>Dirigido por decisión</strong> (DD-LMS): se usa como referencia el punto de la constelación más cercano, y el error es la diferencia compleja completa, $\varepsilon = D(\hat s) - \hat s$. Es el que mejor ajusta, pero necesita la fase ya corregida.</li>
+<li><strong>Ayudado por datos</strong>: en las posiciones donde el transmisor puso símbolos conocidos —la secuencia de entrenamiento y los pilotos del capítulo 13— se usa el símbolo verdadero en lugar del decidido. No se equivoca nunca, y es la forma preferida en los sistemas actuales.</li>
+</ul>
+
+<p>El arranque típico es una escalera: CMA para separar a ciegas, después radios o pilotos, y decisiones o pilotos en régimen.</p>
+
+<h3>La trampa: dos salidas iguales</h3>
+
+<p>El CMA le pide a cada salida, por separado, que tenga módulo constante. Nada le impide a las dos salidas converger a la <em>misma</em> polarización transmitida: las dos tendrían módulo constante y el algoritmo quedaría satisfecho, con media señal perdida. Se lo conoce como el problema de la <span class="glosa">singularidad</span>. Se evita inicializando una salida a partir de la otra (para un canal sin pérdidas, los filtros de Y están determinados por los de X), vigilando el determinante de la matriz, o arrancando con símbolos de entrenamiento.</p>
+
+<h2>Cuántos coeficientes</h2>
+
+<p>La longitud del ecualizador la fija la memoria que tiene que cubrir. La principal es el retardo diferencial entre polarizaciones (DGD): las normas ZR piden tolerar unos 30 ps. A 236 GBd eso son 7 símbolos, así que hacen falta, como mínimo, unos 14 a 16 coeficientes a dos muestras por símbolo, más margen para la dispersión cromática residual y la respuesta de los componentes analógicos.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>Esos 30 ps son una propiedad de la fibra y no dependen de la tasa. Pero medidos en símbolos, se duplican cada vez que la tasa se duplica: 1 símbolo a 32 GBd, 3,5 a 118, 7 a 236, unos 14 a 472. El ecualizador adaptativo, que en las primeras generaciones tenía una decena de coeficientes, crece en proporción a la tasa. Y cada coeficiente adicional es uno más para multiplicar y uno más para adaptar, en cada una de cientos de ramas paralelas.</p>
+</div>
+
+<h2>Qué tan rápido tiene que seguir</h2>
+
+<p>En una fibra enterrada y quieta, la polarización cambia en escalas de milisegundos a segundos: lentísimo para un ecualizador que ve cientos de miles de millones de símbolos por segundo. Pero las fibras no siempre están quietas. Vibraciones mecánicas, y sobre todo los rayos sobre cables aéreos tendidos en líneas de alta tensión, producen giros bruscos: se midieron transitorios de más de <strong>5 millones de radianes por segundo</strong>. Las normas ZR exigen funcionar con 50 000 rad/s con menos de 0,5 dB de penalidad; los equipos de larga distancia apuntan a mucho más.</p>
+
+<p>Seguir giros rápidos pide un paso de adaptación grande y una actualización frecuente, y las dos cosas chocan con la implementación.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Es, junto con la dispersión y el FEC, uno de los tres grandes consumidores. En un diseño de investigación publicado para 400G (60 GBd, 22 nm), el ecualizador adaptativo de 16 coeficientes gastaba más del triple que la compensación de dispersión y seis veces más que la recuperación de fase, y era el bloque que fijaba la tensión de alimentación, porque la actualización de coeficientes era su camino más lento. Para abaratarlo se actualizan los coeficientes por bloques y no en cada símbolo (en ese diseño se usaban 33 de cada 112 salidas), se usa solo el signo del error y de los datos para evitar multiplicaciones, o se hace todo en el dominio de la frecuencia.</p>
+</div>
+
+<h2>Todo lo demás que hace</h2>
+
+<p>Aunque se lo presenta como el bloque que separa polarizaciones, el ecualizador adaptativo converge al filtro que minimiza el error a su salida, sea cual sea el origen de ese error. De paso:</p>
+
+<ul>
+<li>compensa la dispersión por modo de polarización (PMD), que es la dependencia con la frecuencia de la mezcla;</li>
+<li>absorbe la <strong>dispersión cromática residual</strong> que dejó el filtro fijo;</li>
+<li>hace de <strong>filtro adaptado</strong> (capítulo 4);</li>
+<li>ecualiza la respuesta en frecuencia del modulador, los fotodiodos, los amplificadores y los conversores;</li>
+<li>ajusta la fracción fina de la fase de muestreo;</li>
+<li>y, cuando entrega una muestra por símbolo a partir de más de una, también diezma.</li>
+</ul>
+
+<p>Si además se lo arma con filtros reales que tratan por separado a I y a Q de cada polarización —16 filtros reales en lugar de 4 complejos—, corrige los desbalances y retardos entre I y Q del receptor. Es el ecualizador «4×4 real».</p>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La estructura de mariposa, el gradiente estocástico y el compromiso entre paso de adaptación y ruido propio son los mismos desde los primeros receptores coherentes digitales, hacia 2008. Lo que cambió es todo lo que lo rodea: de CMA puro a pilotos, de dos muestras por símbolo a poco más de una, de actualización por símbolo a actualización por bloques, y de unos pocos coeficientes a decenas.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Cuatro filtros complejos en mariposa invierten la matriz de Jones de la fibra, que depende de la frecuencia y cambia en el tiempo.</li>
+<li>El CMA adapta a ciegas usando el módulo de la salida: no necesita la fase, y por eso sirve para arrancar. Después se pasa a radios, decisiones o pilotos.</li>
+<li>Paso de adaptación: grande sigue rápido y ensucia; chico limpia y es lento.</li>
+<li>El largo lo fija el retardo entre polarizaciones (unos 30 ps): 7 símbolos a 236 GBd, el doble a 472.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>En la figura, con rotación de más de 45° las salidas quedan intercambiadas. ¿Es un error?</summary>
+<div><p>No. El receptor no tiene forma de saber cuál polarización es «X» en el transmisor; solo puede entregar dos señales separadas. Cuál es cuál se resuelve después, con la estructura de la trama.</p></div>
+</details>
+<details><summary>¿Por qué el DD-LMS no sirve para arrancar?</summary>
+<div><p>Porque necesita decisiones mayormente correctas, y eso requiere que las polarizaciones ya estén separadas y la fase ya esté corregida. Con la constelación mezclada y girando, las «decisiones» son ruido y el gradiente no apunta a ningún lado.</p></div>
+</details>
+<details><summary>El canal gira a 50 000 rad/s. ¿Cuántos símbolos pasan a 236 GBd mientras gira un grado?</summary>
+<div><p>Un grado son 0,0175 rad, que a 50 000 rad/s tardan 0,35 µs: unos 82 000 símbolos. Hay tiempo de sobra para promediar. Con un transitorio de 5 Mrad/s son 820 símbolos por grado, y ahí la latencia de la actualización empieza a importar.</p></div>
+</details>
+</section>

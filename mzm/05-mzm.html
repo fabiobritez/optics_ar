@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El modulador Mach-Zehnder — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El modulador Mach-Zehnder</h1>
+
+<p>Ya están las dos mitades. El capítulo 3 dio un interferómetro cuya salida depende de la diferencia de fase entre sus brazos. El capítulo 4, una forma de mover la fase de una guía con un voltaje. Poné moduladores de fase en los brazos del interferómetro y tenés un <strong>modulador Mach-Zehnder</strong>, MZM.</p>
+
+<figure class="fig">
+<div class="esquema desliza">
+<svg viewBox="0 0 760 250" role="img" aria-label="Esquema de un modulador Mach-Zehnder: interferómetro con electrodos de señal sobre los dos brazos y un electrodo de bias.">
+  <defs>
+    <marker id="m-luz5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker>
+    <marker id="m-el5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-elec"/></marker>
+  </defs>
+  <rect class="electrodo" x="215" y="52" width="270" height="36" rx="4"/>
+  <rect class="electrodo" x="215" y="162" width="270" height="36" rx="4"/>
+  <rect class="electrodo" x="505" y="52" width="50" height="36" rx="4"/>
+  <path class="luz" d="M20 125H120C165 125 165 70 210 70H560C605 70 605 125 650 125H738" marker-end="url(#m-luz5)"/>
+  <path class="luz" d="M120 125C165 125 165 180 210 180H560C605 180 605 125 650 125"/>
+  <text x="20" y="112">Láser (CW)</text>
+  <text x="662" y="112">Salida</text>
+  <text x="350" y="42" text-anchor="middle">brazo 1 · fase +Δφ/2</text>
+  <text x="350" y="218" text-anchor="middle">brazo 2 · fase −Δφ/2</text>
+  <text class="rot" x="530" y="42" text-anchor="middle">Bias</text>
+  <path class="elec" d="M350 125V92" marker-end="url(#m-el5)"/>
+  <path class="elec" d="M350 125V158" marker-end="url(#m-el5)"/>
+  <text class="chico" x="362" y="129">señal del driver, v(t)</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 5.1</span> Un MZM. Los electrodos de señal (sombreados) excitan los dos brazos en sentidos opuestos. Un electrodo aparte, lento, fija el punto de trabajo.</figcaption>
+</figure>
+
+<h2>La función de transferencia</h2>
+
+<p>La configuración que importa es la <strong><span class="en">push-pull</span></strong>: la señal se aplica a los dos brazos con signos opuestos, de modo que cuando uno adelanta la fase el otro la atrasa en la misma cantidad. Con un voltaje $v$:</p>
+
+$$\phi_1 = +\frac{\Delta\phi}{2},\qquad \phi_2 = -\frac{\Delta\phi}{2},\qquad \Delta\phi = \pi\,\frac{v}{\Vpi}.$$
+
+<p>Ahora alcanza con reemplazar en la fórmula del interferómetro, $\Eout = \Ein\cos(\Delta\phi/2)\,\e^{\,\j\bar\phi}$. Como las fases son opuestas, su promedio es cero, $\bar\phi = 0$, y queda</p>
+
+$$\boxed{\;\frac{\Eout}{\Ein} = \cos\!\left(\frac{\pi}{2}\,\frac{v}{\Vpi}\right)\;}\qquad\qquad \frac{\Pout}{\Pin} = \cos^2\!\left(\frac{\pi}{2}\,\frac{v}{\Vpi}\right) = \frac12\left[1 + \cos\!\left(\pi\frac{v}{\Vpi}\right)\right].$$
+
+<p>Estas dos expresiones son <strong>la función de transferencia del MZM</strong>, en campo y en potencia. Todo lo que sigue en el sitio sale de ellas.</p>
+
+<figure class="fig" id="fig-transferencia">
+<figcaption><span class="rotulo">Figura 5.2</span> Función de transferencia de un MZM ideal en push-pull. La potencia es siempre positiva y se repite cada $2\Vpi$. El campo cambia de signo al cruzar cada nulo y se repite cada $4\Vpi$.</figcaption>
+</figure>
+
+<p>Tres cosas para mirar en la figura:</p>
+
+<ul>
+<li><strong>La salida es real.</strong> En push-pull ideal el campo de salida no tiene parte imaginaria: el MZM se mueve sobre una recta del plano complejo. Modula amplitud, con signo, y nada más.</li>
+<li><strong>El campo cambia de signo.</strong> Del otro lado de un nulo el campo es negativo: la luz sale con la fase invertida 180°. La curva de potencia no lo muestra, porque eleva al cuadrado. Esta diferencia es lo que separa los dos grandes usos del MZM.</li>
+<li><strong>La relación es un coseno, no una recta.</strong> El MZM es un dispositivo no lineal. Se lo puede usar en tramos donde es <em>casi</em> lineal, y cuáles son esos tramos depende de si mirás el campo o la potencia.</li>
+</ul>
+
+<h2>Los puntos de trabajo</h2>
+
+<p>En la práctica, el voltaje aplicado tiene dos partes: una continua que elige en qué lugar de la curva se trabaja, y la señal que se mueve alrededor de ese lugar.</p>
+
+$$v(t) = V_{\text{bias}} + u(t).$$
+
+<p>$V_{\text{bias}}$ es el <strong>punto de trabajo</strong> o <span class="en">bias</span>. Suele aplicarse por un electrodo separado del de la señal (o con un calefactor), porque solo tiene que seguir derivas lentas. Hay tres puntos con nombre propio:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Punto</th><th class="num">$v$</th><th class="num">Campo</th><th class="num">Potencia</th><th>Qué tiene de especial</th><th>Para qué se usa</th></tr></thead>
+<tbody>
+<tr><td><strong>Pico</strong> <span class="en">(peak)</span></td><td class="num">$0$</td><td class="num">$1$</td><td class="num">$1$</td><td>Pendiente nula en campo y en potencia.</td><td>Generar armónicos pares, pulsos.</td></tr>
+<tr><td><strong>Cuadratura</strong> <span class="en">(quadrature)</span></td><td class="num">$\pm\Vpi/2$</td><td class="num">$0{,}71$</td><td class="num">$0{,}5$</td><td>Máxima pendiente de la <em>potencia</em>, y es su punto de inflexión.</td><td>Modular intensidad: IM-DD.</td></tr>
+<tr><td><strong>Nulo</strong> <span class="en">(null)</span></td><td class="num">$\pm\Vpi$</td><td class="num">$0$</td><td class="num">$0$</td><td>Máxima pendiente del <em>campo</em>, que pasa por cero cambiando de signo.</td><td>Modular campo: coherente.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Mové el bias en la figura 5.2 y mirá las lecturas de pendiente. En cuadratura la potencia tiene la pendiente más empinada y es localmente una recta: ahí un pequeño voltaje se traduce fielmente en un cambio de potencia. En el nulo pasa lo mismo, pero con el campo. No se puede tener las dos cosas a la vez, y elegir el bias es elegir cuál de las dos magnitudes querés modular linealmente.</p>
+
+<div class="nota clave">
+<span class="rotulo">Idea clave</span>
+<p>Alrededor del nulo, con $v = -\Vpi + u$, la transferencia de campo es $\Eout/\Ein = \sin\!\left(\frac{\pi}{2}\frac{u}{\Vpi}\right)$: una función <strong>impar</strong> de la señal. Voltajes positivos dan campo positivo; negativos, campo negativo; cero volts, cero luz. Es exactamente lo que necesita un transmisor coherente para generar símbolos con signo.</p>
+</div>
+
+<h2>Push-pull y chirp</h2>
+
+<p>¿Por qué insistir con el push-pull? Volvé a la fórmula del interferómetro: la diferencia de fases controla la amplitud y el <em>promedio</em> de las fases sale como fase. Si los brazos no se mueven de forma simétrica, el promedio deja de ser cero y la salida gana una fase no deseada que varía con la señal.</p>
+
+<p>El caso extremo es excitar <strong>un solo brazo</strong>: $\phi_1 = \Delta\phi$, $\phi_2 = 0$. Entonces</p>
+
+$$\frac{\Eout}{\Ein} = \cos\!\left(\frac{\Delta\phi}{2}\right)\e^{\,\j\Delta\phi/2}.$$
+
+<p>La amplitud es la misma que antes, pero ahora viene multiplicada por un giro de fase que acompaña a la señal. Cada vez que la amplitud cambia, la fase también: la frecuencia instantánea de la luz se corre durante las transiciones. Ese acoplamiento entre modulación de amplitud y de fase se llama <strong><span class="en">chirp</span></strong>.</p>
+
+<figure class="fig" id="fig-brazos">
+<figcaption><span class="rotulo">Figura 5.3</span> Los dos brazos como fasores. En push-pull giran en sentidos opuestos y la suma se queda sobre el eje real. Si solo se excita un brazo, la suma recorre un círculo: amplitud y fase cambian juntas.</figcaption>
+</figure>
+
+<p>En un enlace de detección directa el chirp se combina con la dispersión de la fibra y deforma los pulsos. En un transmisor coherente es peor: la salida del MZM debe representar <em>una</em> coordenada del plano complejo, y si se sale del eje contamina la otra. Por eso los MZM para coherente son siempre push-pull, y el <span class="glosa">parámetro de chirp</span> $\alpha$ de una hoja de datos debería ser lo más cercano a cero posible.</p>
+
+<p>Hay distintas maneras de lograr el push-pull según la tecnología. En niobato de litio con cierto corte del cristal (<span class="en">x-cut</span>), un solo electrodo central entre las dos guías aplica campos opuestos a cada una: el push-pull sale gratis con una sola señal. En silicio e InP se conectan las junturas de los dos brazos en serie y se las excita con una señal diferencial. En todos los casos el resultado ideal es el mismo, y cada brazo aporta la mitad del desfase.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Para el DSP, un MZM en el nulo es una no linealidad <strong>sin memoria</strong> y perfectamente conocida: $y = \sin\!\left(\frac{\pi}{2}\frac{u}{\Vpi}\right)$. Tiene dos consecuencias prácticas. Una, que existe una inversa exacta, el arcoseno, y el DSP la puede aplicar antes del DAC. Dos, que la «ganancia» del modulador depende de cuánto se lo excite: la pendiente en el nulo es $\pi/(2\Vpi)$, pero a medida que la señal se acerca a $\pm\Vpi$ la curva se aplana. Cuánta excursión usar es una de las decisiones de diseño más finas de un transmisor, y es el tema del capítulo 9.</p>
+</div>
+
+<h2>Lo que este modelo ignora</h2>
+
+<p>Todo el capítulo supuso un MZM ideal. Uno real se aparta en varias cosas, que se tratan en el capítulo 8:</p>
+<ul>
+<li>Los brazos no se reparten la luz exactamente por mitades, así que el nulo no llega a cero (extinción finita).</li>
+<li>La respuesta cae con la frecuencia: $\Vpi$ es mayor a 50 GHz que en continua.</li>
+<li>En silicio e InP, la fase no es exactamente proporcional al voltaje, y al modular fase se modula un poco de absorción.</li>
+<li>El punto de trabajo se corre solo con el tiempo y la temperatura.</li>
+</ul>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>MZM = interferómetro + moduladores de fase en los brazos. En push-pull: $\Eout/\Ein = \cos\!\left(\frac{\pi}{2}\frac{v}{\Vpi}\right)$; la potencia es el cuadrado.</li>
+<li>$\Vpi$ lleva la salida del pico al nulo. La potencia tiene período $2\Vpi$; el campo, $4\Vpi$, porque cambia de signo en cada nulo.</li>
+<li>Bias en cuadratura: potencia lineal. Bias en nulo: campo lineal y con signo.</li>
+<li>El push-pull mantiene la salida sobre el eje real. Sin él aparece chirp: fase que se mueve junto con la amplitud.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un MZM con $\Vpi = 3$ V está en el pico. ¿Cuánto hay que mover el voltaje para que la potencia caiga a la mitad? ¿Y para apagarlo?</summary>
+<div><p>La mitad de potencia es cuadratura: $\Vpi/2 = 1{,}5$ V. El nulo está a $\Vpi = 3$ V.</p></div>
+</details>
+<details><summary>Con bias en el nulo y una señal de $+\Vpi/2$, ¿cuánto vale el campo? ¿Y con $-\Vpi/2$?</summary>
+<div><p>$\sin(\pi/4) = +0{,}71$ y $\sin(-\pi/4) = -0{,}71$. Misma potencia (la mitad), fases opuestas. Un fotodiodo no los distingue; un receptor coherente sí.</p></div>
+</details>
+<details><summary>En push-pull, ¿cuánto desfase aporta cada brazo cuando $v = \Vpi$?</summary>
+<div><p>$\pm\pi/2$ cada uno. La diferencia entre ambos es $\pi$, y por eso la salida está en el nulo.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap05.js"></script>
+</body>
+</html>

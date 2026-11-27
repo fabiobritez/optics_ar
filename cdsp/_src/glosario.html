@@ -1,0 +1,61 @@
+<!-- titulo: Glosario -->
+<p class="rotulo" style="margin:0">Apéndice</p>
+<h1>Glosario</h1>
+<p class="bajada">Los términos del sitio en una página, con el capítulo donde se explican.</p>
+<dl class="glosario">
+<dt>ADC, DAC</dt><dd>Conversores analógico-digital y digital-analógico. Cuatro de cada uno, entrelazados en el tiempo. <a href="06-frontend.html">Cap.&nbsp;6</a>, <a href="14-silicio.html">cap.&nbsp;14</a>.</dd>
+<dt>Aliasing</dt><dd>Solapamiento de las réplicas del espectro cuando se muestrea por debajo del ancho de banda. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
+<dt>ASE</dt><dd>Emisión espontánea amplificada: el ruido de los amplificadores ópticos. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
+<dt>Banda base, envolvente compleja</dt><dd>La señal $s = I + \j Q$ que modula a la portadora óptica; lo que procesa el DSP. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
+<dt>BER</dt><dd>Tasa de error de bits. Antes del FEC se tolera hasta ~2 × 10⁻²; después debe ser menor que 10⁻¹⁵. <a href="03-constelaciones.html">Cap.&nbsp;3</a>, <a href="11-fec.html">cap.&nbsp;11</a>.</dd>
+<dt>BPS <span class="en">(blind phase search)</span></dt><dd>Recuperación de fase que prueba varias fases y elige la de menor error. Sin realimentación. <a href="10-fase.html">Cap.&nbsp;10</a>.</dd>
+<dt>CMA</dt><dd>Algoritmo de módulo constante: adapta el ecualizador a ciegas, sin necesitar la fase. <a href="09-ecualizador.html">Cap.&nbsp;9</a>.</dd>
+<dt>Código Gray</dt><dd>Asignación de bits en la que puntos vecinos difieren en un solo bit. <a href="03-constelaciones.html">Cap.&nbsp;3</a>, <a href="12-tx.html">cap.&nbsp;12</a>.</dd>
+<dt>Coherente liviano <span class="en">(coherent-lite)</span></dt><dd>Detección coherente simplificada para enlaces cortos, casi sin compensación de dispersión. <a href="17-escalar.html">Cap.&nbsp;17</a>.</dd>
+<dt>Conformado probabilístico <span class="en">(PCS)</span></dt><dd>Usar más seguido los puntos de baja energía de la constelación. Gana SNR y permite ajustar la tasa de forma continua. <a href="12-tx.html">Cap.&nbsp;12</a>.</dd>
+<dt>Constelación</dt><dd>Conjunto de símbolos posibles en el plano complejo: QPSK, 16QAM, 64QAM. <a href="03-constelaciones.html">Cap.&nbsp;3</a>.</dd>
+<dt>Coseno alzado, RRC</dt><dd>Familia de pulsos sin interferencia entre símbolos; su raíz (RRC) es el filtro de pulso del transmisor. <a href="04-pulsos.html">Cap.&nbsp;4</a>.</dd>
+<dt>DBP <span class="en">(digital backpropagation)</span></dt><dd>Compensar la no linealidad simulando la fibra al revés. <a href="16-nolineal.html">Cap.&nbsp;16</a>.</dd>
+<dt>DD-LMS</dt><dd>Adaptación del ecualizador usando como referencia los símbolos decididos. <a href="09-ecualizador.html">Cap.&nbsp;9</a>.</dd>
+<dt>Demapeador blando</dt><dd>Bloque que convierte cada símbolo recibido en una LLR por bit. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>DGD, PMD</dt><dd>Retardo diferencial de grupo entre polarizaciones y la dispersión por modo de polarización que produce. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
+<dt>Dispersión cromática</dt><dd>Retardo distinto para cada frecuencia; un filtro pasa-todo de fase parabólica. <a href="05-canal.html">Cap.&nbsp;5</a>, <a href="07-dispersion.html">cap.&nbsp;7</a>.</dd>
+<dt>Ecualizador adaptativo 2×2</dt><dd>Cuatro filtros en «mariposa» que separan las polarizaciones y siguen sus cambios. <a href="09-ecualizador.html">Cap.&nbsp;9</a>.</dd>
+<dt>EEPN</dt><dd>Ruido de fase del oscilador local realzado por la compensación de dispersión. Crece con la distancia y la tasa. <a href="17-escalar.html">Cap.&nbsp;17</a>.</dd>
+<dt>ENOB</dt><dd>Bits efectivos de un conversor, contando ruido y distorsión. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
+<dt>Entrelazador</dt><dd>Reordena los bits para repartir las ráfagas de errores entre muchas palabras de código. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>EVM</dt><dd>Distancia eficaz entre los símbolos recibidos y los ideales, en porcentaje. <a href="15-medir.html">Cap.&nbsp;15</a>.</dd>
+<dt>Exceso de banda <span class="en">(roll-off)</span>, β</dt><dd>Cuánto más que $\Rs$ ocupa el pulso: $(1+\beta)\Rs$. <a href="04-pulsos.html">Cap.&nbsp;4</a>.</dd>
+<dt>FAW, TS</dt><dd>Palabra de alineación de trama y secuencia de entrenamiento: símbolos conocidos para sincronizar. <a href="13-trama.html">Cap.&nbsp;13</a>.</dd>
+<dt>FEC, oFEC, CFEC</dt><dd>Corrector de errores. oFEC es el de 800ZR y 1600ZR; CFEC, el de 400ZR. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>Filtro adaptado</dt><dd>El filtro de recepción que maximiza la SNR; en el chip queda absorbido en el ecualizador. <a href="04-pulsos.html">Cap.&nbsp;4</a>.</dd>
+<dt>Gardner, Godard</dt><dd>Detectores de error de tiempo para la recuperación de reloj: en el tiempo con dos muestras por símbolo, y en frecuencia. <a href="08-reloj.html">Cap.&nbsp;8</a>.</dd>
+<dt>GMI, NGMI</dt><dd>Información mutua generalizada: los bits por símbolo que puede entregar un decodificador blando ideal. <a href="03-constelaciones.html">Cap.&nbsp;3</a>, <a href="15-medir.html">cap.&nbsp;15</a>.</dd>
+<dt>Híbrido de 90°</dt><dd>Dispositivo que mezcla la señal con el oscilador local para obtener I y Q. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
+<dt>ISI</dt><dd>Interferencia entre símbolos. <a href="04-pulsos.html">Cap.&nbsp;4</a>.</dd>
+<dt>Jitter</dt><dd>Temblor del reloj de muestreo; limita la SNR tanto más cuanto mayor es la frecuencia. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
+<dt>LLR</dt><dd>Relación de verosimilitud logarítmica: el valor blando de un bit, con signo y confianza. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>Matriz de Jones</dt><dd>Matriz 2×2 con que la fibra mezcla las dos polarizaciones. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
+<dt>Modelo GN</dt><dd>La no linealidad de la fibra tratada como un ruido que crece con el cubo de la potencia. <a href="16-nolineal.html">Cap.&nbsp;16</a>.</dd>
+<dt>Muestras por símbolo</dt><dd>Cociente entre la frecuencia de muestreo y la tasa de símbolos. Mínimo teórico: $1+\beta$. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
+<dt>NCG</dt><dd>Ganancia neta de codificación de un FEC, en dB. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>Offset de frecuencia</dt><dd>Diferencia entre el láser transmisor y el oscilador local; hasta ±3,6 GHz. <a href="10-fase.html">Cap.&nbsp;10</a>.</dd>
+<dt>Oscilador local</dt><dd>El láser del receptor con el que se mezcla la señal. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
+<dt>OSNR</dt><dd>Relación señal-ruido óptica medida en 0,1 nm. <a href="05-canal.html">Cap.&nbsp;5</a>, <a href="15-medir.html">cap.&nbsp;15</a>.</dd>
+<dt>Paralelismo</dt><dd>Muestras que el chip procesa en cada ciclo de reloj. Fija la latencia de los lazos. <a href="14-silicio.html">Cap.&nbsp;14</a>.</dd>
+<dt>PDL</dt><dd>Pérdida dependiente de la polarización. No se puede ecualizar del todo. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
+<dt>Penalidad de implementación</dt><dd>Distancia entre la OSNR requerida real y la teórica. <a href="15-medir.html">Cap.&nbsp;15</a>.</dd>
+<dt>Pilotos</dt><dd>Símbolos conocidos intercalados entre los datos (uno cada 64 en 1600ZR). <a href="10-fase.html">Cap.&nbsp;10</a>, <a href="13-trama.html">cap.&nbsp;13</a>.</dd>
+<dt>Ruido de fase, ancho de línea</dt><dd>Caminata aleatoria de la fase de un láser; su tamaño lo da el ancho de línea Δν. <a href="05-canal.html">Cap.&nbsp;5</a>, <a href="10-fase.html">cap.&nbsp;10</a>.</dd>
+<dt>Salto de ciclo <span class="en">(cycle slip)</span></dt><dd>Error de 90° en la fase estimada, que arruina todos los símbolos hasta que se detecta. <a href="10-fase.html">Cap.&nbsp;10</a>.</dd>
+<dt>Shannon, límite de</dt><dd>$\log_2(1+\text{SNR})$ bits por símbolo: lo máximo que admite un canal con ruido gaussiano. <a href="03-constelaciones.html">Cap.&nbsp;3</a>.</dd>
+<dt>Skew</dt><dd>Diferencia de retardo entre carriles, típicamente entre I y Q. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
+<dt>SNR</dt><dd>En este sitio, $E_s/N_0$ por polarización: lo que ve el DSP. <a href="03-constelaciones.html">Cap.&nbsp;3</a>.</dd>
+<dt>Subportadoras digitales</dt><dd>Repartir la señal en varias de menor tasa, generadas por el mismo DSP y el mismo modulador. <a href="12-tx.html">Cap.&nbsp;12</a>.</dd>
+<dt>Supertrama, subtrama</dt><dd>La estructura periódica de la trama DSP: 24 subtramas de 7296 símbolos en 1600ZR. <a href="13-trama.html">Cap.&nbsp;13</a>.</dd>
+<dt>Tasa de símbolos, $\Rs$</dt><dd>Símbolos por segundo, en baudios. 236,4 GBd en 1600ZR. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
+<dt>TED</dt><dd>Detector de error de tiempo de la recuperación de reloj. <a href="08-reloj.html">Cap.&nbsp;8</a>.</dd>
+<dt>Tono de reloj</dt><dd>La componente de sincronismo que lleva la señal en su banda de exceso. <a href="08-reloj.html">Cap.&nbsp;8</a>.</dd>
+<dt>Viterbi-Viterbi</dt><dd>Estimador de fase que eleva a la cuarta potencia para borrar la modulación. <a href="10-fase.html">Cap.&nbsp;10</a>.</dd>
+<dt>ZR, ZR+</dt><dd>Interfaces coherentes normalizadas para unos 80 a 120 km (ZR) y sus versiones de mayor alcance (ZR+). <a href="01-mapa.html">Cap.&nbsp;1</a>.</dd>
+</dl>

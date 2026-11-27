@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interferencia — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Interferencia</h1>
+
+<p>El capítulo anterior terminó con una observación: un cambio minúsculo en el índice de una guía corre la fase de la luz. El problema es que la fase sola no se ve. Un fotodiodo no la detecta, y un haz con la fase corrida tiene la misma potencia que antes.</p>
+
+<p>La interferencia es el truco que convierte <strong>un cambio de fase en un cambio de amplitud</strong>. Es la mitad «Mach-Zehnder» del modulador; la otra mitad —cómo mover la fase con un voltaje— viene en el capítulo siguiente.</p>
+
+<h2>Se suman campos, no potencias</h2>
+
+<p>Cuando dos haces de la misma frecuencia y la misma polarización se encuentran en una guía, lo que se suma son sus campos: sus fasores. Si los escribimos $\tilde A_1 = a_1$ y $\tilde A_2 = a_2\,\e^{\,\j\Delta\phi}$, la potencia del resultado es</p>
+
+$$P = |a_1 + a_2\,\e^{\,\j\Delta\phi}|^2 = a_1^2 + a_2^2 + 2a_1a_2\cos\Delta\phi.$$
+
+<p>Los dos primeros términos son lo que uno esperaría: la suma de las potencias. El tercero es el <span class="glosa">término de interferencia</span>, y puede ser positivo o negativo según la diferencia de fase $\Delta\phi$:</p>
+
+<ul>
+<li>Con $\Delta\phi = 0$ los fasores apuntan igual y se suman: <span class="glosa">interferencia constructiva</span>.</li>
+<li>Con $\Delta\phi = 180°$ apuntan en sentidos opuestos y se restan: <span class="glosa">interferencia destructiva</span>. Si además tienen la misma amplitud, se cancelan del todo.</li>
+</ul>
+
+<figure class="fig" id="fig-suma">
+<figcaption><span class="rotulo">Figura 3.1</span> Dos haces sumados como fasores. Al girar uno respecto del otro, la suma se alarga o se acorta, y la potencia recorre un coseno. Bajá la relación de amplitudes: el mínimo deja de llegar a cero. Eso es extinción finita, y vuelve en el capítulo 8.</figcaption>
+</figure>
+
+<p>Mirá qué pasa cuando las amplitudes no son iguales. Con $r = a_2/a_1 &lt; 1$, el haz más débil no alcanza a cancelar al más fuerte, y en el mínimo queda un residuo. La relación entre la potencia máxima y la mínima,</p>
+
+$$\text{ER} = \left(\frac{1+r}{1-r}\right)^{2},$$
+
+<p>se llama <strong>relación de extinción</strong> (<span class="en">extinction ratio</span>). Un interferómetro perfecto la tiene infinita; uno real, entre 20 y 40 dB.</p>
+
+<h2>Los bloques: divisores y acopladores</h2>
+
+<p>Para armar un interferómetro dentro de un chip hacen falta dos piezas pasivas.</p>
+
+<p>La primera es un <strong>divisor</strong> que reparta la luz de una guía en dos. El más simple es una bifurcación en Y: por simetría, cada rama se lleva la mitad de la <em>potencia</em>, es decir $1/\sqrt2$ del <em>campo</em>, y las dos salidas quedan en fase. Usado al revés, como combinador, suma los dos campos que le llegan (otra vez con el factor $1/\sqrt2$).</p>
+
+<p>La segunda es el <strong>acoplador 2×2</strong>, con dos entradas y dos salidas. Hay varias formas de fabricarlo (dos guías muy cercanas que se «contagian» la luz, o una zona ancha de interferencia multimodo llamada MMI), pero todas las versiones que dividen en partes iguales se comportan igual:</p>
+
+$$\begin{pmatrix} E_{\text{sal},1} \\ E_{\text{sal},2} \end{pmatrix} = \frac{1}{\sqrt2}\begin{pmatrix} 1 & \j \\ \j & 1 \end{pmatrix}\begin{pmatrix} E_{\text{ent},1} \\ E_{\text{ent},2} \end{pmatrix}.$$
+
+<p>La luz que <em>cruza</em> de una guía a la otra sale con un desfase de 90° (el factor $\j$). No es un capricho del fabricante: es lo que exige la conservación de la energía. Una matriz que reparte mitad y mitad y no pierde potencia tiene que ser unitaria, y eso obliga a ese cuarto de onda entre el camino directo y el cruzado.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Este mismo acoplador, con su factor $\j$, es el corazón del <span class="glosa">híbrido de 90°</span> del receptor coherente: el dispositivo que mezcla la señal con el oscilador local para sacar I y Q. Transmisor y receptor están hechos de las mismas tres piezas: divisores, acopladores y desfases.</p>
+</div>
+
+<h2>El interferómetro de Mach y Zehnder</h2>
+
+<p>Ahora sí. Se toma un haz, se lo divide en dos, se hace que cada mitad recorra un <span class="glosa">brazo</span> distinto, y se las vuelve a juntar.</p>
+
+<figure class="fig">
+<div class="esquema desliza">
+<svg viewBox="0 0 760 210" role="img" aria-label="Esquema de un interferómetro Mach-Zehnder integrado: un divisor en Y, dos brazos con fases φ1 y φ2, y un combinador.">
+  <defs><marker id="m-luz3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker></defs>
+  <path class="luz" d="M20 105H140C185 105 185 50 230 50H530C575 50 575 105 620 105H738" marker-end="url(#m-luz3)"/>
+  <path class="luz" d="M140 105C185 105 185 160 230 160H530C575 160 575 105 620 105"/>
+  <text x="20" y="92">E<tspan dy="4" font-size="9.5">in</tspan></text>
+  <text x="700" y="92">E<tspan dy="4" font-size="9.5">out</tspan></text>
+  <text class="rot" x="150" y="195" text-anchor="middle">Divisor</text>
+  <text class="rot" x="610" y="195" text-anchor="middle">Combinador</text>
+  <text x="380" y="38" text-anchor="middle">brazo 1 · fase φ₁</text>
+  <text x="380" y="184" text-anchor="middle">brazo 2 · fase φ₂</text>
+  <text class="chico" x="238" y="40">E<tspan dy="3" font-size="8.5">in</tspan><tspan dy="-3">/√2</tspan></text>
+  <text class="chico" x="238" y="182">E<tspan dy="3" font-size="8.5">in</tspan><tspan dy="-3">/√2</tspan></text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 3.2</span> Interferómetro Mach-Zehnder en un chip. La luz se reparte entre dos brazos; cada uno le agrega su propia fase; al recombinarse, interfieren.</figcaption>
+</figure>
+
+<p>Seguí el campo paso a paso. El divisor entrega $\Ein/\sqrt2$ a cada brazo. El brazo 1 le agrega una fase $\phi_1$ y el brazo 2 una fase $\phi_2$. El combinador suma los dos con otro factor $1/\sqrt2$:</p>
+
+$$\Eout = \frac{\Ein}{2}\left(\e^{\,\j\phi_1} + \e^{\,\j\phi_2}\right).$$
+
+<p>Sacando factor común la fase promedio, queda la forma que vamos a usar de acá en adelante:</p>
+
+$$\boxed{\;\Eout = \Ein\,\cos\!\left(\frac{\Delta\phi}{2}\right)\e^{\,\j\bar\phi}\;}\qquad \Delta\phi = \phi_1 - \phi_2,\quad \bar\phi = \frac{\phi_1+\phi_2}{2}.$$
+
+<p>Vale la pena leerla despacio, porque todo el modulador está ahí adentro:</p>
+
+<ul>
+<li>La <strong>diferencia</strong> de fase entre los brazos, $\Delta\phi$, controla la <strong>amplitud</strong> de la salida a través de un coseno.</li>
+<li>El <strong>promedio</strong> de las fases, $\bar\phi$, aparece como <strong>fase</strong> de la salida.</li>
+<li>La potencia es $\Pout = \Pin\cos^2(\Delta\phi/2) = \tfrac12 \Pin\,(1 + \cos\Delta\phi)$.</li>
+</ul>
+
+<p>Con brazos idénticos, $\Delta\phi = 0$ y sale toda la luz. Con media longitud de onda de diferencia, $\Delta\phi = \pi$ y no sale nada.</p>
+
+<h3>¿Y la luz que no sale?</h3>
+
+<p>La energía no desaparece. Depende de cómo esté hecho el combinador:</p>
+
+<ul>
+<li>Si es una <strong>Y</strong>, cuando los campos llegan en contrafase forman un patrón que la guía de salida no puede guiar, y la luz se escapa hacia el sustrato del chip. Se pierde como luz radiada.</li>
+<li>Si es un <strong>acoplador 2×2</strong>, hay un segundo puerto de salida y la luz que no sale por uno sale por el otro. Las dos salidas son complementarias.</li>
+</ul>
+
+<figure class="fig" id="fig-puertos">
+<figcaption><span class="rotulo">Figura 3.3</span> Interferómetro con acoplador 2×2 a la salida. La fase reparte la luz entre los dos puertos, y la suma es constante. El segundo puerto suele terminar en un fotodiodo monitor: sirve para saber dónde está parado el interferómetro (capítulo 10).</figcaption>
+</figure>
+
+<h2>Por qué es tan sensible</h2>
+
+<p>Para pasar del máximo al mínimo alcanza con que un brazo sea «media onda más largo» que el otro. En un material de índice 2,2 y a 1550 nm, eso es</p>
+
+$$\Delta L = \frac{\lambda}{2n} \approx 0{,}35\ \mu\text{m}.$$
+
+<p>Un tercio de micrón. Es lo que convirtió al interferómetro que <span class="glosa">Ludwig Zehnder</span> propuso en 1891 y <span class="glosa">Ludwig Mach</span> perfeccionó en 1892 en un instrumento de medición finísimo: con espejos y divisores de haz sobre una mesa, lo usaban para ver cambios de densidad en gases. Y es lo mismo que lo hace útil como modulador: no hace falta un gran efecto físico para abrir y cerrar el paso de la luz, alcanza con uno capaz de alterar el camino óptico en una fracción de longitud de onda.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Tres condiciones</span>
+<p>Para que dos haces interfieran bien tienen que tener la misma frecuencia, la misma polarización y una relación de fase estable. Por eso el interferómetro divide <em>un mismo</em> haz en vez de usar dos láseres. Y por eso los brazos se hacen lo más parecidos posible: con brazos iguales, la interferencia no depende de la longitud de onda ni de pequeñas derivas del láser.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Al superponer haces se suman los campos. La potencia resultante depende de la diferencia de fase a través de un coseno.</li>
+<li>Un Mach-Zehnder divide, desfasa y recombina: $\Eout = \Ein\cos(\Delta\phi/2)\,\e^{\,\j\bar\phi}$.</li>
+<li>La diferencia de fase controla la amplitud; la fase promedio sale como fase. Esta separación es la clave del capítulo 5.</li>
+<li>Si los brazos no tienen la misma amplitud, el mínimo no llega a cero: relación de extinción finita.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Qué diferencia de fase hace falta para que salga la mitad de la potencia?</summary>
+<div><p>$\cos^2(\Delta\phi/2) = \tfrac12$ da $\Delta\phi = 90°$. Ese punto, a mitad de camino entre el máximo y el mínimo, se va a llamar <span class="glosa">cuadratura</span>.</p></div>
+</details>
+<details><summary>Con $\Delta\phi = 90°$, ¿cuánto vale el campo de salida respecto del de entrada?</summary>
+<div><p>$\cos(45°) \approx 0{,}71$. Mitad de potencia, pero el 71 % del campo. Campo y potencia no bajan al mismo ritmo.</p></div>
+</details>
+<details><summary>Un interferómetro reparte la potencia 55 % / 45 % entre sus brazos. ¿Cuál es su relación de extinción?</summary>
+<div><p>La relación de amplitudes es $r = \sqrt{45/55} \approx 0{,}905$. Entonces $\text{ER} = \left(\frac{1{,}905}{0{,}095}\right)^2 \approx 400$, es decir 26 dB. Un desbalance de potencia de apenas 10 puntos ya limita la extinción a ese valor.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap03.js"></script>
+</body>
+</html>

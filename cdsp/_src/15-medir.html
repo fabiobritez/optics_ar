@@ -1,0 +1,133 @@
+<!-- titulo: Medir un DSP | figs: cap15 -->
+<h1>Medir un DSP</h1>
+
+<p>¿Cómo se sabe si un DSP es bueno? No mirando sus algoritmos, sino midiendo cuánto ruido óptico tolera antes de que el FEC deje de corregir, y cuánto se aparta ese valor del teórico. Este capítulo junta las métricas y las pruebas con las que se juzga un transceptor: es el vocabulario de las reuniones de validación y de las hojas de datos.</p>
+
+<h2>La curva que lo resume todo</h2>
+
+<p>La prueba fundamental es simple de describir. Se conecta el transmisor con el receptor, se agrega ruido óptico de forma controlada, y se mide la tasa de error antes del FEC para cada nivel de OSNR. El resultado es una curva de BER contra OSNR. De ella sale el número más citado de un transceptor: la <strong>OSNR requerida</strong>, el valor en que la curva cruza el umbral del FEC.</p>
+
+<p>Un receptor ideal seguiría la curva teórica del capítulo 3, desplazada por la conversión de OSNR a SNR del capítulo 5. Uno real queda a la derecha. Esa distancia horizontal, en dB, es la <strong>penalidad de implementación</strong>: lo que el transceptor pierde por no ser perfecto.</p>
+
+<figure class="fig" id="fig-cascada">
+<figcaption><span class="rotulo">Figura 15.1</span> BER antes del FEC en función de la OSNR. La curva real se despega de la teórica y se aplana en un piso que el ruido óptico no explica: es el ruido propio del transceptor. Bajá su SNR propia y mirá cómo la penalidad crece lentamente al principio y de golpe al final.</figcaption>
+</figure>
+
+<h3>El ruido propio</h3>
+
+<p>La figura usa un modelo que captura casi todo lo que pasa en la práctica. El transceptor tiene sus propias fuentes de error —cuantización de los conversores, jitter, distorsión del driver, residuos del ecualizador y de la recuperación de fase, desbalances no corregidos— que se comportan, en conjunto, como un ruido adicional, independiente del ruido óptico. Sus potencias se suman:</p>
+
+$$\frac{1}{\text{SNR}_{\text{total}}} = \frac{1}{\text{SNR}_{\text{óptica}}} + \frac{1}{\text{SNR}_{\text{propia}}}.$$
+
+<p>Con mucha OSNR, la SNR total no pasa de la propia, y la BER se estanca en un <strong>piso</strong>. La consecuencia importante es la forma en que crece la penalidad. Para 16QAM, que necesita 12,7 dB:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">SNR propia del transceptor</th><th class="num">Penalidad en OSNR</th></tr></thead>
+<tbody>
+<tr><td class="num">25 dB</td><td class="num">0,3 dB</td></tr>
+<tr><td class="num">20 dB</td><td class="num">0,9 dB</td></tr>
+<tr><td class="num">17 dB</td><td class="num">2,0 dB</td></tr>
+<tr><td class="num">15 dB</td><td class="num">3,9 dB</td></tr>
+<tr><td class="num">14 dB</td><td class="num">5,9 dB</td></tr>
+<tr><td class="num">13 dB</td><td class="num">11,8 dB</td></tr>
+</tbody>
+<caption>Penalidad para 16QAM en el umbral de $2\times10^{-2}$, según el modelo de ruidos sumados.</caption>
+</table>
+</div>
+
+<p>Mientras el transceptor es mucho mejor que lo que el formato pide, sus defectos casi no se notan. Cuando se acerca, cada décima de dB que pierde cuesta varias en OSNR. Por eso los formatos de orden alto son tan exigentes con la electrónica, y por eso duplicar la tasa de símbolos —que empeora el ancho de banda, el jitter y la resolución efectiva— no es gratis aunque el formato no cambie.</p>
+
+<h3>Cuánto se pierde en la práctica</h3>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Interfaz</th><th class="num">OSNR teórica</th><th class="num">OSNR que exige la norma</th><th class="num">Margen para el transceptor</th></tr></thead>
+<tbody>
+<tr><td>400ZR</td><td class="num">20,4 dB</td><td class="num">26 dB</td><td class="num">5,6 dB</td></tr>
+<tr><td>800ZR</td><td class="num">22,5 dB</td><td class="num">27 dB</td><td class="num">4,5 dB</td></tr>
+<tr><td>1600ZR</td><td class="num">25,5 dB</td><td class="num">30,7 dB</td><td class="num">5,2 dB</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Esos 5 dB de margen equivalen a una SNR propia de unos 14 a 15 dB: la norma está escrita para que la cumpla un módulo barato y de bajo consumo. Los productos reales son mejores. En la prueba de interoperabilidad de 400ZR que organizó la OIF, con módulos de doce fabricantes, la OSNR requerida medida fue de 22,3 a 25,2 dB: entre 2 y 5 dB sobre la teoría. Los equipos de larga distancia, con más consumo y mejores componentes, apuntan a 1 o 2 dB.</p>
+
+<h2>Las métricas</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Métrica</th><th>Qué es</th><th>Para qué sirve</th></tr></thead>
+<tbody>
+<tr><td>BER antes del FEC</td><td>Fracción de bits errados con decisión dura</td><td>La medida básica. El FEC la reporta contando lo que corrige.</td></tr>
+<tr><td>Factor Q</td><td>La BER expresada como una SNR equivalente: $Q = 20\log_{10}\!\big(\sqrt2\,\operatorname{erfc}^{-1}(2\,\text{BER})\big)$</td><td>Hablar de márgenes en dB.</td></tr>
+<tr><td>SNR efectiva (eSNR)</td><td>La SNR que daría esa BER en 16QAM con ruido gaussiano: $10\,[\operatorname{erfc}^{-1}(\tfrac83\text{BER})]^2$</td><td>Es el monitor que define la norma; el margen es su distancia a 12,7 dB.</td></tr>
+<tr><td>EVM</td><td>Distancia eficaz entre los símbolos recibidos y los ideales, en %</td><td>Calidad de la constelación, sin pasar por decisiones.</td></tr>
+<tr><td>NGMI</td><td>Información que entregan las LLR, normalizada</td><td>Predecir el comportamiento de un FEC blando, sobre todo con conformado.</td></tr>
+<tr><td>BER después del FEC</td><td>Errores que el FEC no corrigió</td><td>El criterio final: tiene que ser cero durante la prueba.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Las pruebas de tolerancia</h2>
+
+<p>La curva anterior se mide en la condición más benigna: transmisor y receptor conectados directamente, sin fibra. El resto de la caracterización consiste en repetirla agregando, de a una, cada perturbación del canal, y anotar cuánto sube la OSNR requerida. La norma fija cuánto puede subir:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Perturbación</th><th>Lo que hay que tolerar (1600ZR)</th><th class="num">Penalidad admitida</th><th>Qué bloque pone a prueba</th></tr></thead>
+<tbody>
+<tr><td>Dispersión cromática</td><td>0 a 2400 ps/nm</td><td class="num">0,5 dB</td><td>Estimación y compensación de dispersión</td></tr>
+<tr><td>Retardo entre polarizaciones</td><td>10 ps de media</td><td class="num">0,2 dB</td><td>Largo del ecualizador; recuperación de reloj</td></tr>
+<tr><td>Pérdida dependiente de la polarización</td><td>3,5 dB de pico</td><td class="num">1,8 dB</td><td>Ecualizador; reparto del FEC entre polarizaciones</td></tr>
+<tr><td>Giro de la polarización</td><td>50 000 rad/s</td><td class="num">0,5 dB más</td><td>Velocidad de adaptación del ecualizador</td></tr>
+<tr><td>Offset de frecuencia</td><td>±3,6 GHz</td><td class="num">—</td><td>Rango del estimador de frecuencia</td></tr>
+<tr><td>Ancho de línea</td><td>Equivalente a 150 kHz</td><td class="num">—</td><td>Recuperación de fase</td></tr>
+<tr><td>Potencia de entrada</td><td>−6 a +3 dBm</td><td class="num">—</td><td>Control de ganancia; fondo de escala del ADC</td></tr>
+<tr><td>Transitorio de potencia</td><td>±2 dB en 50 µs</td><td class="num">0,5 dB</td><td>Velocidad del control de ganancia</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Algunas de estas pruebas son más sutiles de lo que parecen. La de pérdida dependiente de la polarización hay que hacerla girando lentamente la polarización para encontrar la orientación peor. La de retardo entre polarizaciones tiene valores malditos, como el medio símbolo que apaga la recuperación de reloj (capítulo 8). Y la norma admite que para una de ellas —dispersión por polarización con fuerte acoplamiento— directamente no existe un emulador comercial.</p>
+
+<h3>Cómo se busca el umbral</h3>
+
+<p>El procedimiento usado en las pruebas de interoperabilidad da una idea del cuidado que requiere: se baja la OSNR en pasos de 0,1 dB hasta que aparece el primer error <em>después</em> del FEC, se sube un paso y se verifica que no haya ninguno durante 30 segundos; la OSNR se mide con un analizador de espectro óptico y se normaliza a 0,1 nm.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Los monitores también se miden</span>
+<p>El DSP informa su propia estimación de OSNR, dispersión, retardo entre polarizaciones y demás (capítulo 13). En aquella prueba de interoperabilidad, la OSNR <em>reportada</em> por los módulos se apartó de la medida con instrumento entre 0 y casi 9 dB. Estimar la OSNR desde adentro es difícil, justamente porque el DSP no distingue el ruido óptico del propio. La exactitud de los monitores es una especificación más, y un tema de trabajo en sí mismo.</p>
+</div>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>La SNR propia del transceptor es un presupuesto que se reparte. Cada bloque tiene asignada una fracción —tantas décimas de dB para la cuantización, tantas para el residuo de fase, tantas para el ecualizador en régimen— y el trabajo de diseño es que la suma cierre. Cuando alguien propone ahorrar un bit o acortar un filtro, la pregunta siempre es la misma: cuánto del presupuesto se come, y si ese presupuesto está cerca del codo de la tabla de más arriba.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La curva de BER contra OSNR, la suma de ruidos y la lista de perturbaciones a tolerar son las mismas de norma en norma; cambian los números. Si entendés cómo se lee una caracterización de 400ZR, podés leer la de cualquier generación.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>OSNR requerida: donde la curva de BER cruza el umbral del FEC. Penalidad de implementación: su distancia al valor teórico.</li>
+<li>El ruido propio del transceptor se suma al óptico. La penalidad crece despacio hasta que la SNR propia se acerca a la que pide el formato, y entonces se dispara.</li>
+<li>Las normas dejan unos 5 dB de margen; los productos medidos están entre 2 y 5 dB de la teoría.</li>
+<li>La caracterización repite la curva con cada perturbación del canal y mide cuánto empeora.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un transceptor tiene 18 dB de SNR propia. ¿Qué SNR óptica necesita para llegar a los 12,7 dB de 16QAM, y cuál es su penalidad?</summary>
+<div><p>En lineal: $1/18{,}6 - 1/63{,}1 = 0{,}0379$, es decir SNR óptica $= 26{,}4 \to 14{,}2$ dB. La penalidad es $14{,}2 - 12{,}7 = 1{,}5$ dB.</p></div>
+</details>
+<details><summary>El mismo transceptor, ¿puede hacer 64QAM (18,4 dB)?</summary>
+<div><p>No: su SNR propia, 18 dB, es menor que la que pide el formato. El piso de BER queda por encima del umbral con cualquier OSNR. Para 64QAM haría falta una SNR propia de al menos 21 o 22 dB.</p></div>
+</details>
+<details><summary>¿Por qué la BER después del FEC no sirve para comparar dos transceptores?</summary>
+<div><p>Porque en condiciones normales es cero en los dos, y por la forma de acantilado de la curva del FEC pasa de cero a inservible en una fracción de dB. La información está antes del FEC: en cuánto margen queda hasta el umbral.</p></div>
+</details>
+</section>

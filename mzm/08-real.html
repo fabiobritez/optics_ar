@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El modulador real — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El modulador real</h1>
+
+<p>Hasta acá el modulador fue una fórmula: un seno, instantáneo, sin pérdidas, con un nulo perfecto. Los dispositivos que se fabrican se apartan de esa fórmula en cuatro cosas, y cada una termina siendo un problema para alguien de la cadena: <strong>ancho de banda</strong>, <strong>extinción</strong>, <strong>pérdida</strong> y <strong>plataforma</strong>.</p>
+
+<h2>Ancho de banda: el electrodo es el límite</h2>
+
+<p>El efecto electro-óptico en sí es rapidísimo. Lo que limita la velocidad de un modulador es llevar el voltaje hasta la luz, a lo largo de un electrodo de milímetros o centímetros, a decenas de gigahertz.</p>
+
+<h3>El electrodo como capacitor</h3>
+
+<p>Lo más simple es tratar el electrodo como un bloque: dos placas metálicas, un capacitor $C$, excitado desde una fuente de resistencia $R$. Eso es un pasabajos con corte en $1/(2\pi RC)$. Un electrodo de 2 mm tiene unos 0,2 pF y, con 50 Ω, corta cerca de 15 GHz. Alargarlo para bajar $\Vpi$ sube $C$ y baja el corte en la misma proporción. Para las tasas actuales no alcanza.</p>
+
+<h3>Onda viajera</h3>
+
+<p>La salida es dejar de pensar el electrodo como un capacitor y diseñarlo como una <strong>línea de transmisión</strong>: la señal eléctrica entra por un extremo, viaja a lo largo del electrodo <em>junto con la luz</em>, y se absorbe en una resistencia de terminación al final. Si las dos viajan a la misma velocidad, cada tramo de luz ve siempre el mismo voltaje mientras recorre el dispositivo, y los efectos se suman sin importar el largo. Son los electrodos de <span class="glosa">onda viajera</span> (<span class="en">travelling-wave</span>), y casi todos los moduladores de alta velocidad los usan.</p>
+
+<p>La idea es perfecta en el papel. En la práctica la arruinan dos cosas:</p>
+
+<ul>
+<li><strong>Desajuste de velocidades.</strong> La microonda y la luz no viajan igual de rápido: cada una ve un índice distinto, $n_{\text{RF}}$ y $n_{\text{ópt}}$. A medida que avanzan, la luz se va adelantando o atrasando respecto de la señal, y a alta frecuencia termina viendo partes de la onda con signo opuesto, que se cancelan.</li>
+<li><strong>Pérdida de RF.</strong> El metal del electrodo atenúa la señal eléctrica, más cuanto mayor es la frecuencia (por el efecto pelicular, la atenuación crece como $\sqrt f$). El final del electrodo recibe menos voltaje que el principio.</li>
+</ul>
+
+<p>Hay un tercer requisito, menos visible: la <strong>impedancia</strong>. El electrodo es la carga del driver, y si no presenta la impedancia para la que el driver fue diseñado (50 Ω, o 100 Ω en diferencial), parte de la señal se refleja. Con un electrodo de 40 Ω en un sistema de 50 Ω, por ejemplo, el voltaje que entra es un 11 % menor. Velocidad, pérdida e impedancia dependen de las mismas dimensiones del electrodo, y no se pueden optimizar por separado.</p>
+
+<p>Los dos primeros efectos se resumen en una fórmula. La respuesta del modulador a la frecuencia $f$, relativa a continua, es el promedio a lo largo del electrodo del voltaje que «ve» la luz:</p>
+
+$$m(f) = \left|\frac{1 - \e^{-\gamma L}}{\gamma L}\right|,\qquad \gamma = \alpha_0\sqrt{f} \;+\; \j\,\frac{2\pi f}{c}\left(n_{\text{RF}} - n_{\text{ópt}}\right).$$
+
+<p>La parte real de $\gamma$ es la atenuación; la imaginaria, el desfase que se acumula por viajar a distinta velocidad. En las dos, lo que manda es el producto con la longitud $L$.</p>
+
+<figure class="fig" id="fig-ancho-banda">
+<figcaption><span class="rotulo">Figura 8.1</span> Respuesta electro-óptica de un electrodo de onda viajera. Alargá el electrodo y mirá cómo se cruzan las dos lecturas: $\Vpi$ baja, el ancho de banda también. Con el desajuste en cero queda solo la pérdida; con la pérdida en cero aparece la forma de $\sin x / x$ del desajuste.</figcaption>
+</figure>
+
+<h3>El compromiso</h3>
+
+<p>La figura contiene el dilema central del diseño de moduladores. Para bajar $\Vpi$ hay que alargar el electrodo ($\Vpi \propto 1/L$). Pero el ancho de banda cae con la longitud: como $1/L$ si lo limita el desajuste de velocidades, y como $1/L^2$ si lo limita la pérdida. No se pueden tener a la vez poco voltaje y mucha banda; por eso una tecnología se juzga por el cociente <strong>ancho de banda / $\Vpi$</strong>, en GHz por volt.</p>
+
+<p>Otra forma de decir lo mismo: <strong>$\Vpi$ depende de la frecuencia</strong>. El valor de la hoja de datos suele ser de baja frecuencia; a la frecuencia $f$ vale $\Vpi(0)/m(f)$. Un modulador comercial de niobato de 40 GHz, por ejemplo, declara 5 V a 50 kHz y 7 V a 20 GHz.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Para el DSP, todo esto se reduce a un filtro pasabajos lineal en la cadena de transmisión, que se suma a los del DAC, las pistas y el driver. A 130 GBd la señal llega a 65 GHz y más; un conjunto driver-modulador de clase «80» garantiza −3 dB recién a 75 GHz, y el DAC suele caer bastante antes. El DSP lo ecualiza con un filtro de pre-énfasis (capítulo 9). La norma de los CDM incluso pide que la respuesta del conjunto <em>suba</em> suavemente con la frecuencia, para compensar las pérdidas de las pistas entre el DSP y el modulador.</p>
+</div>
+
+<h2>Extinción finita</h2>
+
+<p>En el capítulo 3 vimos que si los dos brazos no llevan la misma amplitud, el mínimo no llega a cero. En un MZM real nunca son idénticas: el divisor no reparte exactamente por mitades y los brazos no pierden exactamente lo mismo. La relación entre la potencia máxima y la mínima es la <strong>relación de extinción</strong> (ER). Los acuerdos de la OIF piden al menos 25 dB para los hijos y 22 dB para el padre de un modulador IQ.</p>
+
+<figure class="fig" id="fig-extincion">
+<figcaption><span class="rotulo">Figura 8.2</span> Con brazos desbalanceados la curva de potencia ya no toca el cero: tiene un piso. A la derecha, los fasores de los dos brazos en el nulo: se oponen pero no se cancelan del todo, y queda un residuo perpendicular al eje de la señal.</figcaption>
+</figure>
+
+<p>Hay un detalle del residuo que importa en coherente. Con amplitudes $a$ y $b$ en los brazos y fases opuestas $\pm\psi$, la salida es</p>
+
+$$a\,\e^{\,\j\psi} + b\,\e^{-\j\psi} = (a+b)\cos\psi \;+\; \j\,(a-b)\sin\psi.$$
+
+<p>El primer término es la modulación deseada, sobre el eje real. El segundo es el residuo, y está en el eje <em>imaginario</em>: aparece <strong>en cuadratura</strong> con la señal. Cerca del nulo es prácticamente constante. En un modulador IQ, entonces, el residuo del hijo I cae sobre el eje Q, y viceversa. Para el receptor es un punto de continua sumado a la constelación: una <strong>portadora residual</strong>. Por suerte, al ser casi constante, se puede cancelar corriendo apenas el bias del <em>otro</em> hijo, y el lazo de control de bias lo hace solo. Con extinciones por debajo de unos 20 dB el efecto deja de ser despreciable para 32QAM y 64QAM, y se han propuesto correcciones específicas en el DSP.</p>
+
+<h2>Pérdida de inserción</h2>
+
+<p>Aun con todos los interferómetros en su punto de máxima transmisión, un modulador pierde luz: al acoplar la fibra al chip y del chip a la fibra, en cada divisor y combinador, y a lo largo de las guías. La OIF admite hasta <strong>14 a 16 dB por polarización</strong> para un modulador IQ de doble polarización completo. A eso se suman las pérdidas que <em>no</em> son defecto sino consecuencia del funcionamiento: los 3 dB de la combinación IQ (capítulo 7) y la pérdida de modulación.</p>
+
+<p>La cuenta completa, de punta a punta, con números representativos:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Etapa</th><th class="num">Cambio</th><th class="num">Potencia</th></tr></thead>
+<tbody>
+<tr><td>Láser</td><td class="num"></td><td class="num">+16 dBm</td></tr>
+<tr><td>Pérdida de inserción del chip y el acople (por polarización, incluye la división X/Y)</td><td class="num">−10 dB</td><td class="num">+6 dBm</td></tr>
+<tr><td>Combinación I-Q</td><td class="num">−3 dB</td><td class="num">+3 dBm</td></tr>
+<tr><td>Pérdida de modulación (formato, filtro de pulso, excursión reducida)</td><td class="num">−9 dB</td><td class="num">−6 dBm</td></tr>
+<tr><td>Suma de las dos polarizaciones</td><td class="num">+3 dB</td><td class="num">−3 dBm</td></tr>
+</tbody>
+<caption>Ejemplo ilustrativo, no una especificación. Con moduladores de silicio, de mayor pérdida, la salida sin amplificar queda típicamente entre −8 y −12 dBm; coincide con los −10 dBm que fija el 400ZR, y explica la necesidad de un amplificador óptico (SOA o mini-EDFA) en los módulos de 0 dBm.</caption>
+</table>
+</div>
+
+<h2>Otras desviaciones del seno</h2>
+
+<p>La curva $\cos(\pi v/2\Vpi)$ supone que la fase es proporcional al voltaje y que modular no cambia la amplitud. Vale muy bien en niobato de litio. En las otras plataformas, menos:</p>
+
+<ul>
+<li>En <strong>silicio</strong>, la fase crece cada vez más despacio con el voltaje inverso, y los portadores absorben: cada brazo cambia un poco de amplitud mientras cambia de fase. La curva real es un seno «deformado», y aparece un chirp residual aun en push-pull.</li>
+<li>En <strong>InP</strong>, la eficiencia depende de qué tan cerca esté la longitud de onda del borde de absorción: el mismo chip puede tener $\Vpi = 1{,}2$ V a 1530 nm y 1,7 V a 1570 nm. La absorción también cambia con el voltaje.</li>
+</ul>
+
+<p>Por eso los transmisores se calibran por dispositivo y, a veces, por canal.</p>
+
+<h2>Cómo se logra el push-pull</h2>
+
+<p>El capítulo 5 dio por hecho que los dos brazos reciben voltajes opuestos. Cómo se consigue depende del material, y explica algunos términos de las hojas de datos:</p>
+
+<ul>
+<li><strong>Niobato, corte x.</strong> Las dos guías quedan en los dos huecos de un electrodo coplanar (masa–señal–masa). El campo eléctrico apunta en sentidos opuestos en cada hueco, así que una sola señal excita los brazos en contrafase. Chirp prácticamente nulo. Es la geometría que hereda la película delgada.</li>
+<li><strong>Niobato, corte z.</strong> Las guías van debajo de los electrodos, y la superposición con el campo es distinta en cada brazo. Con una sola señal queda chirp; para evitarlo se usan dos entradas (<span class="en">dual-drive</span>), con señales complementarias.</li>
+<li><strong>Silicio.</strong> Las junturas PN de los dos brazos se conectan en serie, espalda con espalda, entre los dos conductores de una línea diferencial. La señal diferencial las modula en sentidos opuestos, y de paso la capacidad total baja a la mitad. Se lo llama <span class="en">series push-pull</span>.</li>
+<li><strong>InP.</strong> Una misma polarización inversa en los dos brazos y la señal de RF con polaridad opuesta en cada uno, sobre electrodos de onda viajera que contactan la guía a intervalos regulares.</li>
+</ul>
+
+<h2>Las plataformas</h2>
+
+<p>Hoy conviven cuatro maneras de fabricar un Mach-Zehnder para telecomunicaciones. Ninguna gana en todo.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th></th><th>LiNbO₃ clásico</th><th>LiNbO₃ en película delgada (TFLN)</th><th>InP</th><th>Silicio</th></tr></thead>
+<tbody>
+<tr><td>Mecanismo</td><td>Pockels</td><td>Pockels</td><td>QCSE y efectos afines</td><td>Dispersión de plasma</td></tr>
+<tr><td>$\Vpi L$</td><td>~10 V·cm</td><td>2 a 2,5 V·cm</td><td>0,7 a 0,9 V·cm</td><td>~2 a 3 V·cm</td></tr>
+<tr><td>Longitud activa</td><td>Varios cm</td><td>5 a 20 mm</td><td>3 a 5 mm</td><td>2 a 5 mm</td></tr>
+<tr><td>$\Vpi$ típico</td><td>3,5 a 6 V</td><td>1,4 a 2,5 V</td><td>1,5 a 2 V</td><td>3 a 6 V</td></tr>
+<tr><td>Ancho de banda</td><td>20 a 40 GHz</td><td>&gt; 100 GHz</td><td>80 a 100 GHz</td><td>~60 GHz</td></tr>
+<tr><td>Pérdida óptica</td><td>Baja (3 a 5 dB el dispositivo)</td><td>Muy baja en el chip; domina el acople</td><td>Media; admite amplificador integrado</td><td>Alta (guías dopadas)</td></tr>
+<tr><td>Linealidad de la fase</td><td>Excelente</td><td>Excelente</td><td>Depende de λ y del voltaje</td><td>No lineal, con absorción</td></tr>
+<tr><td>Lo mejor</td><td>Referencia de calidad; décadas de fiabilidad</td><td>Banda, linealidad y bajo $\Vpi$ a la vez</td><td>Compacto; integra láser y amplificadores</td><td>Costo, volumen, integración con el resto del módulo</td></tr>
+<tr><td>Lo peor</td><td>Enorme; no entra en un módulo enchufable</td><td>Tecnología joven; deriva del bias</td><td>Dependencia con λ y temperatura; costo</td><td>Pérdida y poca eficiencia: exige mucho al driver</td></tr>
+<tr><td>Dónde se ve</td><td>Instrumentos, líneas de 100G</td><td>CDM de 96 a 130 GBd desde 2024</td><td>CDM de 64 a 200 GBd</td><td>Módulos enchufables 400ZR y 800ZR</td></tr>
+</tbody>
+<caption>Valores representativos de productos y publicaciones entre 2020 y 2026; hay récords de laboratorio mejores en casi todas las celdas. Fuentes en las <a href="glosario.html#referencias">referencias</a>.</caption>
+</table>
+</div>
+
+<p>Unos nombres para ubicarse, con la salvedad de que cambian rápido: usan <strong>InP</strong> los moduladores de Lumentum, Coherent, NTT y los CDM más veloces de Ciena; usan <strong>silicio</strong> Acacia (Cisco), Marvell y Nokia en sus módulos enchufables; fabrican <strong>TFLN</strong> HyperLight, AFR y la ex Fujitsu Optical Components.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>La plataforma óptica cambia lo que se le pide al DSP. Con <strong>silicio</strong>, $\Vpi$ alto y mucha pérdida empujan a exprimir el driver, y lo que termina dominando la distorsión es la no linealidad <em>del driver</em>, con memoria, más que el seno del modulador. Con <strong>InP</strong>, la calibración depende del canal. Con <strong>TFLN</strong>, el modulador es casi el seno ideal y de banda sobrada: el cuello de botella vuelve a ser el DAC. El mismo DSP suele tener que servir para las tres.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>La velocidad la limita el electrodo. En onda viajera, el desajuste de velocidades y la pérdida de RF bajan la respuesta al crecer la frecuencia y la longitud.</li>
+<li>Bajar $\Vpi$ alargando el electrodo cuesta ancho de banda. Figura de mérito: GHz por volt.</li>
+<li>Extinción finita = piso en el nulo = portadora residual, en cuadratura con la señal del hijo.</li>
+<li>Cuatro plataformas: niobato clásico (lineal, enorme), TFLN (lineal, rápido, joven), InP (compacto, eficiente, dependiente de λ), silicio (barato, con pérdidas, menos lineal).</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un modulador tiene $\Vpi = 2$ V en continua y su respuesta electro-óptica cae 3 dB a 60 GHz. ¿Cuánto vale $\Vpi$ a 60 GHz?</summary>
+<div><p>$-3$ dB en la respuesta (20 log) es un factor 0,71 en $m$. Entonces $\Vpi(60\ \text{GHz}) = 2/0{,}71 \approx 2{,}8$ V.</p></div>
+</details>
+<details><summary>Se duplica la longitud de un electrodo limitado por pérdida de RF. ¿Qué pasa con $\Vpi$ y con el ancho de banda?</summary>
+<div><p>$\Vpi$ baja a la mitad. El ancho de banda baja a la cuarta parte, porque la pérdida crece como $\sqrt f$ y lo que importa es $\alpha_0\sqrt f\,L$ constante. El cociente banda/$\Vpi$ empeora.</p></div>
+</details>
+<details><summary>Un hijo tiene 25 dB de extinción. ¿Qué fracción del campo máximo queda en el nulo?</summary>
+<div><p>$10^{-25/20} \approx 5{,}6\,\%$ del campo, que corresponde a $-25$ dB en potencia respecto del pico de ese hijo.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap08.js"></script>
+</body>
+</html>

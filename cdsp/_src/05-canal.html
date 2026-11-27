@@ -1,0 +1,153 @@
+<!-- titulo: La fibra vista desde el DSP | figs: cap05 -->
+<h1>La fibra vista desde el DSP</h1>
+
+<p>Un especialista en fibras necesita ecuaciones de Maxwell y modos de propagación. Alguien que trabaja en el DSP necesita otra cosa: saber <strong>qué operación matemática le aplica el canal a su señal</strong>, de qué tamaño es y cómo crece. Este capítulo reduce cien kilómetros de vidrio a cuatro modelos sencillos —ruido, dispersión, polarización y fase—, que son exactamente los cuatro problemas que resuelve la cadena de recepción.</p>
+
+<h2>1. Ruido: la OSNR</h2>
+
+<p>La fibra atenúa unos 0,2 dB por kilómetro. Cada 80 a 100 km un amplificador óptico devuelve la potencia perdida, y al hacerlo agrega <strong>emisión espontánea amplificada</strong> (ASE): luz incoherente de banda ancha, que para la señal es ruido gaussiano. Cada amplificador suma el suyo, y esa acumulación es lo que termina limitando el alcance.</p>
+
+<p>La forma estándar de cuantificarlo es la <strong>OSNR</strong>: potencia de la señal dividida por la potencia de ruido que cabe en un ancho de banda de referencia de 0,1 nm (12,5 GHz). Es lo que se mide con un analizador de espectro óptico, y para un enlace de $N$ tramos iguales se estima con una regla muy usada:</p>
+
+$$\text{OSNR}\,[\text{dB}] \approx 58 + P_{\text{canal}}\,[\text{dBm}] - \text{NF}\,[\text{dB}] - L_{\text{tramo}}\,[\text{dB}] - 10\log_{10}N.$$
+
+<p>Con 0 dBm por canal, amplificadores de 5 dB de figura de ruido y tramos de 16 dB, diez tramos dan 27 dB de OSNR.</p>
+
+<p>Pero al DSP no le importa el ruido en 12,5 GHz sino el que entra en <em>su</em> ancho de banda, que es $\Rs$. La conversión, para una señal de doble polarización y con la SNR medida por polarización, es</p>
+
+$$\text{SNR}\,[\text{dB}] = \text{OSNR}\,[\text{dB}] - 10\log_{10}\frac{\Rs}{12{,}5\ \text{GHz}}.$$
+
+<figure class="fig" id="fig-osnr">
+<figcaption><span class="rotulo">Figura 5.1</span> La misma OSNR da cada vez menos SNR a medida que la señal ocupa más ancho de banda. Las líneas punteadas son las SNR que necesita cada formato.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Tasa de símbolos</th><th class="num">OSNR − SNR</th><th class="num">OSNR teórica para 16QAM</th><th class="num">OSNR que admite la norma</th></tr></thead>
+<tbody>
+<tr><td>59,84 GBd (400ZR)</td><td class="num">6,8 dB</td><td class="num">20,4 dB</td><td class="num">26 dB</td></tr>
+<tr><td>118,2 GBd (800ZR)</td><td class="num">9,8 dB</td><td class="num">22,5 dB</td><td class="num">27 dB</td></tr>
+<tr><td>236,4 GBd (1600ZR)</td><td class="num">12,8 dB</td><td class="num">25,5 dB</td><td class="num">30,7 dB</td></tr>
+</tbody>
+<caption>OSNR teórica: la que da el umbral de BER de cada norma con un receptor perfecto. La diferencia con la última columna, de unos 5 dB, es lo que la norma le permite gastar a un transceptor real.</caption>
+</table>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>Duplicar la tasa de símbolos con el mismo formato cuesta <strong>3 dB de OSNR</strong>. No es un defecto del DSP: el doble de ancho de banda deja entrar el doble de ruido. Para mantener el alcance hay que lanzar el doble de potencia por canal, cosa que la fibra tolera porque la densidad espectral queda igual (capítulo 16). El costo real de cada generación está en esa última columna: que el transceptor no se coma el margen.</p>
+</div>
+
+<h2>2. Dispersión cromática</h2>
+
+<p>En la fibra, la velocidad de propagación depende de la longitud de onda. Una señal de 236 GBd ocupa casi 2 nm de espectro; sus componentes más «azules» y más «rojas» llegan en momentos distintos, y cada pulso se desparrama sobre sus vecinos. Es la <strong>dispersión cromática</strong>.</p>
+
+<p>Para el DSP es el más benigno de los problemas, por dos razones: es <strong>lineal</strong> y es <strong>fija</strong>. Su efecto es multiplicar el espectro de la señal por una fase que crece con el cuadrado de la frecuencia:</p>
+
+$$H(f) = \exp\!\left(-\j\,\frac{\beta_2 L}{2}\,(2\pi f)^2\right),\qquad \beta_2 = -\frac{D\lambda^2}{2\pi c}.$$
+
+<p>$D$ es el parámetro de dispersión, 17 ps/(nm·km) en fibra estándar a 1550 nm. Significa que dos componentes separadas 1 nm se distancian 17 ps por cada kilómetro. El módulo de $H(f)$ es 1: la dispersión no quita ni agrega energía, solo desordena fases. Es un filtro <span class="glosa">pasa-todo</span>, y por lo tanto perfectamente invertible.</p>
+
+<figure class="fig" id="fig-cd">
+<figcaption><span class="rotulo">Figura 5.2</span> A la izquierda, la fase que la fibra agrega a cada frecuencia de la señal: una parábola. A la derecha, cuántos símbolos se desparrama cada pulso, según la distancia, para tres tasas. La escala vertical es la que impresiona.</figcaption>
+</figure>
+
+<p>Lo que hace difícil a la dispersión no es su naturaleza sino su <strong>tamaño</strong>. El ensanchamiento en tiempo es $\Delta\tau = |D|\,L\,\Delta\lambda$, y el ancho espectral $\Delta\lambda$ es proporcional a $\Rs$. Medido en símbolos, que es lo que cuenta para el filtro:</p>
+
+$$\frac{\Delta\tau}{\Ts} = \frac{|D|\,L\,\lambda^2}{c}\,\Rs^{2}.$$
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Distancia</th><th class="num">60 GBd</th><th class="num">118 GBd</th><th class="num">236 GBd</th><th class="num">470 GBd</th></tr></thead>
+<tbody>
+<tr><td>80 km</td><td class="num">39</td><td class="num">152</td><td class="num">609</td><td class="num">2 408</td></tr>
+<tr><td>120 km</td><td class="num">59</td><td class="num">228</td><td class="num">914</td><td class="num">3 611</td></tr>
+<tr><td>1000 km</td><td class="num">490</td><td class="num">1 903</td><td class="num">7 614</td><td class="num">30 095</td></tr>
+<tr><td>3000 km</td><td class="num">1 471</td><td class="num">5 710</td><td class="num">22 841</td><td class="num">90 284</td></tr>
+</tbody>
+<caption>Memoria de la dispersión cromática, en símbolos, para fibra estándar.</caption>
+</table>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa, y mucho</span>
+<p>La memoria crece con el <strong>cuadrado</strong> de la tasa de símbolos: al duplicarla, el pulso se ensancha el doble (ocupa el doble de espectro) y el símbolo dura la mitad. Un enlace de 120 km, que a 60 GBd era un filtro de unas decenas de símbolos, a 236 GBd es de casi mil, y a 470 GBd, de más de tres mil. Ninguna otra magnitud del receptor escala tan mal.</p>
+</div>
+
+<h2>3. Polarización</h2>
+
+<p>Una fibra ideal, perfectamente circular, dejaría las dos polarizaciones como entraron. Una real tiene pequeñas asimetrías y tensiones que varían a lo largo del tendido, y cada tramo actúa como una lámina que rota el estado de polarización. A la salida, las componentes X e Y que ve el receptor son una mezcla de las transmitidas, descrita por una matriz compleja de 2×2, la <strong>matriz de Jones</strong>:</p>
+
+$$\begin{pmatrix} r_X \\ r_Y \end{pmatrix} = \mathbf J \begin{pmatrix} s_X \\ s_Y \end{pmatrix},\qquad \mathbf J = \begin{pmatrix} \cos\theta\,\e^{\,\j\delta/2} & -\sin\theta\,\e^{-\j\delta/2} \\ \sin\theta\,\e^{\,\j\delta/2} & \cos\theta\,\e^{-\j\delta/2} \end{pmatrix}.$$
+
+<figure class="fig" id="fig-jones">
+<figcaption><span class="rotulo">Figura 5.3</span> Dos QPSK independientes, una por polarización, después de una fibra que rota. Cada salida del receptor contiene las dos: los cuatro puntos se vuelven dieciséis. Con 45° la mezcla es total; con 90° las señales salen intercambiadas.</figcaption>
+</figure>
+
+<p>Mientras la matriz sea <span class="glosa">unitaria</span> —rota, pero no pierde energía—, se puede invertir sin amplificar el ruido. Tres complicaciones la hacen interesante:</p>
+
+<ul>
+<li><strong>Depende de la frecuencia.</strong> Las dos polarizaciones «naturales» de la fibra viajan a velocidades apenas distintas, y una llega retrasada respecto de la otra. Ese retardo diferencial de grupo (DGD) hace que la matriz sea distinta en cada punto del espectro: es la <span class="glosa">dispersión por modo de polarización</span>, PMD. El DGD medio crece con la raíz de la distancia: de 0,04 ps/√km en fibras modernas a más de 1 ps/√km en algunas instaladas antes de 1991. Las normas ZR piden tolerar 10 ps de media y unos 30 ps de pico.</li>
+<li><strong>No siempre es unitaria.</strong> Algunos componentes atenúan más una polarización que la otra: pérdida dependiente de la polarización, PDL. Esa parte no se puede deshacer del todo; deja a una polarización con peor SNR que la otra. Las normas piden tolerar 3,5 dB.</li>
+<li><strong>Se mueve.</strong> La matriz cambia con la temperatura y las vibraciones. En fibra enterrada, a menos de 20 000 rad/s. En cables aéreos sobre líneas de alta tensión, un rayo puede hacerla girar a varios millones de rad/s durante decenas de microsegundos (el máximo medido en campo ronda los 5 millones).</li>
+</ul>
+
+<h2>4. Fase y frecuencia</h2>
+
+<p>La cuarta perturbación no viene de la fibra sino de los láseres. Ninguno es un oscilador perfecto: su fase deriva al azar, y la frecuencia del oscilador local del receptor nunca coincide con la del transmisor.</p>
+
+<ul>
+<li>El <strong>offset de frecuencia</strong> entre los dos láseres puede llegar a ±3,6 GHz (cada uno tiene ±1,8 GHz de exactitud).</li>
+<li>El <strong>ruido de fase</strong> se caracteriza por el <span class="glosa">ancho de línea</span> $\Delta\nu$ del láser: 100 a 300 kHz en los láseres sintonizables actuales. (Las normas son conservadoras: el 400ZR y el 800ZR suponen 500 kHz; el 1600ZR, 150 kHz.) La fase hace una caminata aleatoria cuya varianza crece $2\pi\,\Delta\nu\,\Ts$ en cada símbolo.</li>
+</ul>
+
+<figure class="fig" id="fig-ruido-fase">
+<figcaption><span class="rotulo">Figura 5.4</span> La fase de un láser a lo largo de unos miles de símbolos, y lo que le hace a una constelación si nadie la corrige. Subí la tasa de símbolos con el mismo láser: el paseo se vuelve más lento, porque entre símbolo y símbolo pasa menos tiempo.</figcaption>
+</figure>
+
+<h2>Lo que falta: la no linealidad</h2>
+
+<p>Los cuatro efectos anteriores son lineales o, en el caso de la fase, multiplicativos pero independientes de la señal. Hay un quinto que no lo es: a potencias altas, el índice de refracción del vidrio depende de la intensidad de la luz, y la señal se distorsiona a sí misma y a sus vecinas. Para el DSP aparece, en primera aproximación, como un ruido adicional que crece con el cubo de la potencia. Tiene su propio capítulo, el 16.</p>
+
+<h2>Resumen: el canal en una tabla</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Efecto</th><th>Modelo</th><th>Tamaño a 236 GBd</th><th>Al duplicar la tasa</th></tr></thead>
+<tbody>
+<tr><td>Ruido ASE</td><td>Gaussiano aditivo</td><td>SNR = OSNR − 12,8 dB</td><td>3 dB más de OSNR necesaria</td></tr>
+<tr><td>Dispersión cromática</td><td>Pasa-todo, fase cuadrática, fijo</td><td>~900 símbolos en 120 km</td><td>×4</td></tr>
+<tr><td>Retardo entre polarizaciones</td><td>Matriz 2×2 que depende de la frecuencia</td><td>~30 ps ≈ 7 símbolos</td><td>×2</td></tr>
+<tr><td>Giro de polarización</td><td>Matriz 2×2 que cambia en el tiempo</td><td>Hasta millones de rad/s</td><td>Igual en rad/s</td></tr>
+<tr><td>Offset de frecuencia</td><td>Giro constante</td><td>±3,6 GHz ≈ 5,5° por símbolo</td><td>La mitad por símbolo</td></tr>
+<tr><td>Ruido de fase</td><td>Caminata aleatoria</td><td>$\Delta\nu\,\Ts \sim 10^{-6}$</td><td>La mitad por símbolo</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La fibra instalada es la que es: su dispersión en ps/nm, su PMD en picosegundos, su velocidad de giro en rad/s y el ancho de línea del láser en kilohertz no dependen del transceptor que se le conecte. Lo que cambia con cada generación es cómo se ven esas cantidades <em>medidas en símbolos</em>. Casi todo el capítulo 17 sale de esa última columna.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El ruido se mide como OSNR en 0,1 nm; la SNR que ve el DSP es esa menos $10\log_{10}(\Rs/12{,}5\ \text{GHz})$.</li>
+<li>La dispersión cromática es un filtro pasa-todo fijo, con una memoria en símbolos que crece con $\Rs^2$.</li>
+<li>La polarización es una matriz 2×2 que depende de la frecuencia (PMD), puede no ser unitaria (PDL) y se mueve.</li>
+<li>Los láseres agregan un giro constante de gigahertz y una caminata aleatoria de fase.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un enlace tiene 24 dB de OSNR. ¿Alcanza para 16QAM a 118 GBd? ¿Y a 236 GBd?</summary>
+<div><p>A 118 GBd: SNR = 24 − 9,8 = 14,2 dB, 1,5 dB por encima de los 12,7 teóricos; justo, sin margen para el transceptor. A 236 GBd: 24 − 12,8 = 11,2 dB; no alcanza ni en teoría.</p></div>
+</details>
+<details><summary>¿Cuánta dispersión acumulan 120 km de fibra estándar, y cuánto separa en el tiempo los dos extremos de una señal de 236 GBd?</summary>
+<div><p>$17 \times 120 = 2040$ ps/nm. La señal ocupa $\lambda^2\Rs/c \approx 1{,}9$ nm, así que el ensanchamiento es de unos 3900 ps: más de 900 símbolos de 4,2 ps.</p></div>
+</details>
+<details><summary>Una fibra vieja tiene 1 ps/√km de PMD. ¿Qué DGD medio da en 1000 km, y cuántos símbolos son a 236 GBd?</summary>
+<div><p>$1\times\sqrt{1000} \approx 32$ ps de media, 7,5 símbolos; el pico (3,3 veces la media) pasa de 100 ps, unos 25 símbolos. Muy por encima de lo que un transceptor ZR tiene que tolerar.</p></div>
+</details>
+</section>

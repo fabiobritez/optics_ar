@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De voltaje a fase — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>De voltaje a fase</h1>
+
+<p>Tenemos un interferómetro que convierte diferencias de fase en cambios de amplitud. Falta la otra mitad: una manera de <strong>mover la fase de la luz con una señal eléctrica</strong>, y de hacerlo a decenas de gigahertz.</p>
+
+<p>Del capítulo 2 sabemos que la fase acumulada en una guía de longitud $L$ es $\phi = 2\pi nL/\lambda$. La longitud no se puede cambiar; el índice de refracción $n$, sí. Los materiales en los que $n$ depende de un campo eléctrico aplicado se llaman <span class="glosa">electro-ópticos</span>, y con ellos se fabrican los moduladores.</p>
+
+<h2>El efecto Pockels</h2>
+
+<p>En algunos cristales, aplicar un campo eléctrico $E$ deforma muy levemente la nube electrónica y cambia el índice de refracción en proporción directa al campo. Es el <strong>efecto Pockels</strong> (Friedrich Pockels lo estudió en 1893):</p>
+
+$$\Delta n = -\tfrac12\, n^3\, r\, E.$$
+
+<p>$r$ es el coeficiente electro-óptico del material. El cristal clásico para esto es el <strong>niobato de litio</strong>, LiNbO₃, con $r_{33} \approx 31\ \text{pm/V}$ y $n \approx 2{,}14$ a 1550 nm.</p>
+
+<p>Hagamos la cuenta para ver de qué tamaño es el efecto. Un voltaje de 1 V aplicado entre dos electrodos separados 10 µm produce un campo de $10^5$ V/m, y</p>
+
+$$\Delta n \approx \tfrac12 \cdot (2{,}14)^3 \cdot 31\times10^{-12} \cdot 10^{5} \approx 1{,}5\times10^{-5}.$$
+
+<p>Quince partes en un millón. Parece nada, pero ya vimos que para girar la fase en $\pi$ a lo largo de un centímetro alcanzaba con $8\times10^{-5}$. Estamos en el orden correcto: <strong>unos pocos volts sobre unos pocos centímetros</strong>. Y esa es, de hecho, la escala de un modulador de niobato de litio clásico.</p>
+
+<p>El efecto Pockels tiene tres virtudes que lo convirtieron en la referencia contra la que se mide todo lo demás:</p>
+<ul>
+<li>Es <strong>lineal</strong>: la fase es proporcional al voltaje.</li>
+<li>Es <strong>puro</strong>: cambia el índice sin cambiar la absorción. La luz se desfasa pero no se atenúa.</li>
+<li>Es <strong>instantáneo</strong> a todos los efectos prácticos. La velocidad la limita el circuito eléctrico, no el material.</li>
+</ul>
+
+<h2>El modulador de fase y $\Vpi$</h2>
+
+<p>Una guía de material electro-óptico con un par de electrodos a los costados es un <strong>modulador de fase</strong>. Juntando las dos fórmulas, con el campo $E = V/g$ ($g$ es la separación entre electrodos) y un factor $\Gamma \le 1$ que mide qué tan bien se superponen el campo eléctrico aplicado y la luz:</p>
+
+$$\Delta\phi = \frac{2\pi}{\lambda}\,\Delta n\,L = \pi\,\frac{n^3 r\,\Gamma\,L}{\lambda\, g}\,V.$$
+
+<p>Todo lo que multiplica a $V$ es una constante del dispositivo. Se la esconde en un solo número: el voltaje que produce un desfase de exactamente $\pi$,</p>
+
+$$\boxed{\;\Delta\phi = \pi\,\frac{V}{\Vpi}\;}\qquad\text{con}\qquad \Vpi = \frac{\lambda\, g}{n^3 r\,\Gamma\,L}.$$
+
+<p>$\Vpi$ se lee «ve pi» y se llama <strong>voltaje de media onda</strong>. Es <em>el</em> parámetro eléctrico de un modulador: dice cuántos volts hay que poner para lograr un efecto óptico completo. Cuanto más bajo, mejor.</p>
+
+<figure class="fig" id="fig-fase">
+<figcaption><span class="rotulo">Figura 4.1</span> Un modulador de fase. El voltaje hace girar el fasor sin cambiarle el largo: la onda se adelanta o se atrasa, pero su potencia es siempre la misma. Con $V = \Vpi$ queda invertida.</figcaption>
+</figure>
+
+<p>La figura muestra por qué el modulador de fase solo no alcanza: gira el fasor, pero un fotodiodo a la salida vería una potencia constante. Para convertir ese giro en un cambio de amplitud hay que meterlo dentro de un interferómetro. Es el capítulo que viene.</p>
+
+<h2>El producto $\Vpi L$</h2>
+
+<p>En la fórmula de $\Vpi$ la longitud está en el denominador: un modulador el doble de largo necesita la mitad de voltaje, porque la luz pasa el doble de tiempo acumulando fase. Lo que caracteriza al material y a la geometría no es entonces $\Vpi$ sino el producto</p>
+
+$$\Vpi L = \frac{\lambda\,g}{n^3 r\,\Gamma},$$
+
+<p>que se da en V·cm y es la <strong>figura de mérito de eficiencia</strong> de una tecnología de modulación. Si te dicen que una plataforma tiene $\Vpi L = 2$ V·cm, sabés que un dispositivo de 1 cm tendrá $\Vpi = 2$ V, y uno de 5 mm, 4 V.</p>
+
+<figure class="fig" id="fig-vpil">
+<figcaption><span class="rotulo">Figura 4.2</span> El compromiso básico de todo modulador: alargarlo baja el voltaje. Probá las distintas plataformas. Los valores de $\Vpi L$ son representativos de dispositivos Mach-Zehnder; el capítulo 8 los discute. La segunda lectura, $2\Vpi$, es la excursión que pide un transmisor coherente (capítulo 6).</figcaption>
+</figure>
+
+<p>¿Por qué no hacerlo larguísimo y listo? Porque la longitud se paga: en tamaño, en pérdidas ópticas y, sobre todo, en <strong>ancho de banda</strong>. Un electrodo largo es más difícil de manejar a alta frecuencia. Ese compromiso entre $\Vpi$ y velocidad es el tema central del capítulo 8.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Dos «$\Vpi$» distintos</span>
+<p>En este capítulo $\Vpi$ es el voltaje que gira en $\pi$ la fase de <em>una</em> guía. En un Mach-Zehnder se define como el voltaje que cambia en $\pi$ la <em>diferencia</em> de fase entre los dos brazos, es decir, el que lleva la salida del máximo al mínimo. Cuánto vale uno respecto del otro depende de cómo se conecten los brazos. Si cada brazo recibe el voltaje completo, con signos opuestos, cada uno hace la mitad del trabajo y el $\Vpi$ del Mach-Zehnder es la mitad del de un modulador de fase del mismo largo. Si en cambio el voltaje se reparte entre los dos brazos (como en silicio, con las junturas en serie), los dos valores coinciden. De acá en adelante, $\Vpi$ es siempre el del Mach-Zehnder completo, que es el que figura en las hojas de datos.</p>
+</div>
+
+<h2>Otras maneras de mover el índice</h2>
+
+<p>El niobato de litio no es el único material, y hoy ni siquiera es el más usado en transceptores coherentes. Hay otros dos mecanismos que importan.</p>
+
+<h3>Silicio: quitar y poner portadores</h3>
+
+<p>El silicio tiene una red cristalina simétrica y, por eso mismo, no tiene efecto Pockels. Pero su índice depende de cuántos electrones y huecos libres hay en la guía: es el efecto de <span class="glosa">dispersión de plasma</span>. Se fabrica la guía con una juntura PN adentro, se la polariza en inversa, y al variar el voltaje la zona vaciada de portadores se ensancha o se angosta. Menos portadores, índice un poco mayor.</p>
+
+<p>Funciona, es rápido y se fabrica en las mismas plantas que los chips CMOS. Pero comparado con el Pockels tiene tres defectos:</p>
+<ul>
+<li>Es <strong>no lineal</strong>: el ancho de la zona vaciada crece aproximadamente como la raíz del voltaje, así que la fase no es proporcional a $V$.</li>
+<li>Viene con <strong>absorción</strong>: los mismos portadores que cambian el índice absorben luz. Al modular la fase se modula también, un poco, la amplitud.</li>
+<li>La guía dopada tiene <strong>pérdidas</strong> altas, del orden de 10 a 30 dB/cm.</li>
+</ul>
+
+<p>Una cuenta para tener la escala. Las fórmulas empíricas de Soref y Bennett (1987), que todo el mundo usa para silicio a 1550 nm, dicen que quitar $10^{18}$ electrones y huecos por cm³ cambia el índice en unos $3\times10^{-3}$: doscientas veces más que el ejemplo de Pockels de arriba. Pero esos mismos portadores absorben unos 60 dB por centímetro. Y en una juntura real el voltaje solo mueve los portadores de una franja angosta, que ocupa una parte chica de la guía. Por eso el resultado final no es doscientas veces mejor que el niobato: el $\Vpi L$ queda en 2 a 3 V·cm, unas pocas veces mejor que el del niobato clásico y parecido al de película delgada, con pérdidas mucho mayores.</p>
+
+<h3>Fosfuro de indio: trabajar cerca del borde de absorción</h3>
+
+<p>El InP y sus aleaciones son semiconductores que se pueden diseñar para que empiecen a absorber justo por debajo de 1550 nm. Con pozos cuánticos, un campo eléctrico corre ese borde de absorción (<span class="en">quantum-confined Stark effect</span>, QCSE), y cerca del borde el índice cambia mucho más que con el efecto Pockels. El resultado son moduladores muy eficientes y por lo tanto cortos, de pocos milímetros. El precio: la respuesta depende de la longitud de onda y de la temperatura, no es del todo lineal, y también viene acompañada de algo de absorción.</p>
+
+<h3>Calor: lento pero útil</h3>
+
+<p>El índice de casi todos los materiales cambia con la temperatura (en silicio, $\mathrm{d}n/\mathrm{d}T \approx 1{,}8\times10^{-4}\ \text{K}^{-1}$). Un pequeño calefactor al lado de la guía es un desfasador <span class="glosa">termo-óptico</span>: demasiado lento para datos, con constantes de tiempo de micro a milisegundos, pero perfecto para ajustar una fase estática. Así se fija el punto de trabajo de muchos moduladores (capítulo 10).</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Mecanismo</th><th>Material</th><th class="num">$\Vpi L$ típico</th><th>Linealidad</th><th>¿Absorbe al modular?</th></tr></thead>
+<tbody>
+<tr><td>Pockels</td><td>LiNbO₃ clásico (cristal macizo)</td><td class="num">~10 V·cm</td><td>Lineal</td><td>No</td></tr>
+<tr><td>Pockels</td><td>LiNbO₃ en película delgada (TFLN)</td><td class="num">2 a 2,5 V·cm</td><td>Lineal</td><td>No</td></tr>
+<tr><td>Dispersión de plasma</td><td>Silicio, juntura PN en inversa</td><td class="num">~2 a 3 V·cm</td><td>No lineal</td><td>Sí</td></tr>
+<tr><td>QCSE y afines</td><td>InP con pozos cuánticos</td><td class="num">0,7 a 0,9 V·cm</td><td>Aproximada</td><td>Un poco</td></tr>
+</tbody>
+<caption>Órdenes de magnitud para moduladores Mach-Zehnder a 1550 nm. Los valores de niobato clásico dependen mucho de la definición y del diseño; en productos se ven $\Vpi$ de 3,5 a 6 V con electrodos de varios centímetros.</caption>
+</table>
+</div>
+
+<p>La diferencia entre el niobato clásico y el de película delgada no es el material, que es el mismo, sino la geometría. En el clásico la guía es ancha y poco confinada, y los electrodos quedan a 10 µm o más. En la película delgada la luz está apretada en una guía de menos de un micrón y los electrodos se acercan a unos 5 µm: mismo voltaje, el doble o más de campo, y mejor superposición con la luz.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>$\Vpi$ es el número que conecta tu mundo con el del modulador. Para recorrer la curva completa de un Mach-Zehnder usado en coherente hacen falta $2\Vpi$ pico a pico (capítulo 6). Con $\Vpi = 3$ V serían 6 V; un DAC en CMOS entrega alrededor de medio volt. De ese cociente salen la ganancia del driver, su consumo y la decisión —que en parte toma el DSP— de qué fracción de $\Vpi$ usar. Bajar $\Vpi$ es, desde hace veinte años, la obsesión de quienes diseñan moduladores.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Un material electro-óptico cambia su índice con el campo eléctrico. En el efecto Pockels (niobato de litio), el cambio es lineal y sin absorción.</li>
+<li>Guía + electrodos = modulador de fase: $\Delta\phi = \pi V/\Vpi$. Gira el fasor, no cambia la potencia.</li>
+<li>$\Vpi$ baja al alargar el dispositivo; la eficiencia de una tecnología se mide con el producto $\Vpi L$.</li>
+<li>Silicio e InP usan otros mecanismos: más compactos o más baratos, pero menos lineales y con absorción asociada.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Una plataforma tiene $\Vpi L = 2{,}4$ V·cm. ¿Qué longitud hace falta para $\Vpi = 1{,}5$ V?</summary>
+<div><p>$L = 2{,}4 / 1{,}5 = 1{,}6$ cm. Dieciséis milímetros: largo para un chip, y por eso bajar $\Vpi L$ importa tanto.</p></div>
+</details>
+<details><summary>A un modulador de fase con $\Vpi = 4$ V se le aplica 1 V. ¿Cuánto gira la fase? ¿Cuánto cambia la potencia?</summary>
+<div><p>$\Delta\phi = \pi \cdot 1/4 = 45°$. La potencia no cambia: un modulador de fase ideal no la toca.</p></div>
+</details>
+<details><summary>¿Por qué el silicio no usa efecto Pockels?</summary>
+<div><p>Porque su red cristalina es centrosimétrica y en esos materiales el efecto electro-óptico lineal se anula. Se recurre a la dispersión de plasma: cambiar la densidad de portadores libres en la guía.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap04.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modular: intensidad o campo — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Modular: intensidad o campo</h1>
+
+<p>El mismo dispositivo, con la misma curva, sirve para dos familias de enlaces que casi no se parecen. La diferencia está en dos decisiones: <strong>dónde se pone el bias</strong> y <strong>cuánto se mueve la señal</strong> alrededor de él. Este capítulo las recorre, porque en esas dos perillas está casi todo lo que el modulador le pide al resto del transmisor.</p>
+
+<h2>En cuadratura: modular la potencia</h2>
+
+<p>Poné el bias en cuadratura, $v = -\Vpi/2 + u$. Reemplazando en la transferencia de potencia del capítulo 5:</p>
+
+$$\frac{\Pout}{\Pin} = \frac12\left[1 + \sin\!\left(\pi\,\frac{u}{\Vpi}\right)\right] \;\approx\; \frac12 + \frac{\pi}{2}\,\frac{u}{\Vpi}\quad\text{para } |u| \ll \Vpi.$$
+
+<p>La potencia sigue a la señal de forma casi lineal, montada sobre un nivel medio de la mitad. Si $u$ toma dos valores, sale una secuencia de pulsos de luz: <strong>OOK</strong> (<span class="en">on-off keying</span>). Si toma cuatro, <strong>PAM4</strong>, el formato de los enlaces de centros de datos. Del otro lado alcanza con un fotodiodo, que entrega una corriente proporcional a esa potencia. Es el esquema IM-DD: modulación de intensidad, detección directa.</p>
+
+<p>Con una excursión de $\Vpi$ pico a pico centrada en cuadratura se recorre la curva del nulo al pico. Más que eso no tiene sentido: la curva se da vuelta.</p>
+
+<h2>En el nulo: modular el campo</h2>
+
+<p>Ahora el bias en el nulo, $v = -\Vpi + u$. La transferencia que importa es la de campo:</p>
+
+$$\frac{\Eout}{\Ein} = \sin\!\left(\frac{\pi}{2}\,\frac{u}{\Vpi}\right) \;\approx\; \frac{\pi}{2}\,\frac{u}{\Vpi}\quad\text{para } |u| \ll \Vpi.$$
+
+<p>Acá lo que sigue a la señal es el <em>campo</em>, y lo hace con signo. Si $u$ alterna entre $+\Vpi$ y $-\Vpi$, el campo alterna entre $+1$ y $-1$: misma potencia, fase opuesta. Eso es <strong>BPSK</strong> (<span class="en">binary phase-shift keying</span>), el formato coherente más simple. Con más niveles de $u$ se obtienen amplitudes intermedias, positivas y negativas: una dimensión de una constelación QAM.</p>
+
+<p>La excursión completa en este modo es de $2\Vpi$ pico a pico, el doble que en cuadratura, porque la curva de campo tiene el doble de período.</p>
+
+<figure class="fig" id="fig-excursion">
+<figcaption><span class="rotulo">Figura 6.1</span> A la izquierda, la curva y la zona que recorre la señal. A la derecha, la salida para una excitación senoidal, comparada con lo que daría un modulador perfectamente lineal. Probá los dos usos, agrandá la excursión y corré un poco el bias: mirá cómo aparecen los armónicos.</figcaption>
+</figure>
+
+<h2>Qué mirar en la figura</h2>
+
+<h3>La simetría elimina los armónicos pares</h3>
+
+<p>Con el bias exactamente en el nulo (mirando campo) o exactamente en cuadratura (mirando potencia), la curva es impar alrededor del punto de trabajo. Una función impar excitada con un seno solo genera armónicos impares: el segundo armónico, HD2, es nulo. Corré el bias una centésima de $\Vpi$ y vas a verlo aparecer. Por eso el segundo armónico es un excelente indicador de que el bias se movió, y los lazos de control lo aprovechan (capítulo 10).</p>
+
+<h3>La excursión compra potencia y la paga en linealidad</h3>
+
+<p>El seno se aparta de la recta a medida que el argumento crece: $\sin x \approx x - x^3/6$. La compresión del pico respecto del ideal lineal es fácil de calcular:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Excursión pico a pico</th><th class="num">Campo pico real</th><th class="num">Campo pico «lineal»</th><th class="num">Compresión</th><th class="num">Tercer armónico</th></tr></thead>
+<tbody>
+<tr><td class="num">$0{,}5\,\Vpi$</td><td class="num">0,38</td><td class="num">0,39</td><td class="num">3 %</td><td class="num">−44 dBc</td></tr>
+<tr><td class="num">$1{,}0\,\Vpi$</td><td class="num">0,71</td><td class="num">0,79</td><td class="num">10 %</td><td class="num">−31 dBc</td></tr>
+<tr><td class="num">$1{,}5\,\Vpi$</td><td class="num">0,92</td><td class="num">1,18</td><td class="num">22 %</td><td class="num">−24 dBc</td></tr>
+<tr><td class="num">$2{,}0\,\Vpi$</td><td class="num">1,00</td><td class="num">1,57</td><td class="num">36 %</td><td class="num">−18 dBc</td></tr>
+</tbody>
+<caption>MZM en el nulo excitado con un tono. El tercer armónico es $J_3(m)/J_1(m)$ con $m = \pi u_{\text{pico}}/(2\Vpi)$.</caption>
+</table>
+</div>
+
+<p>Con poca excursión el modulador es un amplificador lineal casi perfecto… que deja pasar muy poca luz: con $0{,}5\,\Vpi$ el campo pico es 0,38 y la potencia pico, apenas el 15 % de la disponible. Con la excursión completa se aprovecha toda la luz, pero los picos salen aplastados. Entre esos extremos hay que elegir, y la elección depende del formato de modulación, de la relación señal-ruido que se busca y de si el DSP va a corregir la curva.</p>
+
+<p>La luz que se deja de aprovechar por no excitar a fondo tiene nombre: <strong>pérdida de modulación</strong> (<span class="en">modulation loss</span>). Se suma, en dB, a la pérdida de inserción del dispositivo.</p>
+
+<div class="nota ojo">
+<span class="rotulo">La señal real no es un seno</span>
+<p>Una señal de datos con filtro de pulso pasa la mayor parte del tiempo cerca del centro, donde el MZM es lineal, y solo de vez en cuando llega a los picos. Lo que importa es su distribución de amplitudes: los picos son raros pero grandes, varias veces el valor eficaz. Fijar la excursión es decidir <em>dónde caen esos picos</em> sobre la curva. Lo retomamos en el capítulo 9.</p>
+</div>
+
+<h2>Lado a lado</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th></th><th>IM-DD</th><th>Coherente</th></tr></thead>
+<tbody>
+<tr><td>Bias</td><td>Cuadratura</td><td>Nulo</td></tr>
+<tr><td>Magnitud que sigue a la señal</td><td>Potencia, $|E|^2$</td><td>Campo, $E$, con signo</td></tr>
+<tr><td>Excursión completa</td><td>$\Vpi$ pico a pico</td><td>$2\Vpi$ pico a pico</td></tr>
+<tr><td>Potencia media de salida</td><td>La mitad de la máxima, fija</td><td>Depende de la excursión y del formato</td></tr>
+<tr><td>Formatos</td><td>OOK, PAM4</td><td>BPSK y, con dos MZM, QPSK y QAM</td></tr>
+<tr><td>Receptor</td><td>Un fotodiodo</td><td>Oscilador local, híbrido de 90°, fotodiodos balanceados</td></tr>
+<tr><td>Dónde se usa</td><td>Enlaces cortos de centros de datos</td><td>Metro, larga distancia y, cada vez más, entre centros de datos</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Por qué el campo con signo vale la pena</h3>
+
+<p>Compará OOK y BPSK con la misma potencia pico. En OOK los dos símbolos son campo 0 y campo 1: están a distancia 1 en el plano complejo. En BPSK son $-1$ y $+1$: distancia 2. El ruido necesita el doble de amplitud para confundirlos. Aun descontando que BPSK emite el doble de potencia media, queda una ventaja de 3 dB a igual potencia media. Y lo más importante: al modular campo se puede usar la otra dimensión del plano complejo, que la detección directa tira. Para eso hace falta un segundo Mach-Zehnder, y es el capítulo que sigue.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Notá que en el nulo la luz media que sale del modulador es poca cuando la excursión es chica, y que con señal cero no sale <em>nada</em>. En coherente no hay portadora en la salida: toda la potencia transmitida es señal. Si aparece una portadora residual es por un defecto (bias corrido o extinción finita) y el receptor la ve como un punto de continua sumado a la constelación. La norma lo acota: el «offset de continua I-Q» de la tabla del capítulo 1.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Bias en cuadratura y excursión de hasta $\Vpi$: se modula la potencia. Es IM-DD, con un fotodiodo como receptor.</li>
+<li>Bias en nulo y excursión de hasta $2\Vpi$: se modula el campo, con signo. Es la base de todo transmisor coherente.</li>
+<li>En el punto exacto, la curva es impar y no hay armónicos pares. Si aparecen, el bias se movió.</li>
+<li>Más excursión es más luz y más distorsión; menos excursión es más linealidad y más pérdida de modulación.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un MZM en el nulo se excita con $\pm\Vpi/2$ (excursión de $\Vpi$ pico a pico) en BPSK. ¿Cuánto vale la pérdida de modulación?</summary>
+<div><p>El campo vale $\pm\sin(\pi/4) = \pm0{,}71$, así que la potencia es la mitad de la máxima: 3 dB de pérdida de modulación respecto de excitar con $\pm\Vpi$.</p></div>
+</details>
+<details><summary>¿Por qué un enlace IM-DD no puede usar bias en el nulo?</summary>
+<div><p>Porque el fotodiodo mide $|E|^2$: los campos $+a$ y $-a$ dan la misma corriente. Alrededor del nulo la potencia es una función par de la señal, así que el receptor vería la señal rectificada, a frecuencia doble.</p></div>
+</details>
+<details><summary>Tu transmisor coherente muestra un segundo armónico apreciable en el campo de salida. ¿Qué sospechás?</summary>
+<div><p>Que el bias no está en el nulo. Fuera del punto de simetría, la curva deja de ser impar y aparecen armónicos pares, junto con una portadora residual.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap06.js"></script>
+</body>
+</html>

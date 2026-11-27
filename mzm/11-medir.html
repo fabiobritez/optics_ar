@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja de datos y medición — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Hoja de datos y medición</h1>
+
+<p>Tarde o temprano vas a tener abierta la hoja de datos de un modulador, o vas a estar en una reunión donde alguien de óptica diga «el S21 cae 3 dB a 60 gigas y el $\Vpi$ de RF es 2 volts». Este capítulo es para leer esos números sabiendo qué miden, cómo se obtuvieron y dónde suelen esconder trampas.</p>
+
+<h2>Los parámetros, uno por uno</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Parámetro</th><th>Qué es</th><th>En qué fijarse</th></tr></thead>
+<tbody>
+<tr><td>$\Vpi$ de RF</td><td>Voltaje de media onda en el electrodo de señal.</td><td>A qué frecuencia se da. Crece con la frecuencia.</td></tr>
+<tr><td>$\Vpi$ de continua</td><td>El del electrodo de bias. No tiene por qué parecerse al de RF.</td><td>En un IQ hay tres: dos hijos y el padre.</td></tr>
+<tr><td>Ancho de banda electro-óptico, $S_{21}$</td><td>Frecuencia donde la respuesta de pequeña señal cae 3 dB.</td><td>Respecto de qué frecuencia se normaliza, y si son 3 o 6 dB.</td></tr>
+<tr><td>$S_{11}$</td><td>Reflexión eléctrica en la entrada de RF.</td><td>Mejor que −10 dB en toda la banda.</td></tr>
+<tr><td>Pérdida de inserción</td><td>Atenuación óptica de fibra a fibra con todo en máxima transmisión.</td><td>Si incluye conectores; en un IQ, si es por polarización.</td></tr>
+<tr><td>Relación de extinción</td><td>Potencia máxima sobre mínima.</td><td>Estática (barrido lento) o dinámica (con datos): la segunda es menor.</td></tr>
+<tr><td>Chirp, $\alpha$</td><td>Cuánta modulación de fase acompaña a la de amplitud.</td><td>Cerca de cero en push-pull.</td></tr>
+<tr><td>Impedancia</td><td>La de la entrada de RF.</td><td>50 Ω en dispositivos sueltos; 100 Ω diferencial en un CDM.</td></tr>
+<tr><td>Banda óptica</td><td>Rango de longitudes de onda de operación.</td><td>C, L, o ambas.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Un ejemplo real</h2>
+
+<p>Estos son los valores típicos de un modulador de intensidad comercial de niobato de litio clásico, de «40 GHz» (Exail MXAN-LN-40):</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Parámetro</th><th class="num">Típico</th><th>Lectura</th></tr></thead>
+<tbody>
+<tr><td>Ancho de banda $S_{21}$ (−3 dB)</td><td class="num">30 GHz</td><td>El «40 GHz» del nombre es el ancho de banda «utilizable», un criterio más laxo.</td></tr>
+<tr><td>$\Vpi$ de RF a 50 kHz</td><td class="num">5 V</td><td>El valor de baja frecuencia.</td></tr>
+<tr><td>$\Vpi$ de RF a 20 GHz</td><td class="num">7 V</td><td>Sube un 40 %: equivale a una caída de 2,9 dB en $S_{21}$.</td></tr>
+<tr><td>$\Vpi$ de continua</td><td class="num">6,5 V</td><td>Electrodo de bias separado.</td></tr>
+<tr><td>Pérdida de inserción</td><td class="num">3,5 dB</td><td>Un solo MZM, sin conectores. Muy baja.</td></tr>
+<tr><td>Relación de extinción (estática)</td><td class="num">25 dB</td><td>Mínimo garantizado: 20 dB.</td></tr>
+<tr><td>Chirp $\alpha$</td><td class="num">0 ± 0,1</td><td>Push-pull, corte x.</td></tr>
+<tr><td>$S_{11}$</td><td class="num">−12 dB</td><td>Hasta 30 GHz.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Compará con lo que pide la OIF para un <strong>CDM</strong> de clase 80 (128 GBd): máscara de respuesta con −3 dB más allá de 75 GHz, pérdida de inserción hasta 16 dB por polarización, extinción de al menos 25 dB en los hijos y 22 dB en los padres, entrada diferencial de 300 a 600 mVppd y hasta 6,5 W de consumo. Y notá lo que <em>no</em> aparece: el $\Vpi$. En un CDM el driver está adentro, así que desde afuera lo único que se ve es cuántos milivolts hay que poner en la entrada. El $\Vpi$ pasó a ser un asunto interno entre el driver y el modulador.</p>
+
+<h2>La trampa de los dB</h2>
+
+<p>La respuesta electro-óptica se mide iluminando el modulador, excitándolo con un tono de RF pequeño, detectando la luz con un fotodiodo calibrado y comparando la potencia de RF que sale del fotodiodo con la que entró al modulador. Como la corriente del fotodiodo es proporcional a la profundidad de modulación óptica $m$, la potencia eléctrica detectada va como $m^2$:</p>
+
+$$S_{21}\,[\text{dB}] = 20\log_{10}\frac{m(f)}{m(0)}.$$
+
+<p>Entonces:</p>
+<ul>
+<li>el corte de <strong>3 dB eléctricos</strong> es donde $m$ cae a 0,71: la eficiencia de modulación bajó un 29 % (y $\Vpi$ subió un 41 %);</li>
+<li>el corte de <strong>6 dB eléctricos</strong> es donde $m$ cae a la mitad. Algunos lo llaman «3 dB ópticos», porque la amplitud de modulación óptica cayó a la mitad.</li>
+</ul>
+
+<p>Las dos convenciones circulan, a veces sin aclarar, y la diferencia en gigahertz es grande. Cuando compares anchos de banda de dos dispositivos, lo primero es confirmar que hablan del mismo corte y de la misma frecuencia de referencia (hay hojas que normalizan a 1 o 2 GHz, no a continua, para esquivar los efectos lentos del material).</p>
+
+<h2>Cómo se mide</h2>
+
+<ul>
+<li><strong>$\Vpi$ estático y extinción.</strong> Se aplica una rampa lenta de varios volts y se mira la potencia de salida en un osciloscopio: sale la curva $\cos^2$ del capítulo 5, dibujada en el tiempo. La distancia en volts entre un máximo y el mínimo vecino es $\Vpi$; el cociente entre ambos, la relación de extinción.</li>
+<li><strong>Respuesta en frecuencia.</strong> Con un analizador de redes al que se le agrega un receptor óptico calibrado (un <span class="en">lightwave component analyzer</span>). Barre la frecuencia y entrega $S_{21}$ electro-óptico y $S_{11}$. Lo difícil es calibrar el fotodiodo de referencia a 100 GHz.</li>
+<li><strong>Bandas laterales.</strong> Se excita con un tono y se mira el espectro óptico. Es una medición absoluta, que no depende de calibrar ningún detector rápido, y es la que se usa para los récords de ancho de banda. Para entenderla hay que ver qué espectro produce un MZM.</li>
+</ul>
+
+<h2>El espectro de un MZM con un tono</h2>
+
+<p>Excitá un MZM con una senoide de frecuencia $\Omega$ y amplitud $A$, alrededor de un bias $v_b$. El campo de salida es</p>
+
+$$\frac{\Eout}{\Ein} = \cos\!\left(\theta_b + m\sin\Omega t\right),\qquad \theta_b = \frac{\pi}{2}\frac{v_b}{\Vpi},\quad m = \frac{\pi}{2}\frac{A}{\Vpi}.$$
+
+<p>Un coseno de un seno no es una senoide: tiene infinitos armónicos. La expansión de Jacobi-Anger dice cuánto hay en cada uno, y los coeficientes son funciones de Bessel. En el espectro óptico aparecen líneas a ambos lados de la portadora, separadas $\Omega$: las <strong>bandas laterales</strong>. La de orden $n$ tiene amplitud</p>
+
+$$|a_n| = \begin{cases} |J_n(m)\cos\theta_b| & n \text{ par (incluye la portadora, } n = 0)\\[2pt] |J_n(m)\sin\theta_b| & n \text{ impar.}\end{cases}$$
+
+<figure class="fig" id="fig-bessel">
+<figcaption><span class="rotulo">Figura 11.1</span> Espectro óptico de un MZM excitado con un tono. El bias decide qué familia de líneas sobrevive: en el nulo desaparecen la portadora y las pares; en el pico, las impares. La amplitud del tono reparte la potencia entre órdenes.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Bias</th><th>Líneas presentes</th><th>Para qué sirve</th></tr></thead>
+<tbody>
+<tr><td>Pico</td><td>Portadora y órdenes pares (±2Ω, ±4Ω…)</td><td>Generar frecuencias dobles o cuádruples.</td></tr>
+<tr><td>Cuadratura</td><td>Todas</td><td>Modulación lineal de intensidad. El cociente entre la primera banda y la portadora, $J_1^2(m)/J_0^2(m)$, da $m$ y por lo tanto $\Vpi$ a esa frecuencia.</td></tr>
+<tr><td>Nulo</td><td>Solo órdenes impares (±Ω, ±3Ω…)</td><td>Portadora suprimida: dos líneas separadas 2Ω. Es el modo coherente.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Esto explica el método de bandas laterales: se aplica un tono de frecuencia $f$, se miden con un analizador de espectro óptico las alturas de las líneas, y de sus cocientes sale $m$ sin calibrar nada. Repitiendo para cada $f$ se obtiene $\Vpi(f)$.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Mirá el modo coherente con ojos de DSP. En el nulo y con poca excursión, un tono real $\cos\Omega t$ en un hijo produce dos líneas, en $\pm\Omega$: una señal real tiene espectro simétrico. Si ahora ponés $\cos\Omega t$ en el hijo I y $\sin\Omega t$ en el hijo Q, el modulador IQ produce $\cos\Omega t + \j\sin\Omega t = \e^{\,\j\Omega t}$: <strong>una sola línea</strong>, en $+\Omega$. La de $-\Omega$ se cancela.</p>
+<p>Esa cancelación es exactamente tan buena como el balance entre I y Q. Con desbalance de ganancia, error de cuadratura o skew, la línea de $-\Omega$ reaparece: es la <em>imagen</em> del capítulo 9, vista en un analizador de espectro. Y si un hijo está fuera del nulo, reaparece la portadora en el centro. Un transmisor emitiendo un tono complejo es por eso una prueba clásica de laboratorio: el espectro muestra de un vistazo la supresión de imagen, la de portadora y los armónicos del seno.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>$\Vpi$ siempre viene con una frecuencia; el ancho de banda, con un criterio (3 o 6 dB eléctricos) y una referencia.</li>
+<li>En un CDM no se especifica $\Vpi$ sino el voltaje de entrada al driver.</li>
+<li>Un MZM excitado con un tono genera bandas laterales con amplitudes de Bessel; el bias elige entre pares e impares.</li>
+<li>Un tono complejo por un modulador IQ da una sola banda lateral. Lo que aparezca del otro lado mide el desbalance I-Q.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un fabricante dice «ancho de banda de 3 dB ópticos: 80 GHz» y otro «3 dB eléctricos: 65 GHz». ¿Cuál es más rápido?</summary>
+<div><p>No se puede saber sin más datos, pero no es obvio que sea el primero: «3 dB ópticos» equivale a 6 dB eléctricos, un criterio más permisivo. Habría que ver dónde cae 3 dB eléctricos el primero; perfectamente puede ser por debajo de 65 GHz.</p></div>
+</details>
+<details><summary>En el nulo, ¿a qué separación quedan las dos líneas principales si el tono es de 20 GHz?</summary>
+<div><p>A 40 GHz: están en $\pm 20$ GHz respecto de la portadora suprimida. Detectadas en un fotodiodo, baten a 40 GHz: duplicación de frecuencia.</p></div>
+</details>
+<details><summary>Emitís un tono complejo a +10 GHz y en el analizador ves una línea a −10 GHz, 25 dB más abajo. ¿Qué tan desbalanceado está el transmisor, si fuera solo ganancia?</summary>
+<div><p>La imagen relativa es $(g_I - g_Q)/(g_I + g_Q) = 10^{-25/20} = 0{,}056$, que da $g_I/g_Q \approx 1{,}12$: alrededor de 1 dB de desbalance. Justo en el límite de la norma.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap11.js"></script>
+</body>
+</html>

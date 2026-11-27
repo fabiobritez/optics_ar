@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontera — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Frontera</h1>
+
+<p>El principio del Mach-Zehnder tiene más de 130 años y el del modulador integrado, unos 50. Lo que cambia, y rápido, es todo lo demás: el material, el electrodo, la tasa de símbolos y cuánto del trabajo se reparte entre la óptica, el driver y el DSP. Este capítulo es una foto de fines de 2026; va a envejecer, pero sirve para saber de qué se habla en las conferencias.</p>
+
+<h2>De dónde venimos</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Año</th><th>Hito</th></tr></thead>
+<tbody>
+<tr><td class="num">1891–92</td><td>Ludwig Zehnder y Ludwig Mach publican su interferómetro de dos caminos.</td></tr>
+<tr><td class="num">1893</td><td>Friedrich Pockels estudia el efecto electro-óptico lineal en cristales.</td></tr>
+<tr><td class="num">1974</td><td>Guías de onda de baja pérdida en niobato de litio por difusión de titanio (Bell Labs). Nace el modulador integrado.</td></tr>
+<tr><td class="num">Años 90</td><td>Los moduladores externos de niobato reemplazan a la modulación directa del láser en enlaces de 2,5 y 10 Gb/s: sin chirp, la dispersión de la fibra molesta mucho menos.</td></tr>
+<tr><td class="num">~2005</td><td>Formatos de fase a 40 Gb/s (DPSK, DQPSK): se generaliza el uso del MZM en el nulo.</td></tr>
+<tr><td class="num">2008–11</td><td>Primeros sistemas coherentes en tiempo real y despliegue de 100G DP-QPSK. El modulador IQ de doble polarización se vuelve el transmisor estándar, y aparece el DSP coherente.</td></tr>
+<tr><td class="num">2018</td><td>Niobato de litio en película delgada (Harvard y Bell Labs): 1,4 V con un electrodo de 20 mm y unos 45 GHz; 100 GHz con uno de 5 mm, a costa de más voltaje. La OIF normaliza el CDM, driver y modulador en un encapsulado.</td></tr>
+<tr><td class="num">2020</td><td>400ZR: coherente en un módulo enchufable, con modulador de silicio o InP.</td></tr>
+<tr><td class="num">2024</td><td>800ZR (118 GBd). Productos de 1,6 Tb/s por portadora a 200 GBd.</td></tr>
+<tr><td class="num">2026</td><td>La OIF publica 1600ZR: DP-16QAM a 236,4 GBd.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>La presión: 240 GBd</h2>
+
+<p>La forma de llevar más bits por portadora sin perder alcance es subir la tasa de símbolos, y cada generación la duplica. El 1600ZR pide 236 GBd: una señal de banda base que llega a 118 GHz en cada uno de los cuatro carriles, con un skew entre I y Q por debajo de 0,38 ps. Todo lo que este sitio describió —el compromiso entre $\Vpi$ y ancho de banda, el pre-énfasis, la calibración de skew— se vuelve más exigente en esa esquina.</p>
+
+<h2>Tres plataformas, una carrera</h2>
+
+<h3>Niobato de litio en película delgada</h3>
+
+<p>Es la novedad de la última década. El mismo material de siempre, pero en una lámina de menos de un micrón sobre óxido, con guías grabadas que confinan mucho la luz. Permite acercar los electrodos, ajustar las velocidades de la microonda y de la luz, y conserva las virtudes del Pockels: lineal, sin absorción, sin dependencia fuerte con la longitud de onda. En laboratorio, $\Vpi L$ por debajo de 1,5 V·cm y anchos de banda de más de 100 GHz; en transmisión, 260 GBd con un modulador IQ de 110 GHz. Desde 2024–25 hay CDM comerciales de 96 y 130 GBd. Sus puntos flojos son la juventud del proceso de fabricación y una deriva del bias más marcada que en el cristal macizo, que obliga a polarizar con calefactores.</p>
+
+<h3>InP</h3>
+
+<p>La plataforma madura de alta velocidad. Dispositivos de pocos milímetros con $\Vpi$ de 1,5 V, CDM de más de 90 GHz y demostraciones de 180 a 190 GBd, además de ser la base de los primeros productos de 200 GBd. Integra amplificadores ópticos y láseres en el mismo material. Sigue peleando con su dependencia de la longitud de onda y de la temperatura.</p>
+
+<h3>Silicio</h3>
+
+<p>La de mayor volumen y menor costo, y la que domina los módulos enchufables. El modulador de juntura PN convencional parece haberse estancado alrededor de los 60 GHz, pero hay productos de 140 GBd que lo compensan con drivers y DSP más agresivos, y propuestas para estirarlo: luz lenta, anillos resonantes asistiendo al interferómetro, electrodos segmentados.</p>
+
+<h2>Lo que viene detrás</h2>
+
+<ul>
+<li><strong>Titanato de bario (BTO).</strong> Otro cristal con efecto Pockels, con un coeficiente decenas de veces mayor que el del niobato, que se puede depositar sobre silicio. $\Vpi L$ de 0,2 a 0,5 V·cm. Todavía con pérdidas altas y fabricación inmadura.</li>
+<li><strong>Polímeros electro-ópticos.</strong> Coeficientes enormes; se los usa rellenando ranuras de guías de silicio. La pregunta abierta es la estabilidad a largo plazo.</li>
+<li><strong>Plasmónicos.</strong> En vez de una guía dieléctrica, la luz viaja pegada a una superficie metálica, confinada en decenas de nanómetros. El modulador mide <em>micrones</em>, no milímetros, así que el electrodo deja de ser una línea de transmisión y el ancho de banda se dispara: respuestas planas hasta 500 GHz, y más. A cambio, pérdidas ópticas muy altas. Ya se mostraron transmisiones coherentes por encima de 250 GBd.</li>
+</ul>
+
+<h2>Algunos números de laboratorio</h2>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Año</th><th>Resultado</th><th>Modulador</th></tr></thead>
+<tbody>
+<tr><td class="num">2022</td><td>260 GBd DP-QPSK sobre 100 km</td><td>IQ de niobato en película delgada, 110 GHz</td></tr>
+<tr><td class="num">2024</td><td>180 GBd, 1,8 Tb/s netos sobre 80 km, bandas C y L</td><td>CDM de InP, más de 90 GHz</td></tr>
+<tr><td class="num">2024</td><td>180 GBd con QPSK; más de 1 Tb/s neto a 125 GBd con DP-32QAM, sobre 80 km</td><td>IQ de silicio asistido por anillos resonantes</td></tr>
+<tr><td class="num">2024</td><td>314 GBd en una longitud de onda (detección directa)</td><td>Niobato en película delgada, con un DAC de 158 GHz por combinación de bandas</td></tr>
+<tr><td class="num">2025</td><td>224 GBd IQ y 256 GBd de intensidad</td><td>BTO plasmónico de 5 µm de largo</td></tr>
+<tr><td class="num">2025</td><td>Respuesta de 3 dB cerca de 1 THz</td><td>Mach-Zehnder plasmónico-orgánico de 10 a 15 µm</td></tr>
+</tbody>
+<caption>Demostraciones publicadas, no productos. Sirven para ver qué tecnología llega a dónde, no para comparar entre sí: los formatos, los alcances y el procesamiento fuera de línea son distintos en cada una.</caption>
+</table>
+</div>
+
+<h2>Repartir el trabajo de otra manera</h2>
+
+<h3>El cuello de botella se mudó</h3>
+
+<p>Con moduladores de más de 100 GHz, lo más lento de la cadena de transmisión pasa a ser el DAC y el driver. Los experimentos de mayor tasa (más de 300 GBd en 2024) no se lograron con un modulador mejor sino con arquitecturas de DAC que combinan varias bandas para llegar a 150 GHz o más. Para el DSP esto significa más pre-énfasis, más predistorsión no lineal y calibraciones más finas, no menos.</p>
+
+<h3>Co-diseño de driver y modulador</h3>
+
+<p>En lugar de adaptar todo a 50 Ω, driver y modulador se diseñan como un solo circuito: electrodos segmentados, cada uno con su etapa de salida; impedancias no estándar; respuestas con realce deliberado. La máscara de la OIF que pide una respuesta ascendente es una versión normalizada de esa idea.</p>
+
+<h3>El DAC óptico</h3>
+
+<p>Una idea más radical: si el electrodo se parte en segmentos de longitudes en proporción 1, 2, 4…, y cada segmento se maneja con una señal binaria, el modulador suma los desfases y hace él mismo la conversión digital-analógica. No hay DAC eléctrico ni driver lineal: solo inversores CMOS conmutando. En 2026 se mostraron versiones en niobato de película delgada y en silicio para enlaces coherentes de corto alcance. Si madura, mueve la frontera entre tu chip y la óptica.</p>
+
+<h3>Coherente para distancias cortas</h3>
+
+<p>La detección coherente está bajando hacia el centro de datos: enlaces de 2 a 10 km donde no hace falta compensar dispersión ni buscar el último decibel, pero sí bajo consumo (la OIF publicó en 2025 su acuerdo 800LR para 10 km). En esa versión «liviana» el DSP se simplifica mucho, y el modulador tiene que ser más lineal y más eficiente por sí mismo, porque hay menos DSP para tapar sus defectos. En paralelo, en detección directa avanzan los módulos de <span class="en">linear drive</span>, sin DSP propio, que le piden lo mismo al modulador: linealidad y bajo $\Vpi$.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Qué mirar desde el DSP en los próximos años:</p>
+<ul>
+<li><strong>Ancho de banda del conjunto.</strong> A 240 GBd el DSP ecualiza un canal de transmisión que cae 10 dB o más en el borde de banda. La eficiencia del pre-énfasis y la resolución efectiva del DAC valen más que nunca.</li>
+<li><strong>Calibración.</strong> Con tolerancias de skew de cientos de femtosegundos, la autocalibración en campo deja de ser un lujo.</li>
+<li><strong>No linealidad del driver.</strong> Los moduladores mejoran más rápido que los drivers; la predistorsión con memoria gana importancia.</li>
+<li><strong>Un DSP, varias ópticas.</strong> El mismo chip se vende para módulos con silicio, InP o niobato. Las correcciones tienen que ser lo bastante generales para los tres.</li>
+</ul>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>La tasa de símbolos se duplica por generación: 236 GBd en 1600ZR, 118 GHz por carril.</li>
+<li>Niobato en película delgada, InP y silicio compiten con virtudes distintas; plasmónicos y BTO vienen detrás.</li>
+<li>Con moduladores de más de 100 GHz, el límite pasa al DAC y al driver, y por lo tanto al DSP que los corrige.</li>
+<li>Co-diseño, DAC óptico y coherente liviano son intentos de redibujar la frontera entre el chip y la óptica.</li>
+</ul>
+</section>
+
+<h2>Y ahora qué</h2>
+
+<p>Si llegaste hasta acá, tenés el mapa completo: qué es un Mach-Zehnder, por qué su curva es un seno, cómo dos de ellos dibujan una constelación, en qué se apartan del ideal y qué hace el DSP con cada defecto. Para seguir, el <a href="glosario.html">glosario</a> junta los términos, y las <a href="glosario.html#referencias">referencias</a> están ordenadas de las más accesibles a las más especializadas.</p>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+</body>
+</html>
