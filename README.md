@@ -5,7 +5,7 @@ Dos sitios estáticos, en español, pensados para quien trabaja del lado del DSP
 | Sitio | Carpeta | Contenido |
 |---|---|---|
 | El DSP coherente | [`cdsp/`](cdsp/index.html) | 18 capítulos: señales, ruido y Shannon, pulsos, el canal de fibra, la cadena de recepción bloque por bloque, transmisión, FEC, implementación en silicio, medición, no linealidad y el salto de 1,6 T a 3,2 T. |
-| El modulador Mach-Zehnder | [`mzm/`](mzm/index.html) | 16 capítulos: de la interferencia de dos haces al modulador IQ, el driver, lo que el DSP hace por ellos, alternativas, normas e industria. |
+| El modulador Mach-Zehnder | [`mzm/`](mzm/index.html) | 22 capítulos: de la interferencia de dos haces al modulador IQ, el driver, lo que el DSP hace por ellos, alternativas, normas e industria, y una parte a fondo sobre el control automático de bias (caps. 17–22) con simulador. |
 
 La portada común es [`index.html`](index.html).
 
@@ -29,11 +29,13 @@ mzm/                       sitio del Mach-Zehnder (páginas escritas a mano)
   js/sitio.js              navegación, índice de capítulos, render de ecuaciones
   js/graf.js               mini librería de gráficos SVG, sin dependencias
   js/figs/capNN.js         figuras interactivas de cada capítulo
+  js/abc.js                modelo del control de bias que usa el simulador (cap. 22)
   _prueba/                 páginas de prueba de figuras y reglas para programarlas
 cdsp/                      sitio del DSP coherente
   _src/NOMBRE.html         cuerpo de cada página (esto es lo que se edita)
   _armar.py, _cabeza.txt   arman las páginas finales a partir de _src/
   css/, js/, vendor/       igual que en mzm/
+modelos/abc/               modelo en Python del control de bias: para correr, probar y modificar
 ```
 
 Para regenerar las páginas del sitio `cdsp/` después de editar `cdsp/_src/`:

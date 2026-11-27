@@ -121,7 +121,11 @@ main > .ancha, .ancha { width: min(var(--ancha), 100vw - 40px); margin-left: 50%
 .ec { margin: 1.2em 0; }
 
 /* ——— Tablas ——— */
-.tabla-env { overflow-x: auto; margin: 1.6em 0; }
+/* Código: bloque con filetes, sin caja */
+pre { font: 400 .76rem/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; margin: 1.6em 0; padding: 14px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); overflow-x: auto; tab-size: 4; color: var(--tinta); }
+code { font: 400 .84em ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; }
+pre code { font: inherit; }
+.tabla-env { overflow-x: auto; margin: 1.6em 0; position: relative; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.4; }
 th {
   font: 500 .76rem var(--sans); letter-spacing: .03em;

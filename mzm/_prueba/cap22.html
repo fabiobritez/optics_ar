@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../css/estilo.css">
+<script>
+  /* Solo para probar: ?exp=N precarga el experimento N; &avance=S lo adelanta S segundos simulados; &vel=10|100.
+     Los errores de JavaScript se vuelcan en #errores. */
+  (function () {
+    /* &p=clave:valor,clave:valor cambia parámetros de abc.js después de cargar el experimento (sin tocar los controles;
+       «cal.sI:valor» cambia la calibración);
+       &situar=I,Q,fase pone el punto de partida. */
+    var q = {}, crudo = {};
+    location.search.replace(/^\?/, '').split('&').forEach(function (par) {
+      var kv = par.split('='); if (kv[0]) { q[kv[0]] = parseFloat(kv[1]); crudo[kv[0]] = decodeURIComponent(kv[1] || ''); }
+    });
+    window.CAP22_PRUEBA = { exp: q.exp, avance: q.avance, vel: q.vel };
+    /* &recal=S: después del avance, recalibra el lazo y sigue S segundos más */
+    if (q.recal > 0) { window.CAP22_PRUEBA.despues = function (s) { s.calibrar(); }; window.CAP22_PRUEBA.avance2 = q.recal; }
+    if (crudo.p || crudo.situar) window.CAP22_PRUEBA.antes = function (s) {
+      (crudo.p || '').split(',').forEach(function (kv) {
+        var a = kv.split(':'); if (!a[0]) return;
+        var o = s.p, k = a[0];
+        if (k.indexOf('cal.') === 0) { o = s.e.cal; k = k.slice(4); }
+        o[k] = a[1] === 'true' ? true : a[1] === 'false' ? false : isNaN(parseFloat(a[1])) ? a[1] : parseFloat(a[1]);
+      });
+      if (crudo.situar) { var v = crudo.situar.split(',').map(parseFloat); s.situar(v[0], v[1], v[2]); }
+    };
+    window.onerror = function (msg, src, lin, col) {
+      var e = document.getElementById('errores');
+      if (e) e.textContent += 'ERROR: ' + msg + ' (' + src + ':' + lin + ':' + col + ')\n';
+    };
+  })();
+</script>
+</head>
+<body>
+<main>
+<h1>Prueba: capítulo 22</h1>
+<p class="bajada">El simulador del control automático de bias.</p>
+<figure class="fig ancha" id="fig-abc-sim">
+  <figcaption><span class="rotulo">Simulador</span> Un modulador IQ con sus tres puntos de trabajo derivando solos y el lazo de control que los mantiene con dithers de 3 y 5 kHz.</figcaption>
+</figure>
+<pre id="errores"></pre>
+</main>
+<script src="../vendor/katex/katex.min.js"></script>
+<script src="../vendor/katex/auto-render.min.js"></script>
+<script src="../js/sitio.js"></script>
+<script src="../js/graf.js"></script>
+<script src="../js/abc.js"></script>
+<script src="../js/figs/cap22.js"></script>
+</body>
+</html>

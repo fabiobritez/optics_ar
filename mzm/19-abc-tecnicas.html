@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Técnicas de detección — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Técnicas de detección</h1>
+
+<p>El capítulo anterior terminó con una tabla: los errores de los hijos están en las <em>pendientes</em> de la potencia media, y el error de fase, en una derivada <em>cruzada</em>. Una técnica de control de bias es una manera de medir esas derivadas —o algún otro indicio— con el enlace en servicio y sin estropear la señal. Hay tres familias: perturbar el bias con tonos piloto (el <span class="en">dither</span> del capítulo 10), perturbar la señal desde el DSP, y no perturbar nada.</p>
+
+<h2>Medir una pendiente: tono piloto y detección síncrona</h2>
+
+<p>Para medir una pendiente hay que moverse. Si al bias del hijo I se le suma una oscilación chica y lenta, $\theta_I \to \theta_I + d\,\sin\omega_1 t$, la potencia del monitor responde según su desarrollo de Taylor:</p>
+
+$$P(t) \approx P + d\,\frac{\partial P}{\partial\theta_I}\,\sin\omega_1 t + \frac{d^2}{4}\,\frac{\partial^2 P}{\partial\theta_I^2}\,\big(1 - \cos 2\omega_1 t\big).$$
+
+<p>Aparecen dos líneas en el espectro del monitor:</p>
+
+<ul>
+<li>En $f_1$, con amplitud $d\,\partial P/\partial\theta_I \approx \tfrac12\,C_2\,d\,\theta_I$. Es <strong>proporcional al error y lleva su signo</strong>: en fase con el tono si el bias está de un lado del nulo, en contrafase si está del otro. Es la señal de error.</li>
+<li>En $2f_1$, con amplitud proporcional a la curvatura, $\tfrac18\,C_2\,d^2$. Es máxima justo en el punto de trabajo. No sirve de error, pero confirma que el tono está llegando y, por su signo, distingue un nulo de un pico… siempre que se conozca el signo de $C_2$: las dos líneas dependen del producto $C_2\cos 2\theta$, y un nulo con $C_2$ negativo se ve exactamente igual que un pico con $C_2$ positivo.</li>
+</ul>
+
+<p>Es la idea del capítulo 10, con una diferencia: ahora las dos líneas llevan el factor $C_2$ de los datos.</p>
+
+<h3>Sacar la línea del ruido</h3>
+
+<p>La señal de error es chica. Con un tono del 1 % de $\Vpi$ y un error de bias también del 1 %, la línea en $f_1$ está <strong>55 dB por debajo</strong> del nivel de continua del monitor (con una señal de Nyquist de pico 0,6 $\Vpi$, la del simulador). Y el objetivo del lazo es hacerla desaparecer.</p>
+
+<p>Se la recupera por <strong>detección síncrona</strong>: multiplicar la señal del monitor por una copia del tono y promediar durante un número entero de períodos.</p>
+
+$$e_I = \frac{2}{N}\sum_{n=0}^{N-1} m[n]\,\sin(\omega_1 t_n)$$
+
+<p>El promedio conserva lo que está a la frecuencia y con la fase del tono, y rechaza lo demás: la continua, las otras líneas, y el ruido salvo una banda angosta de ancho $1/T$ alrededor de $f_1$, con $T$ el tiempo de promediado. Promediar más angosta la banda y baja el ruido, a cambio de un lazo más lento. Algunos controladores hacen lo mismo con una transformada de Fourier y leen todas las líneas de una vez.</p>
+
+<p>Lo que este sensor necesita es <strong>resolución</strong>, no velocidad: distinguir una línea de milésimas sobre una continua grande. Por eso los diseños publicados usan conversores de muchísimos bits —«más de 20» en uno con tonos de kilohertz; 24 bits a solo 10 muestras por segundo en otro, que en lugar de tonos mueve los bias en pasos alternados— o filtran y amplifican la banda de los tonos antes de convertir.</p>
+
+<figure class="fig" id="fig-abc-espectro">
+<figcaption><span class="rotulo">Figura 19.1</span> El espectro del monitor de un modulador IQ con un tono de 3 kHz en el hijo I y otro de 5 kHz en el hijo Q. Cada error tiene su línea. Llevá los tres errores a cero y mirá qué queda: solo los segundos armónicos, que dicen que los tonos están llegando.</figcaption>
+</figure>
+
+<h2>El padre: batir dos tonos</h2>
+
+<p>La fase no tiene pendiente que medir. Tiene una derivada cruzada, y para excitarla hay que mover <strong>los dos hijos a la vez</strong>. Con un tono de frecuencia $f_1$ en el hijo I y otro de frecuencia $f_2$ en el hijo Q, el término cruzado del desarrollo es</p>
+
+$$d_1 d_2\,\frac{\partial^2 P}{\partial\theta_I\,\partial\theta_Q}\,\sin\omega_1 t\,\sin\omega_2 t = \frac{d_1 d_2}{4}\,C_1^2\cos\varphi\;\big[\cos(\omega_1 - \omega_2)t - \cos(\omega_1 + \omega_2)t\big].$$
+
+<p>El producto de dos senos son dos tonos nuevos, en la suma y en la diferencia de frecuencias. Su amplitud:</p>
+
+$$P_{f_1 \pm f_2} = \pm\frac{d_1 d_2}{4}\,C_1^2\,\cos\varphi \;\approx\; \mp\frac{d_1 d_2}{4}\,C_1^2\,\varepsilon.$$
+
+<p>Es una señal de error con todas las de la ley: vale cero en cuadratura y lleva el signo de $\varepsilon$. La explicación física es la del capítulo anterior, puesta a trabajar: cada tono crea en su hijo una portadora residual diminuta que aparece y desaparece a su frecuencia; las dos portadoras interfieren en el padre, y la interferencia —que depende de la fase— late a la suma y a la diferencia.</p>
+
+<p>Tres propiedades la distinguen de la señal de los hijos:</p>
+
+<ul>
+<li><strong>No se invierte con la excursión.</strong> Depende de $C_1^2$, que es siempre positivo.</li>
+<li><strong>Es de segundo orden.</strong> Es proporcional al <em>producto</em> de los dos tonos. Con tonos del 1 % y un error de fase de 1°, queda <strong>95 dB por debajo</strong> de la continua: cien veces más chica que la línea de un hijo con 1 % de error. Achicar los tonos a la mitad la reduce a la cuarta parte. El lazo de fase es siempre el más ruidoso y el más lento de los tres.</li>
+<li><strong>Depende de los hijos.</strong> Lleva el factor $\cos\theta_I\cos\theta_Q$: si un hijo se va al pico, el lazo de fase se queda sin señal.</li>
+</ul>
+
+<p>Usar las dos líneas, suma y diferencia, mejora 3 dB la relación señal a ruido respecto de usar una. Y las frecuencias se eligen para que nada se pise: ni $f_1 \pm f_2$ con los armónicos $2f_1$, $2f_2$, $3f_1$…, ni ninguna con la red eléctrica. Un controlador de laboratorio muy usado trabaja con 840 y 1120 Hz, con batidos en 280 y 1960 Hz; una patente de un fabricante de módulos usa 3,33 y 5 kHz. El simulador de esta parte usa 3 y 5 kHz, con batidos en 2 y 8 kHz.</p>
+
+<figure class="fig" id="fig-abc-curvas">
+<figcaption><span class="rotulo">Figura 19.2</span> Las dos señales de error en todo su recorrido. Izquierda: la del hijo, que se anula en los nulos y en los picos; el lazo se queda en los ceros donde la pendiente tiene el signo que el controlador espera. Subí la excursión con QPSK hasta que los puntos estables salten del nulo al pico. Derecha: la de la fase, con dos ceros; cuál es el estable depende de en qué nulo esté el hijo.</figcaption>
+</figure>
+
+<p>El panel derecho muestra algo que parece un defecto y es una virtud. Si el hijo I se engancha en el nulo vecino, donde su campo tiene el signo cambiado, la señal de error de la fase se invierte y el lazo se va a $-90°$ en lugar de $+90°$. El resultado es $\tfrac12[-\sin a_I - \j\sin a_Q]$: la constelación correcta, girada 180°. El control con batido de tonos <strong>elige solo una combinación coherente</strong> de nulos y cuadratura.</p>
+
+<h3>Variantes sobre la misma idea</h3>
+
+<ul>
+<li><strong>Una sola frecuencia, en cuadratura.</strong> Seno en el hijo I y coseno en el hijo Q, a la misma frecuencia. Un detector síncrono con sus dos salidas separa los dos hijos, y el batido cae en $2f$ con una fase —$\sin 2\omega t$— perpendicular a la de los segundos armónicos propios. Un oscilador, tres lazos.</li>
+<li><strong>Tres frecuencias.</strong> Agregando un tono en la fase del padre aparecen batidos $f_2 \pm f_3$ y $f_1 \pm f_3$ que miden el error de <em>los hijos</em> con el factor $C_1^2$, sin inversión. Mezclados con las líneas directas, compensan además el sesgo de la extinción finita.</li>
+<li><strong>Segundo armónico en fase y en contrafase.</strong> Se aplica el mismo tono a los dos hijos, primero con igual signo y después con signos opuestos, y se restan los segundos armónicos. Lo propio de cada hijo se cancela; queda el término cruzado.</li>
+<li><strong>Por turnos.</strong> Se mueve un solo bias por vez. Más simple y sin interferencia entre tonos, a costa de dejar cada lazo sin atender una parte del tiempo.</li>
+<li><strong>Tonos que no son tonos.</strong> Secuencias pseudoaleatorias, caóticas o barridos en frecuencia en lugar de senos: reparten la perturbación en el espectro, bajan su pico, y son más robustas frente a interferencias de frecuencia fija.</li>
+</ul>
+
+<h2>Lo que cuesta el tono</h2>
+
+<p>Un tono en el bias es un error de bias que se pone a propósito. En promedio, un tono de amplitud $d$ en un hijo deja una portadora residual de</p>
+
+$$\frac{P_{\text{portadora}}}{P_{\text{señal}}} \approx \frac{C_1^2\,d^2/2}{1 - C_2}.$$
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Amplitud del tono</th><th class="num">Portadora media, por hijo</th><th class="num">Señal de error del hijo</th><th class="num">Señal de error de la fase</th></tr></thead>
+<tbody>
+<tr><td class="num">2 % de $\Vpi$</td><td class="num">−27 dB</td><td class="num">+6 dB</td><td class="num">+12 dB</td></tr>
+<tr><td class="num">1 %</td><td class="num">−33 dB</td><td class="num">referencia</td><td class="num">referencia</td></tr>
+<tr><td class="num">0,5 %</td><td class="num">−39 dB</td><td class="num">−6 dB</td><td class="num">−12 dB</td></tr>
+</tbody>
+<caption>Señal con pulsos de Nyquist y pico de 0,6 $\Vpi$. La portadora del tono se suma a la del error estático, y las dos juntas tienen que caber en los −26 dB medios y −20 dB instantáneos de la norma.</caption>
+</table>
+</div>
+
+<p>Para QPSK y 16QAM, las penalidades medidas con tonos de este orden son de una a tres décimas de dB. Con formatos densos el margen se achica: una portadora de −33 dB ya cuesta más de una décima a una señal que necesita 20 dB de relación señal a ruido. Por eso los formatos de orden alto empujan hacia tonos de medio por ciento o menos, y cada reducción a la mitad le quita 12 dB al lazo que ya era el más débil.</p>
+
+<p>La frecuencia tampoco es libre:</p>
+
+<ul>
+<li>por <strong>arriba</strong> del ancho de banda del lazo y del ruido de baja frecuencia de la electrónica;</li>
+<li>por <strong>debajo</strong> del corte térmico del actuador, si es un calefactor: cerca del corte, el tono llega atenuado y atrasado, y un detector síncrono que no compense ese atraso ve el error multiplicado por el coseno del desfasaje;</li>
+<li><strong>lejos</strong> de otros tonos del sistema: los de identificación de canal de la red, y los de los otros cinco lazos.</li>
+</ul>
+
+<h2>El DSP como parte del lazo</h2>
+
+<p>Los tonos no tienen por qué entrar por los electrodos de bias. Tres propuestas, todas de fabricantes de sistemas coherentes, ponen la perturbación —o la referencia— del lado del DSP.</p>
+
+<h3>Tonos por el conversor de datos</h3>
+
+<p>El ASIC suma los tonos a las muestras antes del conversor. El obstáculo es que el camino de datos está acoplado en alterna, con un corte inferior que la norma admite hasta 1 MHz: un tono de kilohertz no pasa. Las salidas son usar tonos de megahertz, o modular la <strong>amplitud</strong> de la señal, $u \to (1 + m\,s(t))\,u$, que sí pasa porque sigue siendo contenido de alta frecuencia. Modular la amplitud equivale a modular $C_2$, y la respuesta del monitor resulta proporcional a $\cos 2\theta$: es máxima en el nulo en lugar de anularse, así que hay que buscar un extremo. A cambio, su signo no depende de la excursión.</p>
+
+<h3>Mezclar un poco de I en Q</h3>
+
+<p>Para la fase del padre, una patente de 2023 propone que el DSP transmita $x_I + b\,x_Q$ por un carril y $x_Q + b\,x_I$ por el otro, con $b$ alternando entre $+c$ y $-c$. Eso crea a propósito una correlación entre los dos hijos, y entonces el término cruzado de la planta deja de promediar cero. La potencia media cambia, entre un signo y el otro, en</p>
+
+$$\frac{\Delta P}{P} \approx 4\,c\,\cos\varphi,$$
+
+<p>que se anula en cuadratura. Con $c = 0{,}01$, la distorsión agregada es de −40 dB y <strong>no hay portadora residual</strong>: lo que se perturba es la señal, no el bias. El sensor es el mismo fotodiodo lento.</p>
+
+<h3>Correlacionar con los datos</h3>
+
+<p>Sin perturbar nada: el DSP conoce lo que transmite, y puede correlacionar la potencia del monitor con el signo de sus propios datos.</p>
+
+$$e_I = \overline{P\cdot\operatorname{sgn}(D_I)}, \qquad e_\varphi = -\,\overline{P\cdot\operatorname{sgn}(D_I D_Q)}$$
+
+<p>La primera es proporcional a $\sin 2\theta_I$ y la segunda a $\cos\varphi$, con ganancias que no se invierten para ninguna excursión. No hace falta un monitor rápido: la potencia y el signo de los datos se pasan por el mismo filtro pasabajos antes de multiplicarlos, y lo que se correlaciona es la parte lenta de ambos. La contrapartida es que esa parte es chica —del orden de la fracción de la banda de la señal que deja pasar el filtro— y hay que promediar mucho. El resto del precio es de implementación: hay que usar los datos tal como salen hacia el conversor, después de todo el procesamiento, alinearlos en tiempo con la señal del monitor, y sacar esa información del ASIC o hacer la correlación adentro.</p>
+
+<h2>Sin tono</h2>
+
+<ul>
+<li><strong>Buscar el extremo de la potencia media.</strong> Sirve para los hijos y no para la fase. Cerca del óptimo la potencia es plana, así que el algoritmo tiene que dar pasos para ver algo: un tono con otro nombre. Y hay que saber si se busca un mínimo o un máximo, que es el signo de $C_2$. Se usa sobre todo para el enganche grueso del arranque.</li>
+<li><strong>Potencia de RF del monitor, para la fase.</strong> La potencia media no ve la fase, pero la <em>varianza</em> de la potencia instantánea sí: el término cruzado $2\cos\varphi\,E_I E_Q$ fluctúa con los datos aunque promedie cero. Con un fotodiodo de cientos de megahertz y un detector de potencia de RF, la fase correcta es la que minimiza la lectura. Es, probablemente, la razón por la que la norma pide que el monitor combinado responda al menos hasta 1 GHz. No tiene signo: hay que perturbar para saber hacia dónde ir.</li>
+<li><strong>Valor de pico.</strong> Un error de fase mezcla I con Q y agranda los picos. Con señales filtradas los picos son raros, y la medida es lenta.</li>
+<li><strong>El receptor coherente.</strong> Es el mejor sensor que existe: ve la portadora y el error de cuadratura directamente sobre la constelación, sin depender de ningún modelo del monitor. Pero necesita el enlace funcionando, tarda, y le cuesta separar los defectos del transmisor de los propios. Su lugar natural es la calibración y la verificación.</li>
+<li><strong>Calibración y objetivos guardados.</strong> Ningún diseño serio prescinde de ella: un barrido inicial con condiciones controladas (a veces con los drivers apagados, para que $C_1 = C_2 = 1$), y valores objetivo guardados en memoria que el lazo sostiene después en servicio.</li>
+</ul>
+
+<figure class="fig" id="fig-abc-rf">
+<figcaption><span class="rotulo">Figura 19.3</span> La potencia de RF que entrega un monitor rápido, en función de la fase del padre, con los hijos en su nulo. Tiene un mínimo en 90° para cualquier formato. Con QPSK sin filtrar el contraste es total, a cualquier excursión; con señales de varios niveles, la fluctuación propia de cada hijo pone un piso.</figcaption>
+</figure>
+
+<h2>Comparación</h2>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Técnica</th><th>Mide</th><th>Necesita</th><th>Con la excursión</th><th>Perturba</th></tr></thead>
+<tbody>
+<tr><td>Tono en el bias, primera armónica</td><td>Error de cada hijo, con signo</td><td>Monitor lento, mucha resolución</td><td>Ganancia ∝ $C_2$: baja, y con señales sin filtrar se invierte</td><td>Portadora, ∝ $d^2$</td></tr>
+<tr><td>Batido de dos tonos</td><td>Error de fase, con signo</td><td>Lo mismo, y más resolución todavía</td><td>Ganancia ∝ $C_1^2$: estable</td><td>La de los tonos de los hijos</td></tr>
+<tr><td>Tono de amplitud desde el DSP</td><td>Extremo en el nulo</td><td>Un multiplicador en el ASIC</td><td>Signo fijo</td><td>Modulación de amplitud de la señal</td></tr>
+<tr><td>Mezcla I↔Q desde el DSP</td><td>Error de fase, con signo</td><td>Un registro en el ASIC, monitor lento</td><td>Poco sensible</td><td>Distorsión de −40 dB, sin portadora</td></tr>
+<tr><td>Correlación con los datos</td><td>Los tres errores, con signo</td><td>Datos del ASIC alineados con el monitor</td><td>Signo fijo</td><td>Nada</td></tr>
+<tr><td>Extremo de potencia media</td><td>Error de los hijos, sin signo</td><td>Monitor lento</td><td>Mínimo o máximo según $C_2$</td><td>Los pasos de búsqueda</td></tr>
+<tr><td>Potencia de RF</td><td>Error de fase, sin signo</td><td>Monitor de 0,1 a 1 GHz y detector de RF</td><td>Menos contraste con formatos densos</td><td>Nada</td></tr>
+<tr><td>Receptor coherente</td><td>Todo, sobre la constelación</td><td>El enlace y un canal de retorno</td><td>No depende</td><td>Nada</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Lo que hacen los equipos reales</h3>
+
+<p>Los controladores de laboratorio publican sus números. Uno muy difundido, para moduladores IQ, usa dos tonos de 840 y 1120 Hz, de entre 5 mV y 1 V pico a pico, minimiza el batido, y tarda entre 30 segundos y 3 minutos en estabilizar. Otro declara tonos del 1 % de $\Vpi$, una precisión de ±2° en la cuadratura, y de 15 a 25 segundos para un IQ o de 45 a 55 para uno de doble polarización: el doble de lazos, el triple de tiempo. Los trabajos de investigación recientes hablan de medio segundo.</p>
+
+<p>De los módulos comerciales no hay nada publicado: ni la técnica, ni la precisión, ni el tiempo de enganche, ni cómo se reparte el trabajo entre el firmware y el ASIC. Lo que se sabe sale de las patentes, y las patentes muestran casi todas las variantes de este capítulo.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Las tres técnicas de la sección «El DSP como parte del lazo» tienen algo en común: viven de tu lado de la interfaz. Un registro que alterna un coeficiente de mezcla, un multiplicador lento sobre la amplitud, una salida decimada con el signo de los datos. Son bloques minúsculos comparados con un ecualizador, y son los que permiten sacarle al control de bias su mayor costo —la portadora de los tonos— justo en los formatos donde más duele. Si en tu chip aparece un bloque chico, lento y con nombre raro cerca del conversor de transmisión, es probable que sea algo de esto.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Un tono en el bias de un hijo convierte la pendiente de la potencia en una línea a su frecuencia. La detección síncrona la recupera con signo. Lo que hace falta es resolución, no velocidad.</li>
+<li>La fase del padre se mide con el batido de los tonos de los dos hijos. No se invierte con la excursión, pero es de segundo orden: cien veces más débil.</li>
+<li>El tono cuesta portadora residual, proporcional a su amplitud al cuadrado. Los formatos densos piden tonos más chicos o técnicas que perturben la señal en lugar del bias.</li>
+<li>El DSP puede generar la perturbación o prestar sus datos como referencia. Sin tono, la potencia de RF da la fase y el receptor lo ve todo, pero lento.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Bajás la amplitud de los dos tonos del 1 % al 0,5 % de $\Vpi$. ¿Cuánto mejora la portadora residual y cuánto pierde cada señal de error?</summary>
+<div><p>La portadora de los tonos mejora 6 dB. La señal de error de cada hijo, proporcional a $d$, pierde 6 dB. La de la fase, proporcional a $d_1 d_2$, pierde 12 dB. Para sostener la misma precisión de fase hay que promediar dieciséis veces más tiempo.</p></div>
+</details>
+<details><summary>Con tonos de 3 y 5 kHz, ¿en qué frecuencias aparecen líneas en el monitor, y cuál se pisaría si en lugar de 5 kHz se usara 6 kHz?</summary>
+<div><p>En 3 y 5 kHz (errores de los hijos), en 2 y 8 kHz (fase), y en 6 y 10 kHz (segundos armónicos). Con 3 y 6 kHz, el segundo armónico del primer tono caería sobre el segundo tono, y el batido de 3 kHz sobre el primero: el lazo de un hijo leería la curvatura del otro y el error de fase como si fueran errores propios.</p></div>
+</details>
+<details><summary>¿Por qué el método de la mezcla I↔Q no crea portadora residual y el tono en el bias sí?</summary>
+<div><p>El tono en el bias corre el punto de trabajo: el campo del hijo deja de tener promedio cero. La mezcla modifica la <em>señal</em>, que sigue teniendo promedio cero: agrega a cada carril una copia chica del otro. El costo es una distorsión de la señal de nivel $c^2$, no un tono en la frecuencia del láser.</p></div>
+</details>
+<details><summary>Un control por potencia de RF lleva el padre al mínimo. ¿Cómo sabe si quedó en +90° o en −90°?</summary>
+<div><p>No lo sabe: la potencia de RF depende de $\cos^2\varphi$ y los dos puntos son idénticos para él. La elección queda librada al punto de arranque, y el resto del sistema tiene que tolerar las dos posibilidades o resolverlas con otra medición.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/abc.js"></script>
+<script src="js/figs/cap19.js"></script>
+</body>
+</html>

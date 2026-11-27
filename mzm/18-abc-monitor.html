@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lo que ve el fotodiodo monitor — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Lo que ve el fotodiodo monitor</h1>
+
+<p>Un controlador no puede corregir lo que no ve. Antes de hablar de técnicas conviene escribir, con cuidado, qué información le llega: cuánto vale la señal del sensor en función de los tres errores que se quieren anular. En el lenguaje de control, es el modelo de la planta más el sensor. Sale en una sola ecuación, y de ella se deducen casi todas las rarezas del control de bias.</p>
+
+<h2>El sensor</h2>
+
+<p>El fotodiodo monitor recibe una fracción de la luz, por uno de dos caminos:</p>
+
+<ul>
+<li>una <strong>toma</strong> (<span class="en">tap</span>) del 1 al 5 % sobre la salida, que ve lo mismo que sale a la fibra;</li>
+<li>la <strong>salida complementaria</strong> de un combinador, la que normalmente se descarta. No le quita potencia a la señal útil, pero ve el complemento del interferómetro del que sale: en un hijo, lo que para la salida es un mínimo ahí es un máximo; en el padre, cambia de signo el término de interferencia.</li>
+</ul>
+
+<p>Los acuerdos de la OIF para moduladores coherentes prevén un monitor por polarización y, opcionalmente, uno después de combinarlas, con responsividades que van de 10 a 800 mA/W referidas a la potencia de salida, según el caso. Con las potencias en juego, la corriente va de unos pocos microamperes a algunos cientos.</p>
+
+<p>Lo decisivo es la velocidad. Aunque el fotodiodo responda hasta 1 GHz o más, el control lo lee a través de un amplificador y un conversor lentos, de decenas de kilohertz como mucho. A 236 GBd, cada muestra de un conversor de 64 kHz promedia casi <strong>cuatro millones de símbolos</strong>. El controlador no ve los datos. Ve el promedio de la potencia sobre los datos:</p>
+
+$$P = \big\langle\,|E|^2\,\big\rangle_{\text{datos}}.$$
+
+<p>Todo lo que sigue es calcular ese promedio.</p>
+
+<h2>Un hijo solo</h2>
+
+<p>El campo de un hijo con error de bias $\theta$ es $\sin(a + \theta)$. Su potencia, con la identidad del ángulo doble:</p>
+
+$$\sin^2(a + \theta) = \tfrac12\big[1 - \cos(2a + 2\theta)\big] = \tfrac12\big[1 - \cos 2a\,\cos 2\theta + \sin 2a\,\sin 2\theta\big].$$
+
+<p>Ahora el promedio sobre los datos. Si la señal es simétrica —tantos valores positivos como negativos, que es lo normal—, el promedio de $\sin 2a$ es cero. Queda</p>
+
+$$P_{\text{hijo}}(\theta) = \tfrac12\big[1 - C_2\,\cos 2\theta\big], \qquad C_2 \equiv \mathbb{E}[\cos 2a] = \mathbb{E}\!\left[\cos\!\left(\pi\frac{u}{\Vpi}\right)\right].$$
+
+<p>Compará con el modulador sin datos, cuya potencia alrededor del nulo es $\tfrac12[1 - \cos 2\theta]$: la curva de siempre. Con datos es <strong>la misma curva, con el contraste multiplicado por $C_2$</strong>. Toda la señal de datos —formato, excursión, filtro de pulso— entra en el problema a través de ese único número.</p>
+
+<figure class="fig" id="fig-abc-potencia">
+<figcaption><span class="rotulo">Figura 18.1</span> Izquierda: la potencia media que ve el monitor al barrer el bias de un hijo, sin datos y con datos. Derecha: los dos promedios que resumen la señal, en función de la excursión. Subí la excursión con QPSK y mirá cómo la curva de la izquierda se aplana, desaparece y vuelve a aparecer <em>invertida</em>.</figcaption>
+</figure>
+
+<h3>Qué es $C_2$</h3>
+
+<p>Es el promedio del coseno de la fase que los datos le agregan al interferómetro. Mide cuánto de la curva recorre la señal:</p>
+
+<ul>
+<li><strong>Excursión chica</strong>: la señal casi no se aparta del punto de bias, $\cos 2a \approx 1$ y $C_2 \approx 1$. El monitor ve la curva estática.</li>
+<li><strong>Excursión media</strong>: la señal se pasea por la curva y la emborrona. El contraste baja.</li>
+<li><strong>Excursión grande</strong>: la señal pasa más tiempo cerca de los picos que cerca del nulo. $C_2$ se hace <strong>negativo</strong>, y el nulo, visto por el monitor, pasa a ser un <em>máximo</em> de potencia media.</li>
+</ul>
+
+<p>El caso extremo se entiende sin cuentas. Una señal binaria de excursión completa salta entre los dos picos vecinos al nulo, y en ambos la potencia es máxima. Si el bias se corre, los dos puntos se bajan del pico: la potencia media cae. Con el bias exactamente en el nulo, la potencia media es la más alta posible.</p>
+
+<p>Entre un extremo y el otro hay una excursión en la que $C_2 = 0$ y la potencia media <strong>no depende del bias</strong>. A esa excursión, un control basado en la potencia media queda ciego.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Señal de cada hijo</th><th class="num">$C_2$ con pico 0,5 $\Vpi$</th><th class="num">$C_2$ con pico 0,9 $\Vpi$</th><th class="num">Se anula con pico de</th></tr></thead>
+<tbody>
+<tr><td>QPSK sin filtrar (binaria)</td><td class="num">0,00</td><td class="num">−0,95</td><td class="num">0,5 $\Vpi$</td></tr>
+<tr><td>16QAM sin filtrar</td><td class="num">0,43</td><td class="num">−0,18</td><td class="num">0,75 $\Vpi$</td></tr>
+<tr><td>64QAM sin filtrar</td><td class="num">0,55</td><td class="num">−0,03</td><td class="num">0,875 $\Vpi$</td></tr>
+<tr><td>Con pulsos de Nyquist (casi gaussiana)</td><td class="num">0,84</td><td class="num">0,58</td><td class="num">no se anula</td></tr>
+</tbody>
+<caption>«Pico» es el valor máximo de la señal de un hijo, medido desde el nulo: 1 $\Vpi$ es la excursión completa. Para la señal gaussiana, $C_2 = \e^{-(\pi\sigma/\Vpi)^2/2}$, con $\sigma$ su valor eficaz; acá se tomó pico = 2,7 σ.</caption>
+</table>
+</div>
+
+<p>La última fila es la que corresponde a un transmisor moderno. Con filtro de pulso —y más todavía con precompensación o conformación probabilística— la señal de cada hijo se parece a una gaussiana, y para una gaussiana $C_2$ baja con la excursión pero no cambia de signo. La inversión es un problema real de las señales sin filtrar: equipos de laboratorio, patrones de prueba, secuencias de arranque. Al menos un fabricante de controladores comerciales documenta un puente de «polaridad» para ese caso, y las patentes de los fabricantes de módulos lo tratan explícitamente.</p>
+
+<h2>El modulador IQ completo</h2>
+
+<p>La salida es $E = \tfrac12\,[E_I + \e^{\j\varphi}E_Q]$, con $E_I = \sin(a_I + \theta_I)$ y lo mismo para Q. Su potencia:</p>
+
+$$|E|^2 = \tfrac14\big[E_I^2 + E_Q^2 + 2\cos\varphi\;E_I\,E_Q\big].$$
+
+<p>Los dos primeros términos ya están promediados. Para el tercero hace falta una hipótesis más: que los datos de I y de Q sean <strong>independientes</strong>. Entonces el promedio del producto es el producto de los promedios, y el promedio del campo de un hijo es</p>
+
+$$\langle E_I \rangle = \mathbb{E}[\sin(a_I + \theta_I)] = C_1\,\sin\theta_I, \qquad C_1 \equiv \mathbb{E}[\cos a] = \mathbb{E}\!\left[\cos\!\left(\frac{\pi}{2}\frac{u}{\Vpi}\right)\right].$$
+
+<p>Juntando todo:</p>
+
+$$\boxed{\;P(\theta_I,\theta_Q,\varphi) = \frac14\Big[\,1 \;-\; \frac{C_2}{2}\big(\cos 2\theta_I + \cos 2\theta_Q\big) \;+\; 2\,C_1^2\,\cos\varphi\;\sin\theta_I\,\sin\theta_Q\Big]\;}$$
+
+<p>Esta es la ecuación de la planta. El simulador del capítulo 22 no usa otra cosa. Conviene leerla término por término.</p>
+
+<h3>Cada hijo aporta por su cuenta</h3>
+
+<p>El término con $C_2$ es la suma de las curvas de los dos hijos. En él, el bias de I y el de Q no se mezclan: mover uno no cambia lo que el monitor dice del otro.</p>
+
+<h3>La fase solo aparece multiplicada por los errores de los hijos</h3>
+
+<p>El último término es el único que contiene $\varphi$, y lleva adelante el producto $\sin\theta_I \sin\theta_Q$. Si <em>cualquiera</em> de los dos hijos está en su nulo, vale cero <strong>para toda fase</strong>.</p>
+
+<p>Tiene una explicación física. El padre es un interferómetro: su salida depende de la fase solo si lo que llega por las dos ramas puede interferir. Los datos de I y de Q son independientes, así que en promedio no interfieren: se suman en potencia, con cualquier ángulo. Lo único que hay de común entre las dos ramas es la luz del láser sin modular, y eso es justamente lo que deja pasar un hijo fuera del nulo: su portadora residual, de amplitud $C_1 \sin\theta$. El término cruzado es la interferencia entre <strong>las dos portadoras residuales</strong>. Sin portadoras no hay nada que interfiera.</p>
+
+<figure class="fig" id="fig-abc-fase">
+<figcaption><span class="rotulo">Figura 18.2</span> La potencia media al barrer la fase del padre. Con los dos hijos corridos, la potencia depende de la fase. Llevá cualquiera de los dos errores a cero: la curva se vuelve horizontal y el monitor deja de ver la fase.</figcaption>
+</figure>
+
+<p>Es la peor situación posible para un lazo: cuanto mejor hacen su trabajo los lazos de los hijos, menos información queda sobre el padre. Y correr los hijos a propósito para ver la fase es crear portadora residual, que es justo lo que no se quiere. La salida a ese dilema ocupa buena parte del capítulo siguiente.</p>
+
+<h3>Dos promedios, no uno</h3>
+
+<p>$C_2$ lleva el ángulo completo y gobierna las <em>potencias</em>. $C_1$ lleva el ángulo mitad y gobierna los <em>campos</em>. Se comportan distinto: mientras la señal no pase de la excursión completa, $\cos a$ nunca es negativo, y por lo tanto <strong>$C_1$ es siempre positivo</strong>. Lo que dependa de $C_1$ no se invierte con la excursión. Lo que dependa de $C_2$, sí.</p>
+
+<h2>Lo que se puede observar</h2>
+
+<p>La información que un lazo puede extraer está en cómo cambia $P$ al mover cada bias. Derivando la ecuación de la planta:</p>
+
+$$\frac{\partial P}{\partial\theta_I} = \frac14\Big[C_2\,\sin 2\theta_I + 2\,C_1^2\,\cos\varphi\;\cos\theta_I\,\sin\theta_Q\Big]$$
+
+$$\frac{\partial^2 P}{\partial\theta_I\,\partial\theta_Q} = \frac12\,C_1^2\,\cos\varphi\;\cos\theta_I\,\cos\theta_Q$$
+
+<p>Cerca del punto de trabajo, con errores chicos y $\cos\varphi \approx -\varepsilon$:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Lo que se mide</th><th>Vale, cerca del punto de trabajo</th><th>Informa sobre</th><th>Depende de</th></tr></thead>
+<tbody>
+<tr><td>Pendiente respecto del bias de I</td><td>$\tfrac12\,C_2\,\theta_I$</td><td>el error del hijo I, con signo</td><td>$C_2$: puede anularse o invertirse</td></tr>
+<tr><td>Pendiente respecto del bias de Q</td><td>$\tfrac12\,C_2\,\theta_Q$</td><td>el error del hijo Q, con signo</td><td>$C_2$</td></tr>
+<tr><td>Pendiente respecto de la fase</td><td>cero</td><td>nada</td><td>—</td></tr>
+<tr><td>Derivada cruzada, respecto de los dos hijos a la vez</td><td>$-\tfrac12\,C_1^2\,\varepsilon$</td><td>el error de fase, con signo</td><td>$C_1^2$: siempre positivo</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>La tabla es el programa del capítulo siguiente. Las pendientes son proporcionales a los errores: medir la pendiente es medir el error. Y el error de fase está, pero escondido en una derivada <em>cruzada</em>: para verlo hay que mover los dos hijos a la vez y mirar el efecto que no es la suma de los efectos de cada uno.</p>
+
+<p>La pendiente respecto de I tiene además un segundo término, $\tfrac12 C_1^2\cos\varphi\,\theta_Q$: si el padre está lejos de los 90°, el lazo del hijo I ve también el error del hijo Q. Los tres lazos están <strong>acoplados</strong>, y el acoplamiento es fuerte justo en el arranque, cuando nada está en su lugar.</p>
+
+<h3>La portadora residual, exacta</h3>
+
+<p>Con los mismos promedios se escribe la cuenta de la portadora del capítulo anterior sin aproximar la excursión. El campo medio es $\tfrac12 C_1(\sin\theta_I + \e^{\j\varphi}\sin\theta_Q)$, y para errores chicos</p>
+
+$$\frac{P_{\text{portadora}}}{P_{\text{señal}}} \approx \frac{C_1^2\,(\theta_I^2 + \theta_Q^2)}{1 - C_2}.$$
+
+<p>El denominador es la potencia de la señal: $P = \tfrac14(1 - C_2)$ en el punto de trabajo. La tabla de tolerancias del capítulo 17 sale de acá.</p>
+
+<h2>Lo que el modelo deja afuera</h2>
+
+<p>La ecuación supone un modulador ideal y datos ideales. Cuatro cosas la modifican, y cada una explica algún comportamiento que se ve en el laboratorio.</p>
+
+<h3>Extinción finita de los hijos</h3>
+
+<p>Si los dos brazos de un hijo no llevan la misma potencia, en el nulo no se cancelan del todo. El campo pasa a ser</p>
+
+$$E_I = \sin(a_I + \theta_I) + \j\,\gamma\,\cos(a_I + \theta_I), \qquad \gamma = 10^{-\text{ER}/20}.$$
+
+<p>El resto está <strong>en cuadratura</strong> con la señal: el bias del propio hijo lo mueve a lo largo de su eje y no puede anularlo. Pero después del padre, ese resto cae sobre el eje del <em>otro</em> hijo. La fuga del hijo I se cancela corriendo un poco el bias del hijo Q, y al revés. Con una extinción de 25 dB, que es el mínimo que pide la norma para los hijos, $\gamma = 0{,}056$: hay que correr cada bias alrededor de un 3,6 % de $\Vpi$ <em>a propósito</em>.</p>
+
+<p>Un lazo que minimiza la potencia total de salida hace algo parecido por su cuenta, pero no exactamente eso. Derivando el modelo con $\gamma$, el mínimo de potencia está en $\theta \approx \gamma\,C_1^2/C_2$, mientras que la portadora se anula en $\theta = \gamma$. Los dos puntos coinciden con excursión chica y se separan al crecer la excursión. El simulador lo muestra: con 25 dB de extinción y una señal con pulsos de Nyquist de pico 0,6 $\Vpi$, los lazos se asientan en ±4,1 % y dejan una portadora de −34 dB; con 16QAM sin filtrar y pico 0,5 $\Vpi$, la portadora queda en −25 dB, fuera de norma, con los lazos funcionando perfectamente. Es un resultado del modelo, pero el fenómeno está documentado: hay patentes de fabricantes de DSP y de moduladores que polarizan deliberadamente fuera del nulo de potencia, o que mezclan dos señales de error con sesgos opuestos, para corregirlo.</p>
+
+<h3>Datos que no son simétricos</h3>
+
+<p>Todo el desarrollo usó que el promedio de $\sin 2a$ es cero. Si el driver tiene distorsión de orden par, o el conversor un pequeño nivel de continua, deja de serlo, y el punto donde la pendiente se anula se corre respecto del nulo verdadero. El corrimiento depende de la excursión: es un error sistemático que aparece y desaparece al cambiar el nivel de la señal.</p>
+
+<h3>Dónde está el monitor</h3>
+
+<p>Un monitor en la salida complementaria del padre ve $\tfrac14[\ldots]$ con el signo del término cruzado cambiado. Monitores en las salidas complementarias de <em>cada hijo</em> ven solo a ese hijo: no ven el término cruzado, ni la fuga en cuadratura del otro. Con extinción baja, lo que ven deja de ser el complemento exacto de la salida.</p>
+
+<h3>Dos polarizaciones, un monitor</h3>
+
+<p>Si el monitor está después de combinar las polarizaciones, mide $P_X + P_Y$: polarizaciones perpendiculares no interfieren, así que las potencias se suman sin término cruzado. Seis incógnitas en una sola señal. Se separan dándole a cada lazo una frecuencia propia, o turnos.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>$C_1$ y $C_2$ los decide tu DSP. Cada vez que cambia la excursión, el formato, la conformación probabilística o el preénfasis, cambia la ganancia de la planta que el firmware está controlando: pasar de un pico de 0,5 a 0,9 $\Vpi$ baja $C_2$ de 0,84 a 0,58, y con él la ganancia de los lazos de los hijos, un 30 %. La buena noticia es que el DSP es el único que puede conocer esos números <strong>exactamente</strong>: $C_2$ es el promedio de $\cos(\pi u/\Vpi)$ sobre las muestras que él mismo le manda al conversor, y se puede calcular de antemano para cada modo de operación. Un firmware que recibe $C_1$ y $C_2$ junto con cada cambio de configuración no necesita adivinar la ganancia ni el signo.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>El monitor promedia millones de símbolos. Los datos entran en lo que ve solo a través de dos números: $C_2 = \mathbb{E}[\cos 2a]$, para las potencias, y $C_1 = \mathbb{E}[\cos a]$, para los campos.</li>
+<li>La curva de cada hijo conserva su forma, con el contraste multiplicado por $C_2$. Con señales sin filtrar y excursión grande, $C_2$ se anula y cambia de signo: el nulo pasa de mínimo a máximo.</li>
+<li>La fase del padre aparece multiplicada por los errores de los dos hijos. Con los hijos en el nulo, la potencia media no la ve.</li>
+<li>La extinción finita hace que el mínimo de potencia no coincida con el mínimo de portadora. La diferencia crece con la excursión.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Una señal gaussiana tiene un valor eficaz de 0,25 $\Vpi$ por hijo. ¿Cuánto valen $C_2$ y la potencia media a la salida, respecto de la potencia de entrada?</summary>
+<div><p>$C_2 = \e^{-(\pi \cdot 0{,}25)^2/2} = 0{,}73$. La potencia media es $\tfrac14(1 - C_2) = 0{,}066$: unos −11,8 dB respecto de la entrada. Son −8,8 dB de «pérdida de modulación» de cada hijo, que es $\tfrac12(1 - C_2)$, más los 3 dB de la combinación I-Q: la cuenta del capítulo 9, vista desde el monitor.</p></div>
+</details>
+<details><summary>Los lazos de los hijos funcionan tan bien que el error de cada uno es prácticamente cero. ¿Qué le pasa a la información sobre la fase?</summary>
+<div><p>Desaparece de la potencia media: el término cruzado es proporcional al producto de los dos errores. Queda solo en la derivada cruzada, que hay que excitar moviendo los dos hijos a la vez.</p></div>
+</details>
+<details><summary>¿Por qué la ganancia del lazo de fase no se invierte al subir la excursión, y la de los hijos sí?</summary>
+<div><p>La de los hijos es proporcional a $C_2 = \mathbb{E}[\cos 2a]$, y $2a$ llega hasta $\pm\pi$ con excursión completa: el coseno se hace negativo. La de la fase es proporcional a $C_1^2$, con $C_1 = \mathbb{E}[\cos a]$, y $a$ no pasa de $\pm\pi/2$: el coseno nunca es negativo.</p></div>
+</details>
+<details><summary>Dos moduladores iguales, uno con hijos de 30 dB de extinción y otro de 20 dB. Con el mismo control por mínimo de potencia y una señal con pulsos de Nyquist, ¿cuál deja más portadora y por qué?</summary>
+<div><p>El de 20 dB. La fuga en cuadratura es $\gamma = 0{,}1$ en lugar de 0,03, y el lazo la compensa solo en parte: el mínimo de potencia y el mínimo de portadora difieren en una fracción fija de $\gamma$. Tres veces más fuga son casi 10 dB más de portadora residual.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/abc.js"></script>
+<script src="js/figs/cap18.js"></script>
+</body>
+</html>

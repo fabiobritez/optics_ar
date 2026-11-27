@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de ABC — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Simulador de ABC</h1>
+
+<p>Todo lo de los cinco capítulos anteriores, andando. Un modulador IQ con sus tres puntos de trabajo que se corren solos, un fotodiodo monitor con ruido, dos tonos piloto, tres detectores síncronos y tres integradores. Es el modelo promediado del capítulo 21, sin nada agregado: lo que pasa acá es lo que dicen las ecuaciones.</p>
+
+<h2>Qué hay adentro</h2>
+
+<ul>
+<li><strong>La planta</strong>: la ecuación del <a href="18-abc-monitor.html">capítulo 18</a>, con los promedios $C_1$ y $C_2$ del formato y la excursión que elijas.</li>
+<li><strong>Los tonos</strong>: 3 kHz en el hijo I y 5 kHz en el hijo Q. Los batidos, que llevan el error de fase, caen en 2 y 8 kHz (<a href="19-abc-tecnicas.html">capítulo 19</a>).</li>
+<li><strong>El lazo</strong>: cada 16 ms —una ventana de 1024 muestras a 64 kHz— se calculan los tres errores y se corrigen los tres actuadores (<a href="20-abc-lazo.html">capítulo 20</a>).</li>
+<li><strong>La deriva</strong>: errática, en rampa o a los golpes, a elección.</li>
+</ul>
+
+<p>Los errores de los hijos se muestran en % de $\Vpi$ (100 % es el pico; 200 %, el nulo vecino) y el de la fase en grados. El tiempo es tiempo simulado, y se puede acelerar.</p>
+
+<figure class="fig ancha" id="fig-abc-sim">
+<figcaption><span class="rotulo">Simulador</span> Control automático de bias de un modulador IQ. Arriba, los errores verdaderos de los tres puntos de trabajo, que en un equipo real no se ven. Abajo, lo que sí se ve: el espectro del monitor, de donde el control saca toda su información, y la constelación que sale a la fibra.</figcaption>
+</figure>
+
+<h2>Cómo leerlo</h2>
+
+<ul>
+<li><strong>Los errores contra el tiempo</strong> son la verdad del modelo. En el laboratorio no existe este gráfico: solo se ven las órdenes a los actuadores y, con suerte, una constelación.</li>
+<li><strong>El espectro del monitor</strong> es lo que ve el controlador. Las líneas de 3 y 5 kHz son los errores de los hijos; las de 2 y 8 kHz, el de la fase; las de 6 y 10 kHz, los segundos armónicos, que no dependen de los errores y están siempre. Con el ruido por defecto apenas asoman; bajalo a −110 dB para verlas bien. Un lazo enganchado se reconoce porque las cuatro primeras se hunden en el ruido y las dos últimas quedan.</li>
+<li><strong>La constelación</strong> es el resultado. El punto rotulado «portadora» es el campo medio: la portadora residual.</li>
+<li><strong>El estado</strong> resume todo en palabras. «Enganchado en el nulo vecino» no es una falla: un hijo quedó en el nulo siguiente y la fase se fue a la otra cuadratura, de modo que la constelación es la correcta, girada 180°. En ese caso el gráfico de la fase queda cerca de ±180°, y la lectura del error de cuadratura se mide respecto de ese punto.</li>
+<li><strong>La lectura de $C_2$</strong> compara el valor real con el que el lazo cree. Cuando difieren, la ganancia efectiva no es la que dice el deslizador.</li>
+</ul>
+
+<h2>Siete experimentos</h2>
+
+<p>Cada botón de «Experimento» carga una situación de los capítulos anteriores. Vale la pena hacerlos en orden, y después romper cada uno a mano.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Experimento</th><th>Qué mirar</th><th>Dónde está la teoría</th></tr></thead>
+<tbody>
+<tr><td>Arranque</td><td>Los hijos convergen primero; la fase, después y más despacio, porque su señal es de segundo orden. Las líneas de 3 y 5 kHz se hunden al enganchar.</td><td>Capítulos 19 y 20</td></tr>
+<tr><td>Deriva rápida, lazo lento</td><td>El lazo sigue la rampa con un error constante, $r\,T/g$. Subir la ganancia lo achica en proporción.</td><td>Capítulo 20, «Cuánto se escapa la deriva»</td></tr>
+<tr><td>Demasiada ganancia</td><td>Por encima de 2, cada corrección se pasa por más de lo que corrige, y el lazo queda oscilando con unos 20 % de amplitud. Entre 1 y 2 oscila pero se amortigua.</td><td>Capítulo 20, «Un integrador por lazo»</td></tr>
+<tr><td>Ruido contra ancho de banda</td><td>Con ganancia alta, el ruido del monitor llega casi entero al bias: la fase baila unos 18°. Bajar la ganancia o subir el tono lo mejora, cada cosa a su precio.</td><td>Capítulo 20, «Cuánto ruido entra»</td></tr>
+<tr><td>Cambió la excursión y nadie avisó</td><td>Con QPSK sin filtrar, pasar de excursión 0,3 a 0,7 hace negativo a $C_2$. El lazo huye del nulo y se queda en el pico, hasta que se recalibra.</td><td>Capítulo 18, «Qué es $C_2$»</td></tr>
+<tr><td>Enganche falso</td><td>Los dos hijos en el pico y el padre cancelando sus portadoras: potencia mínima, errores medidos en cero, y nada sirve.</td><td>Capítulo 20, «Dónde puede terminar el lazo»</td></tr>
+<tr><td>Extinción finita</td><td>El lazo corre los dos bias unos pocos % <em>a propósito</em>, y aun así queda algo de portadora.</td><td>Capítulo 18, «Lo que el modelo deja afuera»</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Para seguir por tu cuenta</h3>
+
+<ul>
+<li>Enganchá con todo por defecto y bajá el tono a 0,2 %. ¿Qué lazo lo sufre primero? ¿Cuánto hay que bajar su ganancia para recuperar la precisión?</li>
+<li>Abrí el lazo de fase y dejá derivar. Mirá la constelación y la portadora residual: ¿cuál de las dos se entera?</li>
+<li>Con el lazo enganchado, apretá «Golpe» varias veces con distintas ganancias y medí cuánto tarda en volver. Compará con $T/g$.</li>
+<li>Elegí un conversor de 8 bits y bajá el ruido a −120 dB. Después subilo a −90 dB. ¿Con cuál de los dos el lazo trabaja mejor, y por qué?</li>
+<li>Poné un actuador de 200 ms y buscá la ganancia más alta que no oscila.</li>
+<li>Arrancá en frío muchas veces. Anotá cuántas termina en el punto previsto, cuántas en el nulo vecino y cuántas en un enganche falso.</li>
+</ul>
+
+<h2>Lo que el simulador no hace</h2>
+
+<ul>
+<li><strong>No simula símbolos.</strong> Los datos son dos promedios y un nivel de ruido. La constelación se dibuja a partir de los errores, no de una señal transmitida.</li>
+<li><strong>El ruido es blanco y lo elegís vos.</strong> El valor por defecto, −90 dB en 1 Hz, es bastante peor que el de un monitor real a 236 GBd, para que sus efectos se vean. El capítulo 21 dice cómo estimar el verdadero.</li>
+<li><strong>Una sola polarización.</strong> Un módulo real tiene esto dos veces, con seis lazos compartiendo uno o dos monitores.</li>
+<li><strong>Actuadores lineales.</strong> No hay calefactores cuadráticos ni acoplamiento térmico entre ellos.</li>
+<li><strong>Sin secuencia de arranque.</strong> Los lazos se cierran todos juntos desde donde estén. Por eso se pueden provocar enganches falsos que un arranque ordenado evita.</li>
+</ul>
+
+<p>Todo eso se puede agregar. El mismo modelo está en Python en la carpeta <a href="../modelos/abc/LEEME.md"><code>modelos/abc/</code></a> del repositorio, con estos siete experimentos como programas y una lista de ejercicios que empieza justamente por esas faltas.</p>
+
+<h2>Dónde seguir leyendo</h2>
+
+<p>Sobre control de bias hay pocos libros y muchas patentes. Estas son las fuentes más útiles, de lo general a lo específico:</p>
+
+<ul>
+<li><strong>El esquema clásico.</strong> Harley y Roberts (Nortel, después Ciena), patente US 7 266 306: tonos en los dos hijos, primeras armónicas para los hijos y batido para el padre, con las ecuaciones; incluye doble polarización con un solo fotodiodo. <a href="https://patents.google.com/patent/US7266306B1/en">Google Patents</a></li>
+<li><strong>La inversión con la excursión.</strong> Acacia, patente US 9 853 737: explica cuándo el nulo pasa de mínimo a máximo de potencia y las ambigüedades de signo entre I y Q. <a href="https://patents.google.com/patent/US9853737B2/en">Google Patents</a></li>
+<li><strong>Una frecuencia, tres lazos.</strong> Kawakami, Yoshida y Miyamoto (NTT), «Auto bias control technique based on asymmetric bias dithering for optical QPSK modulation», <em>J. Lightwave Technol.</em> 30(7), 2012; y su extensión a QAM con pulsos de Nyquist en <em>Opt. Express</em> 22(23), 2014.</li>
+<li><strong>Arranque y objetivos guardados.</strong> NTT, patente US 11 397 363: la secuencia completa, de la calibración al servicio. <a href="https://patents.google.com/patent/US11397363B2/en">Google Patents</a></li>
+<li><strong>Una implementación de seis lazos.</strong> Finisar, solicitud US 2016/0282638: dos fotodiodos, turnos, conversor de 24 bits, controladores proporcional-integral. <a href="https://patents.google.com/patent/US20160282638A1/en">Google Patents</a></li>
+<li><strong>Extinción finita.</strong> ClariPhy (hoy Marvell), patente US 9 496 962, y Sumitomo Electric, US 11 934 050: por qué el mínimo de potencia no es el mínimo de portadora y cómo corregirlo. <a href="https://patents.google.com/patent/US9496962B1/en">Google Patents</a></li>
+<li><strong>El DSP dentro del lazo.</strong> Fujitsu, solicitud US 2014/0010533 (correlación con los datos, sin tono); Infinera, US 10 623 105 (tonos generados en el ASIC); Ciena, US 12 476 711 (mezcla entre I y Q para la fase). <a href="https://patents.google.com/patent/US12476711B2/en">Google Patents</a></li>
+<li><strong>En silicio.</strong> «Thermo-optic-based phase-shifter power dither for silicon IQ optical modulator bias-control technology», <em>Opt. Express</em> 27(15), 2019.</li>
+<li><strong>La deriva del niobato.</strong> Nagata e Ichikawa, «Progress and problems in reliability of Ti:LiNbO₃ optical intensity modulators», <em>Opt. Eng.</em> 34(11), 1995; y, para película delgada, Zhu et al., «Integrated photonics on thin-film lithium niobate», <em>Adv. Opt. Photon.</em> 13, 2021, sección 7. <a href="https://arxiv.org/abs/2102.11956">arXiv</a></li>
+<li><strong>Lo que ofrece el hardware normalizado.</strong> OIF-HB-CDM-02.0 (pines de fase, fotodiodos monitores, corte inferior del camino de datos) y OIF-IC-TROSA-01.0 (objetivos de bias, resolución y tiempo de asentamiento de los actuadores, monitores). <a href="https://www.oiforum.com/technical-work/implementation-agreements-ias/">oiforum.com</a></li>
+<li><strong>Números reales.</strong> Las hojas de datos de los controladores de laboratorio para moduladores IQ (Exail MBC-IQ, Plugtech MBC-IQ y MBC-DPIQ): frecuencias y amplitudes de los tonos, precisión, tiempos.</li>
+</ul>
+
+<p>Una advertencia sobre las patentes: describen lo que su autor reclama, no lo que mide un tercero. Sirven para entender las ideas y para saber qué problemas le preocupan a la industria, no como datos de desempeño.</p>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>La parte entera, en seis líneas</h2>
+<ul>
+<li>Un modulador coherente tiene, por polarización, dos nulos y una cuadratura que sostener, dentro de alrededor del 1 % de $\Vpi$ y de un par de grados.</li>
+<li>El sensor es un fotodiodo lento que promedia millones de símbolos. Los datos entran en lo que ve a través de dos números, $C_1$ y $C_2$, que decide el DSP.</li>
+<li>Los errores de los hijos están en las pendientes de la potencia media; el de la fase, en una derivada cruzada. Los tonos piloto y la detección síncrona los convierten en líneas de un espectro.</li>
+<li>Cada lazo es un integrador. Su ganancia real depende de la señal de datos, y se elige entre filtrar ruido y seguir eventos.</li>
+<li>La planta tiene equilibrios falsos. El arranque se ordena para evitarlos y el lazo se congela cuando no hay medición.</li>
+<li>Todo eso cabe en un modelo de pocas líneas, que se valida con barridos, escalones y, al final, con una constelación.</li>
+</ul>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/abc.js"></script>
+<script src="js/figs/cap22.js"></script>
+</body>
+</html>

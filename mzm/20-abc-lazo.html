@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El lazo de control — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>El lazo de control</h1>
+
+<p>Ya hay señales de error: tres números, uno por cada bias, que valen cero en el punto de trabajo y tienen signo. Falta cerrar el lazo. Es la parte más parecida a lo que viste en control —un integrador, una ganancia, un compromiso entre ruido y velocidad— con dos complicaciones propias: la ganancia de la planta no la fija quien diseña el lazo, y hay más de un lugar donde el lazo puede quedarse quieto.</p>
+
+<h2>Un integrador por lazo</h2>
+
+<p>El controlador trabaja a pasos. En cada paso promedia el monitor durante un tiempo $T$ —la ventana de la detección síncrona—, obtiene una medición del error, y corrige el actuador. Para un hijo, cerca del punto de trabajo, la medición es</p>
+
+$$e[n] = s\,\theta[n] + \text{ruido}, \qquad s = \tfrac12\,C_2\,d,$$
+
+<p>con $s$ la <strong>pendiente del detector</strong>: cuánta señal da por cada radián de error. El controlador más simple que anula un error constante es un integrador: acumula las correcciones.</p>
+
+$$u[n+1] = u[n] - \frac{g}{\hat{s}}\;e[n]$$
+
+<p>$u$ es la orden al actuador, $\hat{s}$ la pendiente que el controlador <em>cree</em> que tiene el detector, y $g$ la ganancia del lazo: <strong>la fracción del error medido que se corrige en cada paso</strong>. El error verdadero es la suma de lo que puso el actuador y de lo que se corrió solo, $\theta = u + \text{deriva}$. Reemplazando:</p>
+
+$$\theta[n+1] = \Big(1 - g\,\frac{s}{\hat s}\Big)\,\theta[n] \;+\; \Delta_{\text{deriva}}[n] \;-\; \frac{g}{\hat s}\,\text{ruido}[n].$$
+
+<p>Esa recurrencia contiene todo el capítulo. Con el detector bien calibrado, $\hat s = s$, y sin deriva ni ruido, el error se multiplica por $(1 - g)$ en cada paso:</p>
+
+<ul>
+<li>Con $0 < g < 1$ decae exponencialmente, con constante de tiempo $\tau = -T/\ln(1-g) \approx T/g$. El ancho de banda del lazo es, aproximadamente, $g/(2\pi T)$.</li>
+<li>Con $g = 1$ corrige todo en un paso.</li>
+<li>Con $1 < g < 2$ se pasa de largo en cada corrección: oscila, cambiando de signo, y se amortigua.</li>
+<li>Con $g > 2$ cada corrección deja un error mayor que el anterior. <strong>Inestable.</strong> En esta cuenta lineal el error crecería sin límite. En la planta real, la respuesta del detector se achata al alejarse del nulo —es un seno, no una recta— y eso frena el crecimiento: el lazo queda oscilando, con una amplitud de unos 20 % de $\Vpi$.</li>
+</ul>
+
+<figure class="fig" id="fig-abc-escalon">
+<figcaption><span class="rotulo">Figura 20.1</span> El lazo de un hijo después de un escalón de 5 % de $\Vpi$, con ventanas de 16 ms. Probá ganancias de 0,05, 1 y 1,9, y después agregá un actuador lento: el lazo que era estable empieza a oscilar.</figcaption>
+</figure>
+
+<h3>La ganancia que no elegís</h3>
+
+<p>Lo que decide la dinámica no es $g$ sino $g\,s/\hat s$: la ganancia configurada, multiplicada por el cociente entre la pendiente real del detector y la que el controlador supone. Y la pendiente real es $\tfrac12 C_2 d$: depende de los datos.</p>
+
+<ul>
+<li>Si la excursión sube y $C_2$ baja de 0,84 a 0,58, un lazo ajustado para 0,84 pierde un 30 % de ganancia y de ancho de banda. Molesto, pero inofensivo.</li>
+<li>Si $C_2$ se acerca a cero, el lazo se queda sin ganancia: deja de corregir, y el ruido que entra por el detector no baja en la misma proporción.</li>
+<li>Si $C_2$ cambia de signo, el factor $(1 - g\,s/\hat s)$ pasa a ser mayor que 1: la realimentación es positiva. El lazo <strong>huye del nulo</strong> y no para hasta encontrar un punto donde la pendiente vuelva a tener el signo que espera. Ese punto es el pico.</li>
+</ul>
+
+<p>La pendiente depende también de la potencia óptica que llega al monitor y de la ganancia del amplificador. Por eso muchos diseños normalizan la señal de error por el nivel de continua del monitor, o por la línea del segundo armónico, que escala igual.</p>
+
+<h3>Retardos</h3>
+
+<p>La recurrencia supone que la corrección está completa antes de la medición siguiente. Si el actuador es lento respecto de la ventana —un calefactor con mucha inercia, un bus que tarda, un filtro—, la medición se hace sobre una corrección a medias, el controlador vuelve a corregir, y el lazo se pasa. El límite de estabilidad sigue cerca de $g = 2$, pero el comportamiento bueno se termina mucho antes: para no superar un 5 % de sobrepico, la ganancia tiene que bajar a alrededor de 0,3 cuando la constante de tiempo del actuador $\tau_a$ iguala a la ventana, y a $T/(2\tau_a)$ cuando es varias veces mayor. La regla práctica es la de siempre: el ancho de banda del lazo, bien por debajo del polo más lento que tenga adentro.</p>
+
+<h2>Cuánto ruido entra</h2>
+
+<p>La detección síncrona deja pasar una banda de ruido de ancho $1/T$. Si el ruido del monitor tiene una densidad de amplitud $n_0$ (por raíz de hertz), el error de una medición es</p>
+
+$$\sigma_e = \frac{n_0}{\sqrt{T}} \qquad\Longrightarrow\qquad \sigma_m = \frac{\sigma_e}{s} = \frac{n_0}{\sqrt{T}\;\tfrac12 C_2\,d}\quad\text{(en radianes de bias)}.$$
+
+<p>Promediar más tiempo o usar un tono más grande mejoran la medición; la primera cuesta velocidad, la segunda cuesta portadora. Después, el lazo filtra: un integrador de ganancia $g$ deja pasar al bias</p>
+
+$$\sigma_\theta = \sigma_m\,\sqrt{\frac{g}{2-g}}.$$
+
+<p>Con ganancia baja el lazo promedia muchas mediciones y el ruido casi no llega. Con $g = 1$ pasa entero.</p>
+
+<p>Un ejemplo con los números del simulador: ruido del monitor 90 dB por debajo de la continua en 1 Hz, ventana de 16 ms, tonos del 1 % de $\Vpi$, señal con pulsos de Nyquist y pico de 0,6 $\Vpi$.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th></th><th class="num">Hijo</th><th class="num">Fase del padre</th></tr></thead>
+<tbody>
+<tr><td>Pendiente del detector</td><td class="num">$\tfrac12 C_2 d$</td><td class="num">$\tfrac12 C_1^2 d_1 d_2$</td></tr>
+<tr><td>Error de una medición</td><td class="num">0,14 % de $\Vpi$</td><td class="num">10°</td></tr>
+<tr><td>Ganancia</td><td class="num">0,05</td><td class="num">0,02</td></tr>
+<tr><td>Ancho de banda del lazo</td><td class="num">0,5 Hz</td><td class="num">0,2 Hz</td></tr>
+<tr><td>Ruido que queda en el bias</td><td class="num">0,02 % de $\Vpi$</td><td class="num">1°</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El error de una medición de fase lleva un factor $\sqrt2$ más que la fórmula de arriba: su referencia es el producto de los dos tonos, que tiene la mitad de potencia que un tono solo.</p>
+
+<p>La columna de la derecha muestra por qué el lazo de fase es el delicado. Su señal de error es de segundo orden en los tonos, y una sola medición es inservible: diez grados de error. Solo promediando cientos de ventanas —un lazo de fracciones de hertz— se llega al grado.</p>
+
+<h2>Cuánto se escapa la deriva</h2>
+
+<p>El integrador anula un corrimiento constante, pero no uno que sigue creciendo:</p>
+
+<ul>
+<li>Ante una <strong>rampa</strong> de pendiente $r$ (un cambio térmico sostenido), el lazo la sigue con un error fijo $\theta = r\,T/g$. Es lo que la deriva avanza en una constante de tiempo del lazo.</li>
+<li>Ante una deriva <strong>errática</strong>, de tipo camino aleatorio con intensidad $D$ (en unidades de bias por raíz de segundo), queda un error de $D\sqrt{T/(g\,(2-g))}$.</li>
+</ul>
+
+<p>Las dos cosas mejoran subiendo la ganancia. El ruido mejora bajándola. En el medio hay un óptimo.</p>
+
+<figure class="fig" id="fig-abc-compromiso">
+<figcaption><span class="rotulo">Figura 20.2</span> El error residual de un hijo en función de la ganancia del lazo, con los otros dos lazos quietos en su sitio. El ruido del detector empuja hacia ganancias bajas; la deriva, hacia ganancias altas. Achicá el tono y mirá cómo el óptimo se corre y el mínimo sube.</figcaption>
+</figure>
+
+<p>En la práctica, la deriva en régimen es tan lenta que el óptimo cae en ganancias muy bajas, y lo que termina fijando la ganancia no es la deriva sino <strong>cuánto se tolera esperar</strong> después de un evento. La solución habitual es tener dos juegos de ganancias: altas para adquirir, bajas para seguir.</p>
+
+<p>Si una rampa sostenida deja demasiado error, se agrega un segundo integrador en cascada, que estima la velocidad de la deriva y la anula, a costa de algo de sobrepico. Un término proporcional, en cambio, no cambia el error ante una rampa: la planta no tiene dinámica propia, y un proporcional-integral sigue siendo un lazo con un solo integrador. Solo aporta amortiguamiento cuando hay retardos.</p>
+
+<h2>Tres lazos sobre una medición</h2>
+
+<p>Los tres lazos comparten el monitor y se influyen. Cerca del punto de trabajo, lo que cada detector ve de cada error es</p>
+
+$$\begin{pmatrix} e_I \\ e_Q \\ e_\varphi \end{pmatrix} \approx \begin{pmatrix} \tfrac12 C_2\,d & \tfrac12 C_1^2\,d\,\cos\varphi & 0 \\ \tfrac12 C_1^2\,d\,\cos\varphi & \tfrac12 C_2\,d & 0 \\ 0 & 0 & -\tfrac12 C_1^2\,d^2 \end{pmatrix} \begin{pmatrix} \theta_I \\ \theta_Q \\ \varepsilon \end{pmatrix}.$$
+
+<p>En cuadratura, $\cos\varphi = 0$ y la matriz es diagonal: tres lazos independientes. Lejos de la cuadratura los hijos se ven entre sí, y con $\cos\varphi$ cerca de $\pm1$ el término cruzado es tan grande como el propio. A eso se suma que la ganancia del lazo de fase depende de dónde estén los hijos, y, con calefactores, que cada actuador mueve un poco a los vecinos.</p>
+
+<p>Las defensas son tres: darle a cada lazo una velocidad distinta (los hijos rápidos, la fase lenta, para que la fase trabaje sobre hijos ya asentados), cerrar los lazos en orden durante el arranque, y, donde hay acoplamiento térmico conocido, corregirlo con una matriz fija entre las órdenes y los actuadores.</p>
+
+<h2>Dónde puede terminar el lazo</h2>
+
+<p>La planta es periódica. Hay muchos puntos donde las tres señales de error valen cero y el lazo es estable. Solo algunos sirven.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Punto de equilibrio</th><th>Cuándo aparece</th><th>Qué se ve</th></tr></thead>
+<tbody>
+<tr><td>Nulos y +90°</td><td>El previsto.</td><td>Todo bien.</td></tr>
+<tr><td>Un hijo en el nulo vecino, y el padre en −90°</td><td>Arranque con el hijo a más de medio período del nulo previsto.</td><td>La constelación correcta, girada 180°. Válido: el lazo de fase eligió la cuadratura que compensa el signo del hijo.</td></tr>
+<tr><td>Un hijo en el pico</td><td>$C_2$ negativo con el signo del lazo pensado para $C_2$ positivo, o al revés.</td><td>Potencia de salida alta. Ese eje de la constelación queda plegado sobre sí mismo, encima de una portadora enorme.</td></tr>
+<tr><td>Los dos hijos en el pico y el padre cerca de 0° o de 180°</td><td>Arranque con los hijos cerca del pico y el padre lejos de la cuadratura.</td><td>Potencia media <em>mínima</em>: los hijos dejan pasar su portadora y el padre las cancela entre sí. El lazo de fase queda sin señal y no puede sacarlo de ahí.</td></tr>
+<tr><td>Un actuador en el tope</td><td>La deriva acumulada, o un punto de trabajo que cayó cerca del borde del rango.</td><td>Un monitor de bias pegado a 0 o a 100 %, y el error creciendo.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El cuarto caso merece una mirada, porque es un mínimo de potencia más profundo que el verdadero. Con los dos hijos en el pico, cada uno funciona como un modulador de intensidad y deja pasar una portadora grande. Si el padre las suma en contrafase, se cancelan, y la potencia media queda por debajo de la del punto de trabajo correcto. En el modelo aparece siempre que $C_1^2\,|\cos\varphi| > C_2$; con una señal de Nyquist de pico 0,6 $\Vpi$, eso es un padre a menos de 28° de 0° o de 180°. El simulador lo reproduce en su experimento «Enganche falso».</p>
+
+<p>No es una rareza. En simulaciones de este modelo, cerrando los tres lazos a la vez con los datos encendidos y sorteando el punto de partida —los hijos en cualquier lugar de su período, el padre en cualquier ángulo—, una fracción apreciable de los arranques termina ahí: <strong>entre uno de cada diez y uno de cada quince</strong> con una señal de Nyquist de pico 0,6 $\Vpi$, y siete de cada diez con una 16QAM sin filtrar del mismo pico, para la que la condición se cumple en un rango de fases mucho más ancho. Con los datos apagados durante el arranque, ninguno en cuatrocientos intentos; con el padre ubicado de antemano a menos de 20° de la cuadratura, tampoco. Y una vez adentro, las comprobaciones habituales no lo delatan: el segundo armónico tiene el signo correcto, la potencia media es baja y el error de fase medido es cero. Lo delata una prueba activa: mover un poco el padre. En el punto correcto la potencia media casi no cambia; en el falso, cambia mucho.</p>
+
+<p>Este equilibrio no aparece descrito en la literatura abierta que se revisó para estos apuntes: es un resultado del modelo. Pero explica bien por qué las secuencias de arranque publicadas hacen lo que hacen.</p>
+
+<p>El caso del actuador en el tope se resuelve saltando a un punto equivalente, y hay dos maneras. Saltar $4\Vpi$ en el hijo lleva exactamente al mismo nulo, pero exige un actuador con más de $4\Vpi$ de rango. Saltar $2\Vpi$ lleva al nulo vecino, que invierte el signo de ese eje: para que la señal no quede conjugada mientras el lazo de fase recorre 180°, hay que saltar <strong>el hijo y el padre a la vez</strong>. Bien coordinado, el receptor solo ve un cambio de signo global. Mal coordinado, son segundos fuera de servicio. Con calefactores el salto además no es instantáneo, y el lazo se congela mientras dura.</p>
+
+<h3>Cuando no hay nada que medir</h3>
+
+<p>Si se apaga el láser, o la señal cambia a un patrón que hace $C_2 = 0$, el detector deja de entregar información. Lo que queda no es solo ruido: cualquier <strong>fuga eléctrica del tono</strong> hacia la entrada del monitor, por chica que sea, es para el detector un error constante, y un integrador que integra un error constante se va en rampa. Con luz, esa fuga apenas corre el punto de equilibrio; sin luz, se lleva el bias. El lazo tiene que saber <strong>congelarse</strong>: sostener la última orden mientras la medición no sea confiable.</p>
+
+<p>El indicador no puede ser la potencia de salida. Un modulador bien polarizado y sin datos está <em>a oscuras</em> —esa es la idea del nulo—, y eso no es una falla. Sirven la señal de estado del láser, un monitor a la entrada del modulador y la línea del segundo armónico, que tiene que estar siempre que haya luz y tono.</p>
+
+<h2>El arranque</h2>
+
+<p>Con el bias en cualquier lado y varios equilibrios falsos posibles, el arranque no se deja librado a los lazos. Las secuencias publicadas varían, pero casi todas siguen este orden:</p>
+
+<ul>
+<li><strong>Conocer la planta.</strong> Con los drivers apagados o con un patrón de amplitud constante —para que $C_1 = C_2 = 1$ y no haya mínimos falsos—, barrer cada bias y anotar dónde están los mínimos y los máximos del monitor.</li>
+<li><strong>Enganche grueso.</strong> Llevar los hijos al mínimo elegido. Para ubicar el padre hay que correrlos un momento de ahí —con los hijos en el nulo y sin datos no pasa luz que dependa de la fase—, barrerlo, y dejarlo en el punto medio entre su máximo y su mínimo.</li>
+<li><strong>Cerrar los lazos de los hijos</strong>, con ganancia alta, y dejarlos asentarse.</li>
+<li><strong>Cerrar el lazo de fase.</strong></li>
+<li><strong>Encender los datos</strong>, avisarle al control la nueva ganancia del detector, verificar que los lazos siguen enganchados y bajar las ganancias a las de seguimiento.</li>
+<li><strong>Guardar</strong> los valores alcanzados como objetivo y como punto de partida del próximo arranque.</li>
+</ul>
+
+<p>Los controladores de laboratorio tardan entre 15 segundos y 3 minutos en completar todo esto. Los módulos, bastante menos, porque parten de valores calibrados en fábrica; la norma del IC-TROSA pide que cada orden al actuador se asiente en menos de 100 ms. Ese tiempo forma parte del tiempo de encendido del transmisor y del tiempo de cambio de canal.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>El DSP produce varios de los eventos que más le duelen a este lazo, y es el único que sabe cuándo van a ocurrir: silenciar la salida, cambiar de formato o de tasa, cambiar la excursión, aplicar o quitar una precompensación, emitir un patrón de prueba. Cada uno cambia $C_1$ y $C_2$ de golpe. La coordinación mínima es de tres mensajes: «voy a cambiar la señal, congelá», «ya cambié, estos son los nuevos valores», «seguí». Y la verificación mínima, del otro lado: después de cada cambio, mirar los seis monitores de bias y la potencia de salida antes de dar el transmisor por bueno. Buena parte de las fallas intermitentes de un transmisor coherente son un lazo de bias que quedó con la ganancia equivocada después de un cambio que nadie le avisó.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Cada lazo es un integrador a pasos. Su ganancia $g$ es la fracción del error que corrige por paso: constante de tiempo $T/g$, inestable por encima de 2.</li>
+<li>La ganancia real incluye la pendiente del detector, que depende de los datos ($C_2$), de la potencia y del tono. Si cambia de signo, el lazo huye al pico.</li>
+<li>Ganancia baja filtra el ruido del detector; ganancia alta sigue mejor la deriva y los eventos. El lazo de fase, con su señal de segundo orden, es el que obliga a ir despacio.</li>
+<li>Hay equilibrios falsos. El arranque se hace en orden, con la planta conocida, y el lazo se congela cuando no hay medición.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Un lazo con ventanas de 16 ms y ganancia 0,05. ¿Cuánto tarda en reducir un error a la décima parte?</summary>
+<div><p>Cada paso multiplica el error por 0,95. Hacen falta $\ln 0{,}1/\ln 0{,}95 = 45$ pasos: 0,72 segundos. Es $2{,}3\,\tau$, con $\tau = T/g = 0{,}32$ s.</p></div>
+</details>
+<details><summary>El mismo lazo, con una rampa térmica de 0,5 % de $\Vpi$ por segundo. ¿Qué error queda?</summary>
+<div><p>$r\,T/g = 0{,}5 \times 0{,}016/0{,}05 = 0{,}16$ % de $\Vpi$, constante mientras dure la rampa. Con ganancia 0,005 serían 1,6 %: fuera de tolerancia.</p></div>
+</details>
+<details><summary>El lazo de un hijo se calibró con $C_2 = 0{,}8$ y ganancia 1,2. Primero el DSP baja la excursión y $C_2$ pasa a 0,95. Después, además, la potencia óptica en el monitor sube un 50 % y nadie normaliza la señal de error. ¿Qué pasa en cada momento?</summary>
+<div><p>Tras el primer cambio la ganancia efectiva es $1{,}2 \times 0{,}95/0{,}8 = 1{,}43$: oscila más, pero es estable. Tras el segundo es $1{,}43 \times 1{,}5 = 2{,}14$: inestable. Trabajar con ganancias cercanas a 1 no deja margen para lo que la planta cambia por su cuenta.</p></div>
+</details>
+<details><summary>Después de un arranque en frío, la potencia de salida es más baja de lo normal, los tres errores medidos son cero y la constelación recibida es irreconocible. ¿Qué pudo pasar?</summary>
+<div><p>El equilibrio falso de la tabla: los dos hijos en el pico y el padre cancelando sus portadoras. La potencia media es mínima, los detectores de los hijos leen cero y el de la fase no tiene señal. La salida es rehacer el arranque en orden: primero ubicar los nulos de los hijos, después cerrar la fase.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/abc.js"></script>
+<script src="js/figs/cap20.js"></script>
+</body>
+</html>

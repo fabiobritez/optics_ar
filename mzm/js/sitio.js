@@ -9,7 +9,8 @@
     { id: 'III', titulo: 'El modulador' },
     { id: 'IV', titulo: 'El mundo real y el DSP' },
     { id: 'V', titulo: 'Profundizar' },
-    { id: 'VI', titulo: 'El panorama' }
+    { id: 'VI', titulo: 'El panorama' },
+    { id: 'VII', titulo: 'A fondo: el control de bias' }
   ];
 
   var CAPS = [
@@ -60,7 +61,25 @@
       foco: ['dsptx', 'dac', 'driver', 'laser', 'mod', 'rx', 'adc', 'dsprx'] },
     { n: 16, parte: 'VI', archivo: '16-frontera.html', titulo: 'Frontera',
       bajada: 'Hacia dónde va todo: película delgada de niobato, 1,6 T y más de 200 GBd.',
-      foco: ['dsptx', 'dac', 'driver', 'mod'] }
+      foco: ['dsptx', 'dac', 'driver', 'mod'] },
+    { n: 17, parte: 'VII', archivo: '17-abc-problema.html', titulo: 'ABC: qué hay que sostener',
+      bajada: 'Los seis puntos de trabajo de un modulador coherente, por qué se corren en cada plataforma y cuánto error tolera cada formato.',
+      foco: ['mod'] },
+    { n: 18, parte: 'VII', archivo: '18-abc-monitor.html', titulo: 'Lo que ve el fotodiodo monitor',
+      bajada: 'El modelo de la planta: la potencia media en función de los tres bias, y por qué a veces el monitor queda ciego.',
+      foco: ['mod'] },
+    { n: 19, parte: 'VII', archivo: '19-abc-tecnicas.html', titulo: 'Técnicas de detección',
+      bajada: 'Dither y detección síncrona, armónicos y batidos, y los métodos sin dither: qué mide cada uno y qué cuesta.',
+      foco: ['mod'] },
+    { n: 20, parte: 'VII', archivo: '20-abc-lazo.html', titulo: 'El lazo de control',
+      bajada: 'De la señal de error al actuador: integrador, ancho de banda, ruido, enganches falsos y secuencia de arranque.',
+      foco: ['mod'] },
+    { n: 21, parte: 'VII', archivo: '21-abc-modelo.html', titulo: 'Un modelo físico del controlador',
+      bajada: 'Cómo armar, bloque por bloque, un modelo para diseñar y probar un control de bias antes de tener el hardware.',
+      foco: ['dsptx', 'driver', 'mod'] },
+    { n: 22, parte: 'VII', archivo: '22-abc-simulador.html', titulo: 'Simulador de ABC',
+      bajada: 'Un modulador IQ con deriva, ruido y tres lazos cerrados, para experimentar con todo lo anterior.',
+      foco: ['mod'] }
   ];
 
   var CADENA = [

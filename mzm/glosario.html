@@ -20,7 +20,7 @@
 
 <dl class="glosario">
 <dt>ABC <span class="en">(automatic bias control)</span></dt>
-<dd>Lazo de control que mantiene cada interferómetro en su punto de trabajo. <a href="10-bias.html">Cap.&nbsp;10</a>.</dd>
+<dd>Lazo de control que mantiene cada interferómetro en su punto de trabajo. Resumen en el <a href="10-bias.html">cap.&nbsp;10</a>; desarrollo en los <a href="17-abc-problema.html">caps.&nbsp;17 a 22</a>.</dd>
 
 <dt>Anillo resonante <span class="en">(micro-ring)</span></dt>
 <dd>Guía cerrada sobre sí misma que atrapa la luz en resonancia. Modulador diminuto y eficiente, pero de banda óptica muy angosta y sensible a la temperatura. <a href="14-alternativas.html">Cap.&nbsp;14</a>.</dd>
@@ -33,6 +33,9 @@
 
 <dt>Bias</dt>
 <dd>Punto de trabajo de un MZM: el voltaje (o la fase) estático alrededor del cual se mueve la señal. Los tres con nombre son pico, cuadratura y nulo. <a href="05-mzm.html">Cap.&nbsp;5</a>.</dd>
+
+<dt>Calefactor <span class="en">(heater)</span></dt>
+<dd>Resistencia sobre un brazo del interferómetro que ajusta su fase por temperatura. Es el actuador de bias habitual en silicio y en niobato de película delgada: no deriva, pero su fase va con el cuadrado del voltaje, es lento y calienta a los vecinos. <a href="17-abc-problema.html">Cap.&nbsp;17</a>.</dd>
 
 <dt>CDM <span class="en">(coherent driver modulator)</span></dt>
 <dd>Driver y modulador IQ de doble polarización en un mismo encapsulado, normalizado por la OIF (HB-CDM). <a href="01-mapa.html">Cap.&nbsp;1</a>, <a href="11-medir.html">cap.&nbsp;11</a>. Tratado a fondo en el <a href="12-electrico.html">cap.&nbsp;12</a>.</dd>
@@ -49,11 +52,17 @@
 <dt>DCO, ACO</dt>
 <dd>Módulo coherente con el DSP adentro (interfaz digital) o sin él (interfaz analógica). <a href="15-industria.html">Cap.&nbsp;15</a>.</dd>
 
+<dt>Deriva de continua <span class="en">(DC drift)</span></dt>
+<dd>En niobato de litio, pérdida gradual del efecto de un voltaje de bias fijo, porque las cargas del cristal y de sus capas aislantes se redistribuyen y apantallan el campo. Obliga al lazo a aumentar el voltaje con el tiempo. <a href="17-abc-problema.html">Cap.&nbsp;17</a>.</dd>
+
 <dt>Desbalance I-Q</dt>
 <dd>Diferencia de ganancia entre los caminos I y Q. Vuelve rectangular la constelación. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
 
+<dt>Detección síncrona <span class="en">(lock-in)</span></dt>
+<dd>Multiplicar una señal por una referencia de frecuencia conocida y promediar: recupera, con signo, la amplitud de la componente a esa frecuencia y rechaza el resto. Es como el control de bias lee sus tonos piloto. <a href="19-abc-tecnicas.html">Cap.&nbsp;19</a>.</dd>
+
 <dt>Dither</dt>
-<dd>Tono piloto lento y de pequeña amplitud que se suma al bias para que el lazo de control pueda medir la pendiente de la curva. <a href="10-bias.html">Cap.&nbsp;10</a>.</dd>
+<dd>Tono piloto lento y de pequeña amplitud que se suma al bias para que el lazo de control pueda medir la pendiente de la curva. <a href="10-bias.html">Caps.&nbsp;10</a> y <a href="19-abc-tecnicas.html">19</a>.</dd>
 
 <dt>DML <span class="en">(directly modulated laser)</span></dt>
 <dd>Láser cuya corriente se modula con los datos. Sin modulador externo, con mucho chirp. <a href="14-alternativas.html">Cap.&nbsp;14</a>.</dd>
@@ -72,6 +81,9 @@
 
 <dt>EAM, EML</dt>
 <dd>Modulador de electroabsorción: un atenuador controlado por voltaje. Integrado con su láser es un EML, el transmisor habitual de detección directa. <a href="14-alternativas.html">Cap.&nbsp;14</a>.</dd>
+
+<dt>Enganche falso</dt>
+<dd>Punto de equilibrio estable del control de bias que no es el punto de trabajo correcto: un hijo en el pico, o los dos hijos en el pico con el padre cancelando sus portadoras. <a href="20-abc-lazo.html">Cap.&nbsp;20</a>.</dd>
 
 <dt>ENOB <span class="en">(effective number of bits)</span></dt>
 <dd>Resolución efectiva de un conversor, contando ruido y distorsión. De 4 a 6 bits en los DAC de alta velocidad.</dd>
@@ -93,6 +105,9 @@
 
 <dt>Factor de cresta / PAPR</dt>
 <dd>Cociente entre el pico y el valor eficaz de una señal (factor de cresta) o entre sus potencias (PAPR); en dB son el mismo número. Determina cuánta excursión media se puede usar. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
+
+<dt>Fotodiodo monitor <span class="en">(MPD)</span></dt>
+<dd>Fotodiodo que recibe una pequeña parte de la luz de salida del modulador y que el control lee despacio. Es el sensor del control de bias: lo que se usa de él es la potencia promediada sobre millones de símbolos. <a href="18-abc-monitor.html">Cap.&nbsp;18</a>.</dd>
 
 <dt>Hijo, padre</dt>
 <dd>En un modulador IQ, los dos MZM que modulan I y Q son los hijos; el interferómetro exterior que los combina a 90° es el padre. <a href="07-iq.html">Cap.&nbsp;7</a>.</dd>
@@ -136,6 +151,9 @@
 <dt>Pre-énfasis <span class="en">(DPE)</span></dt>
 <dd>Filtro digital que refuerza las frecuencias altas para compensar el pasabajos del DAC, el driver y el modulador. <a href="09-dsp.html">Cap.&nbsp;9</a>.</dd>
 
+<dt>Promedios $C_1$ y $C_2$</dt>
+<dd>Los dos números por los que la señal de datos entra en lo que ve el fotodiodo monitor: $C_1 = \mathbb{E}[\cos a]$ para los campos y $C_2 = \mathbb{E}[\cos 2a]$ para las potencias, con $a = \tfrac{\pi}{2}u/\Vpi$. $C_2$ fija la ganancia de los lazos de los hijos y puede cambiar de signo con la excursión. <a href="18-abc-monitor.html">Cap.&nbsp;18</a>.</dd>
+
 <dt>Push-pull</dt>
 <dd>Excitación de los dos brazos de un MZM con signos opuestos. Anula el chirp. <a href="05-mzm.html">Cap.&nbsp;5</a>.</dd>
 
@@ -147,6 +165,9 @@
 
 <dt>TFLN <span class="en">(thin-film lithium niobate)</span></dt>
 <dd>Niobato de litio en película delgada sobre aislante (también LNOI). <a href="08-real.html">Cap.&nbsp;8</a>, <a href="16-frontera.html">cap.&nbsp;16</a>.</dd>
+
+<dt>Tono piloto</dt>
+<dd>Véase <em>Dither</em>.</dd>
 
 <dt>Volterra, serie de</dt>
 <dd>Modelo general de un sistema no lineal con memoria: convoluciones con productos de muestras retrasadas. <a href="13-compensar.html">Cap.&nbsp;13</a>.</dd>

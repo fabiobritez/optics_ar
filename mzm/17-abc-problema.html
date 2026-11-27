@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABC: qué hay que sostener — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>ABC: qué hay que sostener</h1>
+
+<p>El <a href="10-bias.html">capítulo 10</a> contó el control automático de bias en una página: el punto de trabajo se corre, un tono piloto lo delata, un lazo lo corrige. Alcanza para ubicarse. No alcanza para diseñar uno, ni para depurarlo cuando el transmisor no cumple y alguien sospecha del bias. Esta parte abre ese capítulo en seis:</p>
+
+<ul>
+<li><strong>Este capítulo</strong>: el problema. Qué hay que sostener, por qué se mueve y con cuánta precisión hay que sostenerlo.</li>
+<li><a href="18-abc-monitor.html"><strong>Capítulo 18</strong></a>: el sensor. Qué ve, exactamente, un fotodiodo lento cuando por el modulador pasan datos. Es el modelo de la planta, en una sola ecuación.</li>
+<li><a href="19-abc-tecnicas.html"><strong>Capítulo 19</strong></a>: las técnicas para sacar de ahí una señal de error, con y sin tono piloto.</li>
+<li><a href="20-abc-lazo.html"><strong>Capítulo 20</strong></a>: el lazo. Ganancia, ancho de banda, ruido, enganches falsos, arranque.</li>
+<li><a href="21-abc-modelo.html"><strong>Capítulo 21</strong></a>: cómo se arma un modelo físico para diseñar el controlador antes de tener el hardware.</li>
+<li><a href="22-abc-simulador.html"><strong>Capítulo 22</strong></a>: un simulador para probar todo lo anterior.</li>
+</ul>
+
+<h2>El lazo completo, de un vistazo</h2>
+
+<figure>
+<div class="esquema desliza">
+<svg viewBox="0 0 760 290" role="img" aria-label="Lazo de control de bias: una pequeña parte de la luz de salida del modulador IQ va a un fotodiodo monitor; su señal se amplifica y digitaliza; un microcontrolador calcula las correcciones y tres conversores las aplican al bias del hijo I, al bias del hijo Q y a la fase del padre.">
+  <defs>
+    <marker id="m-luz17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-luz"/></marker>
+    <marker id="m-elec17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta-elec"/></marker>
+    <marker id="m-hilo17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta"/></marker>
+  </defs>
+  <!-- óptica -->
+  <path class="luz" d="M15 100H70C100 100 100 50 130 50H200"/>
+  <path class="luz" d="M70 100C100 100 100 150 130 150H200"/>
+  <path class="luz" d="M400 50H560C595 50 595 100 630 100H745" marker-end="url(#m-luz17)"/>
+  <path class="luz" d="M400 150H440"/>
+  <path class="luz" d="M500 150H560C595 150 595 100 630 100"/>
+  <path class="luz" d="M655 100C680 100 690 115 690 135V212" marker-end="url(#m-luz17)" style="stroke-width:1.25"/>
+  <rect class="caja foco" x="200" y="30" width="200" height="40" rx="8"/>
+  <text x="300" y="55" text-anchor="middle">MZM hijo I</text>
+  <rect class="caja foco" x="200" y="130" width="200" height="40" rx="8"/>
+  <text x="300" y="155" text-anchor="middle">MZM hijo Q</text>
+  <rect class="caja foco" x="440" y="134" width="60" height="32" rx="6"/>
+  <text x="470" y="155" text-anchor="middle">90°</text>
+  <text x="15" y="88">Láser</text>
+  <text x="700" y="88">Salida</text>
+  <text class="chico" x="698" y="170">toma del</text>
+  <text class="chico" x="698" y="184">1 al 5 %</text>
+  <!-- electrónica -->
+  <rect class="caja" x="630" y="218" width="120" height="46" rx="8"/>
+  <text x="690" y="238" text-anchor="middle">Fotodiodo</text>
+  <text class="chico" x="690" y="254" text-anchor="middle">monitor</text>
+  <rect class="caja" x="470" y="218" width="120" height="46" rx="8"/>
+  <text x="530" y="238" text-anchor="middle">Amplificador</text>
+  <text class="chico" x="530" y="254" text-anchor="middle">y conversor A/D</text>
+  <rect class="caja" x="250" y="218" width="180" height="46" rx="8"/>
+  <text x="340" y="238" text-anchor="middle">Microcontrolador</text>
+  <text class="chico" x="340" y="254" text-anchor="middle">errores y correcciones</text>
+  <rect class="caja" x="80" y="218" width="130" height="46" rx="8"/>
+  <text x="145" y="238" text-anchor="middle">3 conversores D/A</text>
+  <text class="chico" x="145" y="254" text-anchor="middle">bias más tono piloto</text>
+  <path class="hilo" d="M630 241H592" marker-end="url(#m-hilo17)"/>
+  <path class="hilo" d="M470 241H432" marker-end="url(#m-hilo17)"/>
+  <path class="hilo" d="M250 241H212" marker-end="url(#m-hilo17)"/>
+  <!-- actuadores -->
+  <path class="elec" d="M105 218V100H300V72" marker-end="url(#m-elec17)"/>
+  <path class="elec" d="M145 218V192H300V172" marker-end="url(#m-elec17)"/>
+  <path class="elec" d="M185 218V204H470V168" marker-end="url(#m-elec17)"/>
+  <text class="rot" x="312" y="92">Bias I</text>
+  <text class="rot" x="312" y="188">Bias Q</text>
+  <text class="rot" x="482" y="188">Fase</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 17.1</span> El control de bias de un modulador IQ. La planta es el modulador; el sensor, un fotodiodo lento que mira una fracción de la salida; el controlador, firmware en un microcontrolador; los actuadores, tres voltajes (o tres calefactores). Un módulo de doble polarización tiene esto dos veces.</figcaption>
+</figure>
+
+<p>Es un lazo de control como cualquier otro de los que viste en la carrera, con cuatro particularidades que ocupan los capítulos que siguen:</p>
+
+<ul>
+<li>La <strong>planta</strong> es fuertemente no lineal y periódica: tiene infinitos puntos de equilibrio, y no todos son el bueno.</li>
+<li>El <strong>sensor</strong> no mide lo que se quiere controlar. Mide una potencia promedio, que en el punto de trabajo correcto es plana: su pendiente es cero.</li>
+<li>La <strong>ganancia</strong> de la planta depende de la señal de datos que tu DSP decide transmitir, y puede cambiar de signo.</li>
+<li>Son <strong>tres lazos acoplados</strong> sobre una sola medición.</li>
+</ul>
+
+<h2>Seis puntos de trabajo</h2>
+
+<p>Por cada polarización hay que sostener tres cosas: el bias del hijo I en su nulo, el del hijo Q en el suyo, y la fase del padre en 90°. Con dos polarizaciones son seis lazos. Para hablar de errores hace falta fijar unidades, y en toda esta parte van a ser estas:</p>
+
+<ul>
+<li><strong>Error de un hijo</strong>: cuánto se apartó su bias del nulo, como porcentaje de $\Vpi$. Con 100 % el hijo está en el pico; con 200 %, en el nulo siguiente. En las fórmulas aparece como el ángulo $\theta = \dfrac{\pi}{2}\dfrac{\delta V}{\Vpi}$, de modo que el campo del hijo es $\sin(a + \theta)$, con $a = \dfrac{\pi}{2}\dfrac{u}{\Vpi}$ la señal de datos. Un 1 % de $\Vpi$ es $\theta = 0{,}0157$ rad.</li>
+<li><strong>Error de fase del padre</strong>: $\varepsilon$, en grados, con $\varphi = 90° + \varepsilon$.</li>
+</ul>
+
+$$\frac{\Eout}{\Ein} = \frac12\Big[\sin(a_I + \theta_I) + \e^{\j(90° + \varepsilon)}\,\sin(a_Q + \theta_Q)\Big]$$
+
+<p>El control tiene que llevar $\theta_I$, $\theta_Q$ y $\varepsilon$ a cero y dejarlos ahí.</p>
+
+<h3>Hay más de un cero</h3>
+
+<p>La curva del Mach-Zehnder es periódica. Cada hijo tiene un nulo cada $2\Vpi$, y dos nulos vecinos no son iguales: en uno el campo es $\sin a$ y en el siguiente $-\sin a$. El eje correspondiente de la constelación queda invertido. El padre, por su parte, tiene dos cuadraturas, $+90°$ y $-90°$, y pasar de una a otra invierte el eje Q. Invertir <em>un solo</em> eje espeja la constelación: la señal queda conjugada y su espectro, dado vuelta. Invertir los dos es un simple giro de 180°.</p>
+
+<p>Los acuerdos de la OIF lo tratan como una elección explícita. En el subconjunto óptico integrado IC-TROSA, el punto objetivo de cada interferómetro se configura entre «Min 1», «Min 2», «Quad 1», «Quad 2» y otros, definidos como el primer o segundo mínimo o cuadratura que aparece al aumentar el bias. El receptor puede acomodarse a cualquiera de las combinaciones, pero tu DSP de transmisión no siempre: una precompensación de dispersión o un preénfasis calculados para un signo dejan de servir con el otro.</p>
+
+<h3>Lazos que acompañan</h3>
+
+<p>Alrededor de los seis lazos de bias suele haber otros más simples que usan los mismos fotodiodos: el balance de potencia entre las polarizaciones X e Y (la norma pide menos de 1,5 dB de diferencia) y la potencia total de salida, que se ajustan con atenuadores o amplificadores ópticos.</p>
+
+<h2>Por qué se corre: cada plataforma a su manera</h2>
+
+<p>Un Mach-Zehnder compara dos caminos ópticos. Su punto de trabajo es una diferencia de fase</p>
+
+$$\Delta\phi = \frac{2\pi}{\lambda}\,\Delta(n\,L),$$
+
+<p>y se mueve con cualquier cosa que cambie el índice o la longitud de un brazo <em>respecto del otro</em>. Dos consecuencias generales, antes de entrar en materiales:</p>
+
+<ul>
+<li><strong>Lo que importa son las diferencias.</strong> En un interferómetro simétrico, un cambio uniforme de temperatura casi no mueve el bias. Lo mueve un <em>gradiente</em>: un driver que calienta más un brazo que el otro, un calefactor vecino. En silicio, una décima de grado de diferencia entre brazos de 2 mm son unos 8° de fase.</li>
+<li><strong>Cambiar de canal lo mueve todo.</strong> Si los brazos de un modulador de silicio difieren en longitud aunque sea 1 µm, sintonizar el láser de un extremo al otro de la banda C corre la fase unos 20°. Cada cambio de canal obliga a volver a enganchar los lazos.</li>
+</ul>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Plataforma</th><th>Con qué se ajusta el bias</th><th>Qué lo corre</th><th>Escala de tiempo</th></tr></thead>
+<tbody>
+<tr><td>Niobato de litio clásico</td><td>Voltaje sobre electrodos de continua. Fase lineal con el voltaje.</td><td>Deriva de continua (cargas que apantallan el campo), temperatura.</td><td>Minutos a años</td></tr>
+<tr><td>Niobato de película delgada</td><td>Casi siempre calefactores; el electrodo de continua deriva demasiado.</td><td>Con electrodo: relajación muy fuerte. Con calefactor: solo gradientes térmicos.</td><td>Milisegundos a horas (electrodo)</td></tr>
+<tr><td>Silicio</td><td>Calefactores. Fase proporcional a la potencia, es decir, al cuadrado del voltaje.</td><td>Gradientes térmicos, calefactores vecinos, cambio de canal.</td><td>Milisegundos a minutos</td></tr>
+<tr><td>Fosfuro de indio</td><td>Electrodos de fase con tensión inversa o con corriente. Respuesta no lineal, con algo de absorción.</td><td>Temperatura (corre el borde de absorción). Necesita control térmico activo.</td><td>La del control térmico</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Niobato de litio: el voltaje que deja de hacer efecto</h3>
+
+<p>Es el caso mejor estudiado y el que le dio mala fama al bias. Entre el electrodo y la guía hay una capa aislante, y tanto ella como el cristal conducen un poco. Al aplicar un escalón de voltaje, en el primer instante el campo se reparte entre las capas según sus <em>capacidades</em>; con el tiempo las cargas migran y el reparto pasa a ser el de sus <em>resistencias</em>. Para la guía, el efecto es que el mismo voltaje va perdiendo fuerza:</p>
+
+$$V_{\text{efectivo}}(t) = V_0\,\Big[r + (1-r)\,\e^{-t/\tau}\Big],$$
+
+<p>con $r$ la fracción que queda al final y $\tau$ una constante de tiempo que depende exponencialmente de la temperatura (ley de Arrhenius, con energías de activación de alrededor de 1 eV). Es un modelo de circuito RC de dos capas, y es una simplificación: las mediciones muestran varios mecanismos superpuestos, con constantes de tiempo distintas, de modo que la deriva real crece más bien como el logaritmo del tiempo.</p>
+
+<figure class="fig" id="fig-abc-deriva">
+<figcaption><span class="rotulo">Figura 17.2</span> Deriva de continua en niobato de litio, con el modelo de dos capas. A la izquierda, la fracción del voltaje aplicado que sigue actuando sobre la guía. A la derecha, el voltaje que tiene que ir poniendo el lazo para sostener el mismo punto. La temperatura acelera todo: lo que a 25 °C tarda días, a 70 °C tarda media hora.</figcaption>
+</figure>
+
+<p>Los números de las mediciones clásicas (moduladores de 10 Gb/s de los años noventa, con $\Vpi \approx 3{,}5$ V) dan la escala:</p>
+
+<ul>
+<li>A 70 °C, la relajación medida tiene una constante de 16 a 18 minutos y mueve el punto de trabajo del orden de un $\Vpi$ entero. (El modelo de la figura, con una sola constante de tiempo, da unos 30 minutos a esa temperatura: el mismo orden.)</li>
+<li>A temperatura de operación, la extrapolación a 25 años lleva el voltaje necesario de 3,5 V a unos 7 V.</li>
+<li>La deriva térmica, aparte, corre el punto entre 2 y 5 V al pasar de 0 a 70 °C.</li>
+</ul>
+
+<p>De ahí salen dos requisitos de diseño. El actuador necesita mucho más rango que $2\Vpi$, para acompañar la deriva durante toda la vida útil. Y si aun así llega al tope, tiene que saltar a un punto equivalente, uno o dos nulos más allá —un <em>reset</em>—. Un salto mal hecho interrumpe el tráfico; el capítulo 20 muestra cómo hacerlo bien.</p>
+
+<h3>Película delgada, silicio, fosfuro de indio</h3>
+
+<p>En <strong>niobato de película delgada</strong> el mismo fenómeno es bastante peor: la respuesta electro-óptica se relaja en escalas que van de milisegundos a horas, y además no es igual a unos kilohertz que en continua. Eso último es una trampa para el control: un tono piloto aplicado sobre ese electrodo «ve» una pendiente distinta de la que tiene el bias. Por eso los moduladores IQ de película delgada publicados, incluido el que demostró 1,6 Tb/s con una sola portadora, ponen el bias con <strong>calefactores</strong>: seis, uno por punto de trabajo.</p>
+
+<p>Un calefactor no deriva, pero tiene su carácter:</p>
+
+<ul>
+<li>La fase óptica que agrega es proporcional a la <strong>potencia</strong> disipada, $\Delta\phi = \pi P/P_\pi$ con $P = V^2/R$ (en las unidades de esta parte, $\theta = \Delta\phi/2$). En voltaje, la respuesta es cuadrática: casi nula cerca de cero y fuerte arriba. Un controlador que trabaje en voltaje ve una ganancia que cambia con el punto de trabajo.</li>
+<li>Solo empuja en un sentido: no existe la potencia negativa. Por eso se pone un calefactor en cada brazo.</li>
+<li>Es un filtro pasabajos. En silicio, la constante de tiempo va de unos pocos microsegundos a decenas, según el diseño (cortes de entre 3 y 130 kHz). Un tono piloto cerca de ese corte llega atenuado y atrasado.</li>
+<li>Consume siempre: unos 20 a 25 mW para una fase de $\pi$ en silicio, bastante más en película delgada.</li>
+<li>Calienta a los vecinos. El calefactor del hijo I mueve un poco el bias del hijo Q.</li>
+</ul>
+
+<p>En <strong>fosfuro de indio</strong> el bias se ajusta con secciones de fase polarizadas en inversa, cuya respuesta no es lineal y viene acompañada de absorción. Todo el chip depende de la temperatura a través del borde de absorción del material, así que trabaja sobre un enfriador termoeléctrico; la estabilidad del bias pasa a ser, en buena parte, la de ese control térmico.</p>
+
+<div class="nota clave">
+<span class="rotulo">Idea clave</span>
+<p>La deriva física es <strong>lenta</strong>: milivolts por hora en niobato, la velocidad de los cambios térmicos en silicio. Un lazo de bias no necesita ser rápido para seguirla. Lo que exige velocidad son los <strong>eventos</strong>: el arranque, un cambio de canal, un cambio de formato o de potencia. En esos momentos el punto de trabajo puede estar en cualquier lado.</p>
+</div>
+
+<h2>Cuánto error se tolera</h2>
+
+<h3>Los hijos: portadora residual</h3>
+
+<p>Si un hijo se aparta del nulo, su campo deja de tener promedio cero. Para errores chicos, $\sin(a + \theta) \approx \sin a + \theta\cos a$: a la señal se le suma un término que no cambia de signo con los datos. Es una <strong>portadora residual</strong>, un tono en la frecuencia del láser.</p>
+
+<p>La norma la limita comparándola con la potencia de la señal. Con excursión moderada, la cuenta es directa: el campo de señal de cada hijo vale $a$, el de la portadora vale $\theta$, y los dos están en las mismas unidades. Entonces</p>
+
+$$\frac{P_{\text{portadora}}}{P_{\text{señal}}} \;\approx\; \frac{\delta_I^2 + \delta_Q^2}{2\,u_{\text{ef}}^2},$$
+
+<p>con $\delta$ el error de bias de cada hijo y $u_{\text{ef}}$ el valor eficaz de la señal de un hijo, todo en volts o todo en fracciones de $\Vpi$. <strong>El error de bias se compara con la excursión eficaz</strong>, que en un transmisor coherente es chica: una señal con pulsos de Nyquist y pico de 0,5 $\Vpi$ tiene un valor eficaz de apenas 0,18 $\Vpi$. Con un 1 % de error en un hijo, la portadora queda en −28 dB.</p>
+
+<p>Los acuerdos 400ZR, 800ZR y 1600ZR piden:</p>
+
+<ul>
+<li>portadora residual media de <strong>−26 dB</strong> o menos respecto de la señal;</li>
+<li>hasta <strong>−20 dB</strong> de valor instantáneo, promediado en menos de 1 µs. Ese margen existe para el tono piloto del propio control;</li>
+<li>error de cuadratura de <strong>±5°</strong> como máximo.</li>
+</ul>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Señal de cada hijo</th><th class="num">Pico 0,3 $\Vpi$</th><th class="num">0,5 $\Vpi$</th><th class="num">0,7 $\Vpi$</th><th class="num">0,9 $\Vpi$</th></tr></thead>
+<tbody>
+<tr><td>Con pulsos de Nyquist (casi gaussiana)</td><td class="num">0,8 %</td><td class="num">1,3 %</td><td class="num">1,8 %</td><td class="num">2,4 %</td></tr>
+<tr><td>64QAM sin filtrar</td><td class="num">1,4 %</td><td class="num">2,5 %</td><td class="num">3,7 %</td><td class="num">5,2 %</td></tr>
+<tr><td>16QAM sin filtrar</td><td class="num">1,6 %</td><td class="num">2,9 %</td><td class="num">4,4 %</td><td class="num">6,6 %</td></tr>
+</tbody>
+<caption>Error de bias de un hijo, en % de $\Vpi$, que produce por sí solo −26 dB de portadora residual (el otro hijo, perfecto). Calculado con el modelo del capítulo siguiente. Si los dos hijos se equivocan igual, a cada uno le toca un 30 % menos.</caption>
+</table>
+</div>
+
+<p>La fila que cuenta es la primera: las señales reales llevan filtro de pulso, y con conformación probabilística tienen todavía más factor de cresta, lo que deja el margen en torno al <strong>1 % de $\Vpi$</strong>. Con un $\Vpi$ de continua de 6 V son 60 mV; con un calefactor, menos de 2° de fase óptica.</p>
+
+<h3>El padre: una imagen conjugada</h3>
+
+<p>Un error de cuadratura mezcla I con Q. Escribiendo la señal como $s = s_I + \j s_Q$, la salida con error $\varepsilon$ es</p>
+
+$$E \;\propto\; \cos\!\tfrac{\varepsilon}{2}\;s \;-\; \j\,\sin\!\tfrac{\varepsilon}{2}\;s^{*}$$
+
+<p>(salvo un giro común, que la recuperación de portadora del receptor absorbe). A la señal se le suma una copia <em>conjugada</em> de sí misma, de amplitud relativa $\tan(\varepsilon/2)$. Como interferencia, equivale a una relación señal a ruido de $\cot^2(\varepsilon/2) \approx 4/\varepsilon^2$.</p>
+
+<figure class="fig" id="fig-abc-const">
+<figcaption><span class="rotulo">Figura 17.3</span> Lo que le hace cada error a la constelación. El error de un hijo corre todos los puntos hacia un lado: aparece la portadora residual, que es el promedio de la constelación. El error de fase del padre inclina un eje respecto del otro. Con excursiones grandes se nota además que los puntos externos se corren menos que los internos.</figcaption>
+</figure>
+
+<h3>Qué cuesta</h3>
+
+<p>Si el receptor no hace nada al respecto, cada error actúa como un ruido más, que pone un techo a la relación señal a ruido:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Error</th><th class="num">Techo de SNR</th><th class="num">Penalidad en 16QAM</th><th class="num">Penalidad en 64QAM</th></tr></thead>
+<tbody>
+<tr><td>Portadora residual de −34 dB</td><td class="num">34 dB</td><td class="num">0,03 dB</td><td class="num">0,1 dB</td></tr>
+<tr><td>Portadora residual de −26 dB (el límite)</td><td class="num">26 dB</td><td class="num">0,2 dB</td><td class="num">0,8 dB</td></tr>
+<tr><td>Portadora residual de −20 dB</td><td class="num">20 dB</td><td class="num">0,9 dB</td><td class="num">5 dB</td></tr>
+<tr><td>Cuadratura: 2°</td><td class="num">35 dB</td><td class="num">0,02 dB</td><td class="num">0,1 dB</td></tr>
+<tr><td>Cuadratura: 5° (el límite)</td><td class="num">27 dB</td><td class="num">0,2 dB</td><td class="num">0,6 dB</td></tr>
+<tr><td>Cuadratura: 10°</td><td class="num">21 dB</td><td class="num">0,7 dB</td><td class="num">3,2 dB</td></tr>
+</tbody>
+<caption>Penalidad estimada tratando el error como ruido gaussiano, en el umbral del corrector de errores (SNR requerida de 12,7 dB para 16QAM y 18,4 dB para 64QAM). Es una cota: un receptor que compense parte del error pierde menos.</caption>
+</table>
+</div>
+
+<p>La lectura es la de siempre: lo que a 16QAM le cuesta dos décimas, a 64QAM le cuesta casi un decibel. Los formatos densos, que son los del 1,6 T y los del 3,2 T, son los que vuelven exigente al bias.</p>
+
+<h3>¿No lo arregla el receptor?</h3>
+
+<p>En parte, y conviene saber qué parte.</p>
+
+<ul>
+<li><strong>El error de cuadratura estático, sí</strong>, si el receptor tiene un ecualizador que trate por separado $s$ y $s^{*}$ (un ecualizador real de 4×4 en lugar de uno complejo de 2×2) y lo aplica después de compensar la dispersión y de recuperar la portadora. Un ecualizador complejo común no puede: la imagen conjugada no es una operación lineal sobre $s$.</li>
+<li><strong>La portadora residual, en principio también</strong>: después de corregir la frecuencia y la fase, es una constante que se podría restar. Pero ya gastó potencia del transmisor y puede confundir a los estimadores de frecuencia y de fase que trabajan a ciegas.</li>
+<li><strong>Lo que varía, solo si el receptor lo sigue.</strong> El tono piloto y la deriva cambian en milisegundos o más: tiempo de sobra para un ecualizador que se adapta símbolo a símbolo. Pero las correcciones de desbalance entre I y Q suelen actualizarse mucho más despacio, o quedar fijas.</li>
+<li><strong>La norma no deja contar con nada de esto.</strong> Los límites de −26 dB y ±5° son requisitos del transmisor, porque el receptor puede ser de otro fabricante.</li>
+</ul>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Los lazos de bias no corren en el ASIC del DSP sino en el microcontrolador del módulo o del subconjunto óptico. En el IC-TROSA la norma lo dice sin vueltas: no hay contactos de bias hacia afuera, y el control lo ejecutan algoritmos propios del fabricante en el microcontrolador interno. Pero el resultado se ve desde afuera. La interfaz de gestión de los módulos coherentes (C-CMIS) expone seis monitores de bias —X/I, X/Q, Y/I, Y/Q, fase X y fase Y—, cada uno de 16 bits, expresados como porcentaje del rango del actuador. Cuando un transmisor se porta raro, esos seis números son lo primero que conviene mirar: un monitor pegado a un extremo, o que serrucha, cuenta casi toda la historia.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Por polarización hay tres puntos de trabajo: dos nulos y una cuadratura. Cada uno tiene más de una solución, y no todas dejan la señal con el mismo signo.</li>
+<li>El bias se corre por diferencias entre brazos: cargas que migran en el niobato, gradientes térmicos en silicio, cambios de canal en todos. La deriva es lenta; los eventos, no.</li>
+<li>El error de un hijo se compara con la excursión eficaz de la señal y aparece como portadora residual: el límite de −26 dB deja alrededor de un 1 % de $\Vpi$. El error del padre crea una imagen conjugada: 5° son un techo de 27 dB.</li>
+<li>Con 64QAM esos límites ya cuestan casi un decibel. El receptor puede corregir una parte, pero la norma se lo exige al transmisor.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>Tu señal tiene un valor eficaz de 0,15 $\Vpi$ por hijo. Los dos hijos tienen un error de bias de 1 % de $\Vpi$. ¿Cumple el límite de portadora?</summary>
+<div><p>$(0{,}01^2 + 0{,}01^2)/(2 \times 0{,}15^2) = 4{,}4 \times 10^{-3}$, que son −23,5 dB. No cumple. Con esa excursión, cada hijo tiene que estar dentro del 0,75 %.</p></div>
+</details>
+<details><summary>Un colega propone bajar la excursión a la mitad para ganar linealidad. ¿Qué le pasa al requisito de bias?</summary>
+<div><p>Se vuelve el doble de estricto en volts. La portadora que deja un error de bias dado no cambia; la señal con la que se compara bajó 6 dB. El mismo error que daba −26 dB ahora da −20 dB.</p></div>
+</details>
+<details><summary>El hijo I se enganchó en el nulo vecino al previsto. ¿Qué ve el receptor, y por qué puede no notarlo nadie?</summary>
+<div><p>Si solo cambió el signo de I, ve $-s^{*}$: la constelación espejada, con el espectro dado vuelta. La recuperación de portadora corrige giros, no espejos; hay que detectarlo con los pilotos y conjugar en el DSP, y cualquier cosa que el transmisor haya calculado para un sentido —una precompensación de dispersión— queda al revés. Puede no notarlo nadie por otra razón: con un control de tonos piloto, el lazo de fase se va solo a la otra cuadratura, que invierte también Q (capítulo 20). Invertidos los dos ejes, queda un giro de 180° que el receptor absorbe sin enterarse.</p></div>
+</details>
+<details><summary>¿Por qué un cambio uniforme de 20 °C mueve poco el bias de un Mach-Zehnder simétrico, y un driver mal ubicado lo mueve mucho?</summary>
+<div><p>El punto de trabajo es una <em>diferencia</em> de fase entre brazos. Si los dos brazos se calientan igual y miden lo mismo, la diferencia no cambia. El driver calienta más el brazo que tiene cerca: crea un gradiente, que es justo lo que el interferómetro mide.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/abc.js"></script>
+<script src="js/figs/cap17.js"></script>
+</body>
+</html>

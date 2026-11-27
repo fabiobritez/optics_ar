@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un modelo físico del controlador — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Un modelo físico del controlador</h1>
+
+<p>Un control de bias se diseña casi siempre antes de tener el hardware, y se depura casi siempre sin poder ver lo que pasa adentro. Para las dos cosas hace falta un modelo: un programa que se comporte como el modulador, el monitor y la electrónica, contra el cual se pueda cerrar el lazo, romperlo a propósito y medir lo que en el laboratorio no se puede medir. Este capítulo arma ese modelo bloque por bloque y dice de dónde sale cada número. El código está en el repositorio, listo para correr.</p>
+
+<h2>Tres niveles, tres escalas de tiempo</h2>
+
+<p>La dificultad de simular un control de bias es de escalas. Entre un símbolo y la deriva hay catorce órdenes de magnitud:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Fenómeno</th><th class="num">Duración típica</th></tr></thead>
+<tbody>
+<tr><td>Un símbolo a 236 GBd</td><td class="num">4 ps</td></tr>
+<tr><td>Un período del tono piloto</td><td class="num">0,1 a 1 ms</td></tr>
+<tr><td>Una ventana de promediado</td><td class="num">10 a 100 ms</td></tr>
+<tr><td>La respuesta del lazo</td><td class="num">0,1 a 10 s</td></tr>
+<tr><td>La deriva</td><td class="num">minutos a años</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Simular un segundo de lazo símbolo por símbolo serían doscientos mil millones de símbolos. No se hace así. Se usan tres modelos, cada uno para lo suyo:</p>
+
+<ul>
+<li><strong>De forma de onda.</strong> Simula el campo óptico muestra por muestra, con los datos reales, el filtro de pulso, el driver y la curva del modulador. Alcanza para unos microsegundos. No sirve para el lazo, pero es el que <em>calcula los parámetros</em> de los otros: los promedios $C_1$ y $C_2$, el ruido que los datos dejan en la banda del monitor, la penalidad de un error de bias.</li>
+<li><strong>Promediado.</strong> Reemplaza los datos por sus promedios y simula solo lo lento: los tonos, el monitor, el conversor, los lazos, la deriva. Su paso de tiempo es una muestra del monitor. Es el modelo de esta parte y el de este capítulo. Conserva la no linealidad de la planta, así que sirve para el arranque, los enganches falsos y los cambios de excursión.</li>
+<li><strong>Linealizado.</strong> Cerca del punto de trabajo, la planta es una matriz y cada lazo un integrador: las fórmulas del capítulo 20. Da la estabilidad, el ruido residual y el error de seguimiento sin simular nada, y solo vale mientras los errores sean chicos.</li>
+</ul>
+
+<p>La regla de uso: diseñar con el linealizado, verificar con el promediado, y usar el de forma de onda para alimentar a los otros dos y para comprobar, una vez, que el promediado no miente.</p>
+
+<h2>Los bloques</h2>
+
+<figure>
+<div class="esquema desliza">
+<svg viewBox="0 0 760 330" role="img" aria-label="Diagrama de bloques del modelo: la deriva se suma a la posición del actuador; la planta convierte los tres errores en potencia media; el fotodiodo agrega ruido; siguen el amplificador, el conversor analógico-digital, la detección síncrona, los integradores, la suma de los tonos, el conversor digital-analógico y el actuador, que cierra el lazo.">
+  <defs>
+    <marker id="m-h21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="punta"/></marker>
+  </defs>
+  <!-- fila de arriba: lo físico -->
+  <rect class="caja" x="20" y="18" width="80" height="34" rx="8"/>
+  <text x="60" y="40" text-anchor="middle">Deriva</text>
+  <circle class="caja" cx="60" cy="100" r="13"/>
+  <text x="60" y="105" text-anchor="middle">+</text>
+  <path class="hilo" d="M60 52V85" marker-end="url(#m-h21)"/>
+  <rect class="caja foco" x="120" y="78" width="130" height="44" rx="8"/>
+  <text x="185" y="97" text-anchor="middle">Planta</text>
+  <text class="chico" x="185" y="113" text-anchor="middle">potencia media</text>
+  <rect class="caja" x="290" y="78" width="120" height="44" rx="8"/>
+  <text x="350" y="97" text-anchor="middle">Fotodiodo</text>
+  <text class="chico" x="350" y="113" text-anchor="middle">corriente + ruido</text>
+  <rect class="caja" x="450" y="78" width="120" height="44" rx="8"/>
+  <text x="510" y="97" text-anchor="middle">Amplificador</text>
+  <text class="chico" x="510" y="113" text-anchor="middle">ganancia y filtro</text>
+  <rect class="caja" x="610" y="78" width="130" height="44" rx="8"/>
+  <text x="675" y="97" text-anchor="middle">Conversor A/D</text>
+  <text class="chico" x="675" y="113" text-anchor="middle">bits y muestreo</text>
+  <path class="hilo" d="M73 100H118" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M250 100H288" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M410 100H448" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M570 100H608" marker-end="url(#m-h21)"/>
+  <!-- entradas desde arriba -->
+  <text class="chico" x="185" y="32" text-anchor="middle">datos del DSP: C₁, C₂</text>
+  <path class="hilo" d="M185 40V76" marker-end="url(#m-h21)"/>
+  <text class="chico" x="350" y="32" text-anchor="middle">disparo, datos, láser</text>
+  <path class="hilo" d="M350 40V76" marker-end="url(#m-h21)"/>
+  <text class="chico" x="510" y="32" text-anchor="middle">ruido propio</text>
+  <path class="hilo" d="M510 40V76" marker-end="url(#m-h21)"/>
+  <!-- fila de abajo: el firmware -->
+  <rect class="caja" x="600" y="208" width="140" height="44" rx="8"/>
+  <text x="670" y="227" text-anchor="middle">Detección síncrona</text>
+  <text class="chico" x="670" y="243" text-anchor="middle">tres correlaciones</text>
+  <rect class="caja" x="440" y="208" width="120" height="44" rx="8"/>
+  <text x="500" y="227" text-anchor="middle">Integradores</text>
+  <text class="chico" x="500" y="243" text-anchor="middle">tres ganancias</text>
+  <circle class="caja" cx="395" cy="230" r="13"/>
+  <text x="395" y="235" text-anchor="middle">+</text>
+  <rect class="caja" x="250" y="208" width="110" height="44" rx="8"/>
+  <text x="305" y="227" text-anchor="middle">Conversor D/A</text>
+  <text class="chico" x="305" y="243" text-anchor="middle">bits y rango</text>
+  <rect class="caja" x="100" y="208" width="110" height="44" rx="8"/>
+  <text x="155" y="227" text-anchor="middle">Actuador</text>
+  <text class="chico" x="155" y="243" text-anchor="middle">ley y retardo</text>
+  <path class="hilo" d="M675 122V206" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M600 230H562" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M440 230H410" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M382 230H362" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M250 230H212" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M100 230H60V115" marker-end="url(#m-h21)"/>
+  <!-- tonos -->
+  <rect class="caja" x="350" y="284" width="90" height="34" rx="8"/>
+  <text x="395" y="306" text-anchor="middle">Tonos</text>
+  <path class="hilo" d="M395 284V245" marker-end="url(#m-h21)"/>
+  <path class="hilo" d="M440 301H670V254" stroke-dasharray="4 4" marker-end="url(#m-h21)"/>
+  <text class="chico" x="555" y="295" text-anchor="middle">referencias</text>
+  <text class="rot" x="70" y="170">Bias</text>
+  <text class="rot" x="716" y="170" text-anchor="middle">Muestras</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 21.1</span> El modelo. La fila de arriba es física: hay que medirla o estimarla. La de abajo es el firmware: en el modelo se pone el mismo código que va a correr en el microcontrolador.</figcaption>
+</figure>
+
+<p>Cada bloque es una ecuación corta y un puñado de parámetros. Lo que sigue es qué poner en cada uno y de dónde sacarlo.</p>
+
+<h3>Los datos</h3>
+
+<p>Entran por dos números, $C_1 = \mathbb{E}[\cos a]$ y $C_2 = \mathbb{E}[\cos 2a]$ (capítulo 18). Se obtienen promediando sobre las muestras que el DSP manda al conversor, pasadas por la ganancia del driver y divididas por $\Vpi$. Si el driver comprime, hay que aplicarle su curva antes de promediar. Para una primera vuelta alcanza con suponer una gaussiana: $C_2 = \e^{-(\pi\sigma/\Vpi)^2/2}$ y $C_1 = C_2^{1/4}$.</p>
+
+<h3>La planta</h3>
+
+<p>La ecuación del capítulo 18, con la extinción finita si se la quiere incluir:</p>
+
+$$P = \tfrac14\Big[1 - \tfrac{C_2}{2}(\cos 2\theta_I + \cos 2\theta_Q) + 2C_1^2\cos\varphi\,\sin\theta_I\sin\theta_Q\Big].$$
+
+<p>Parámetros: ninguno propio. Todo lo que tiene adentro viene de los datos o de los otros bloques. Es lo que hace manejable al modelo promediado.</p>
+
+<h3>La deriva</h3>
+
+<p>Se suma a la posición de cada actuador. Conviene tener varios procesos y poder encenderlos por separado:</p>
+
+<ul>
+<li>una <strong>rampa</strong>, para representar un cambio térmico sostenido;</li>
+<li>un <strong>camino aleatorio</strong>, para la deriva errática;</li>
+<li>una o varias <strong>relajaciones exponenciales</strong>, $A\,(1 - \e^{-t/\tau})$, que respondan a cada cambio de voltaje del actuador: es el modelo RC del capítulo 17, y hace que el actuador «pierda» parte de lo que puso;</li>
+<li><strong>escalones</strong>, para los eventos: cambio de canal, de potencia, de temperatura de consigna.</li>
+</ul>
+
+<p>Con calefactores se agrega una <strong>matriz de acoplamiento</strong>: la fase de cada interferómetro es la suma de lo que le da su calefactor y una fracción de lo que le dan los vecinos.</p>
+
+<h3>El actuador</h3>
+
+<p>Convierte la orden del conversor en fase. Tres cosas a modelar:</p>
+
+<ul>
+<li>La <strong>ley</strong>. Un electrodo de continua es lineal: $\theta = \tfrac{\pi}{2}V/V_{\pi,\text{cc}}$. Un calefactor es cuadrático en voltaje: $\theta = \tfrac{\pi}{2}\,V^2/(R\,P_\pi)$. Si el firmware linealiza —sacando la raíz cuadrada antes de escribir el conversor, o manejando dos calefactores de modo que su potencia total sea constante—, esa linealización también va en el modelo, con sus errores.</li>
+<li>El <strong>retardo</strong>: un pasabajos de primer orden con la constante de tiempo térmica, más la latencia del bus.</li>
+<li>La <strong>cuantización</strong>: los bits del conversor repartidos en su rango. Con 16 bits sobre 30 V, cada paso es de 0,5 mV, menos de una centésima del 1 % de un $\Vpi$ de 6 V. Con un calefactor manejado en voltaje el paso de fase no es uniforme: es más grande donde el voltaje es alto. La norma del IC-TROSA pide que ningún paso mueva la fase más de 5 mrad.</li>
+</ul>
+
+<p>El tono atraviesa el mismo actuador. Si su frecuencia no está bien por debajo del corte, el modelo tiene que aplicarle la atenuación y el atraso: $H(f) = 1/(1 + \j f/f_c)$.</p>
+
+<h3>El fotodiodo y su ruido</h3>
+
+<p>La corriente es la potencia que le llega por su responsividad: $i = \mathcal{R}\cdot k_{\text{toma}}\cdot P_{\text{láser}}\cdot\text{pérdidas}\cdot P$. Lo que el modelo necesita además es <strong>cuánto ruido</strong> hay en la banda de los tonos, como densidad. Hay cinco contribuciones, y conviene expresar todas igual: en dB respecto del nivel medio del monitor, en 1 Hz.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Fuente</th><th>Cuenta</th><th class="num">Ejemplo</th></tr></thead>
+<tbody>
+<tr><td>Ruido de disparo</td><td>$\sqrt{2\,q\,i}$</td><td class="num">−142 dB</td></tr>
+<tr><td>Amplificador de transimpedancia</td><td>su corriente de ruido equivalente, 2 pA/√Hz</td><td class="num">−148 dB</td></tr>
+<tr><td>Ruido de intensidad del láser</td><td>el valor de hoja de datos, directo</td><td class="num">−145 dB</td></tr>
+<tr><td>Cuantización del conversor</td><td>$\dfrac{\text{escalón}}{\sqrt{12}}\cdot\dfrac{1}{\sqrt{f_s/2}}$</td><td class="num">16 bits: −146 dB<br>12 bits: −122 dB</td></tr>
+<tr><td><strong>Los propios datos</strong></td><td>$\kappa/R_s$, en potencia relativa; $\kappa$ depende de la constelación</td><td class="num"><strong>−116 a −111 dB</strong></td></tr>
+</tbody>
+<caption>Ejemplo con 50 µA de corriente media en el monitor, conversor muestreando a 64 kHz con fondo de escala igual al doble de la señal, y 236 GBd. La fila de los datos va de 16QAM a una constelación con conformación probabilística.</caption>
+</table>
+</div>
+
+<p>La última fila es la que sorprende. El monitor promedia millones de símbolos, pero no infinitos. Cada símbolo de una constelación de varios niveles tiene su propia potencia, y el promedio de muchos fluctúa. Con pulsos de Nyquist la cuenta es exacta: la densidad de esa fluctuación, relativa a la potencia media al cuadrado y cerca de continua, es</p>
+
+$$\frac{S_P(0)}{\langle P\rangle^2} = \frac{\kappa}{R_s}, \qquad \kappa = \frac{2\,\text{Var}\big(|a_k|^2\big)}{\big(\mathbb{E}\,|a_k|^2\big)^2},$$
+
+<p>con $a_k$ los símbolos. $\kappa$ vale 0 para QPSK, cuyos símbolos tienen todos la misma potencia; 0,64 para 16QAM; 0,76 para 64QAM; alrededor de 1,75 para una 64QAM con conformación probabilística, y 2 en el límite de una constelación gaussiana. A 236 GBd eso es entre −116 y −111 dB en 1 Hz; a 32 GBd serían 9 dB más. <strong>El ruido que domina en el monitor es la propia señal</strong>, unos treinta decibeles por encima del ruido de disparo, y hay menos cuanto más rápido es el enlace. Dos consecuencias prácticas: subir la potencia óptica en el monitor no mejora la relación señal a ruido, porque señal y ruido crecen juntos; y medirlo es fácil, comparando el espectro del monitor con datos y sin datos.</p>
+
+<p>Es un ruido blanco hasta frecuencias de gigahertz, y por eso el filtro previo al conversor importa más de lo que parece: todo el ruido que el filtro deje pasar por encima de la mitad de la frecuencia de muestreo se pliega sobre la banda de los tonos. Un amplificador de 1 MHz muestreado a 50 kHz sin filtro adecuado sube el piso unos 16 dB. Y si la trama tiene estructuras periódicas —pilotos, secuencias de entrenamiento—, aparecen además líneas discretas, que hay que mantener lejos de los tonos.</p>
+
+<p>Con −111 dB y tonos del 1 %, las fórmulas del capítulo 20 dan errores residuales despreciables. El ruido vuelve a mandar cuando se achican los tonos: con tonos de 0,25 % la señal del lazo de fase cae 24 dB, y con la ganancia del ejemplo anterior el error de fase residual sube a casi un grado y medio.</p>
+
+<h3>El amplificador y el conversor</h3>
+
+<p>Ganancia, ancho de banda, filtro contra el solapamiento, bits. Dos detalles que el modelo tiene que respetar porque cambian el resultado:</p>
+
+<ul>
+<li><strong>El rango.</strong> Las líneas de error están 50 a 100 dB por debajo de la continua. Si el conversor digitaliza la continua entera, gasta casi todos sus bits en ella. Por eso se filtra antes —quitando la continua, o dejando pasar solo la banda de los tonos— y se amplifica lo que queda. El modelo tiene que tener ese filtro.</li>
+<li><strong>La cuantización no siempre es ruido.</strong> Si la señal que entra al conversor se mueve menos de un escalón y no hay ruido que la haga cruzar de código, la salida es constante y la línea <em>desaparece</em>. El lazo deja de ver errores chicos y el bias vaga dentro de una zona muerta. Un poco de ruido antes del conversor lo cura. En el simulador se ve eligiendo un conversor de 8 bits y bajando el ruido al mínimo.</li>
+</ul>
+
+<h3>El firmware</h3>
+
+<p>La detección síncrona, la normalización, los integradores, la máquina de estados del arranque, las condiciones de congelado. Esta parte no se modela: <strong>se usa el código real</strong>, compilado para la computadora en lugar del microcontrolador, con las lecturas del conversor y las escrituras a los actuadores redirigidas al modelo. Es la razón principal para tener un modelo: permite probar el firmware contra miles de arranques, derivas y eventos que en el laboratorio llevarían meses.</p>
+
+<p>La elección de frecuencias también se verifica acá. Cada tono tiene que dar un número entero de ciclos por ventana —así las referencias son exactamente ortogonales y un tono no se filtra en el detector del otro—, y ninguna de las líneas que importan puede caer sobre otra: ni los tonos, ni sus segundos armónicos, ni las sumas y diferencias, ni los productos de tercer orden. Con cuatro tonos para dos polarizaciones y un solo monitor, eso ya no se resuelve a ojo: se busca con un programa.</p>
+
+<h2>El modelo, como código</h2>
+
+<p>Con todos los bloques en su versión más simple —señal gaussiana, extinción ideal, actuador lineal e instantáneo, ruido blanco, tres integradores—, el corazón del modelo son tres pasos que se repiten una vez por ventana:</p>
+
+<pre><code>for k in range(pasos):
+    corrimiento += paso_deriva * rng.standard_normal(3)
+    th_i, th_q, eps = orden + corrimiento
+
+    # 1. el monitor durante una ventana, con los tonos puestos
+    m = potencia(th_i + d * ref_i, th_q + d * ref_q, np.pi / 2 + eps, c1, c2)
+    m += sigma_ruido * rng.standard_normal(n)
+
+    # 2. detección síncrona: tres correlaciones
+    e_i = 2 * np.mean(m * ref_i)
+    e_q = 2 * np.mean(m * ref_q)
+    e_p = 4 * np.mean(m * ref_p)          # ref_p = ref_i * ref_q: los dos batidos
+
+    # 3. tres integradores
+    orden -= np.array([g_hijos * e_i / s_hijo, g_hijos * e_q / s_hijo,
+                       g_fase * e_p / s_fase])</code></pre>
+
+<p><code>potencia</code> es la ecuación de la planta; <code>ref_i</code> y <code>ref_q</code>, los dos tonos muestreados; <code>s_hijo</code> y <code>s_fase</code>, las pendientes que el controlador supone. Vale la pena mirar lo que <em>no</em> hay: ni un símbolo, ni un gigahertz. Los datos son dos números, y un segundo de lazo son sesenta y dos vueltas de ese bucle.</p>
+
+<p>El código completo no está en estas páginas sino en el repositorio, en la carpeta <a href="../modelos/abc/LEEME.md"><code>modelos/abc/</code></a>, para bajarlo, correrlo y modificarlo:</p>
+
+<ul>
+<li><a href="../modelos/abc/abc_modelo.py"><code>abc_modelo.py</code></a>: el modelo promediado completo, con extinción finita, conversor, retardo del actuador, deriva y eventos.</li>
+<li><a href="../modelos/abc/forma_de_onda.py"><code>forma_de_onda.py</code></a>: el modelo de forma de onda que calcula $C_1$, $C_2$ y el ruido de los datos, y que sirve para comprobar que el promediado no miente.</li>
+<li><a href="../modelos/abc/experimentos.py"><code>experimentos.py</code></a>: los experimentos del simulador del capítulo siguiente, listos para correr y con sus gráficos.</li>
+<li><a href="../modelos/abc/pruebas.py"><code>pruebas.py</code></a>: las pruebas que contrastan el modelo con cada fórmula de esta parte.</li>
+<li><a href="../modelos/abc/LEEME.md"><code>LEEME.md</code></a>: cómo usarlo, y una lista de ejercicios para extenderlo.</li>
+</ul>
+
+<p>Con los valores por defecto —errores iniciales de 20 %, −15 % y 25°, ruido de −90 dB, tonos del 1 %, deriva errática de 0,1 % por raíz de segundo— da:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th></th><th class="num">Entra en tolerancia a los</th><th class="num">Error residual (eficaz)</th></tr></thead>
+<tbody>
+<tr><td>Hijo I (tolerancia: 1 % de $\Vpi$)</td><td class="num">0,8 s</td><td class="num">0,04 % de $\Vpi$</td></tr>
+<tr><td>Hijo Q</td><td class="num">0,5 s</td><td class="num">0,04 % de $\Vpi$</td></tr>
+<tr><td>Fase (tolerancia: 2°)</td><td class="num">alrededor de 2 s</td><td class="num">alrededor de 1°</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Son los números de una corrida; con otra semilla cambian un poco, sobre todo los de la fase. El residual de los hijos combina, en cuadratura, dos términos del capítulo 20: 0,02 % de ruido y 0,04 % de deriva que el lazo no alcanza a seguir. El de la fase es casi todo ruido, y con un grado eficaz frente a una tolerancia de dos, se sale de ella de a ratos. El simulador del capítulo siguiente usa este mismo modelo, escrito en JavaScript: <a href="js/abc.js">js/abc.js</a>.</p>
+
+<h2>Validar contra el hardware</h2>
+
+<p>Un modelo sin validar es una opinión. Cada bloque tiene un experimento que lo ajusta, y casi todos se hacen con el mismo firmware, en lazo abierto:</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Experimento</th><th>Qué se hace</th><th>Qué parámetro fija</th></tr></thead>
+<tbody>
+<tr><td>Barrido estático</td><td>Con los drivers apagados, barrer cada bias y registrar la continua del monitor.</td><td>$\Vpi$ de continua o $P_\pi$, posición de los nulos, extinción (cociente entre máximo y mínimo), ley del actuador.</td></tr>
+<tr><td>Barrido con datos</td><td>Lo mismo con la señal encendida, a varias excursiones.</td><td>$C_2$ medido (el contraste que queda), para comparar con el que predice el DSP. La diferencia delata errores en la ganancia del driver o en $\Vpi$.</td></tr>
+<tr><td>Pendiente del detector</td><td>Mover un bias un paso chico conocido y leer el cambio en la salida de la detección síncrona.</td><td>La pendiente $s$ de cada lazo, y los términos cruzados de la matriz.</td></tr>
+<tr><td>Escalón del actuador</td><td>Un escalón en la orden, mirando el monitor con un osciloscopio.</td><td>Constante de tiempo y latencia. Con calefactores, también el acoplamiento a los vecinos.</td></tr>
+<tr><td>Espectro en lazo abierto</td><td>Registrar el monitor sin tonos y calcular su densidad espectral.</td><td>El piso de ruido en la banda de los tonos, e interferencias de frecuencia fija que conviene esquivar.</td></tr>
+<tr><td>Registro de la deriva</td><td>Con los lazos cerrados, guardar las órdenes a los actuadores durante horas y ciclos de temperatura.</td><td>Los parámetros de la deriva. Con el lazo cerrado, la orden del actuador <em>es</em> la medición de la deriva.</td></tr>
+<tr><td>Escalón en lazo cerrado</td><td>Sumar un escalón a un bias con el lazo funcionando.</td><td>Nada nuevo: es la prueba. La respuesta medida tiene que coincidir con la del modelo.</td></tr>
+<tr><td>Constelación recibida</td><td>Con un receptor de referencia, medir la portadora residual y el error de cuadratura mientras se mueve cada objetivo.</td><td>La diferencia entre el punto donde el detector lee cero y el punto óptimo de verdad: el efecto de la extinción y de las asimetrías.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El último renglón es el que cierra el círculo. El monitor es un sensor indirecto, y todo el modelo predice dónde se va a enganchar el lazo, no si ese punto es el mejor para la señal. La única medición directa es la constelación.</p>
+
+<h2>Qué preguntas contesta</h2>
+
+<ul>
+<li><strong>¿Cuál es el tono más chico que se puede usar?</strong> El que deja el error de fase residual dentro de tolerancia con el ruido medido y el tiempo de respuesta pedido.</li>
+<li><strong>¿Cuántos bits necesita el conversor, y con qué filtro delante?</strong></li>
+<li><strong>¿Qué ganancias en adquisición y cuáles en seguimiento?</strong> ¿Cuánto margen queda si $C_2$ cambia un 30 % sin aviso?</li>
+<li><strong>¿Desde qué puntos de arranque se llega al equilibrio correcto?</strong> Se sortean miles de condiciones iniciales y se cuenta dónde termina cada una. Es la prueba que justifica, o no, la secuencia de arranque.</li>
+<li><strong>¿Cuánto tarda en recuperarse después de un cambio de canal?</strong></li>
+<li><strong>¿Qué pasa si falla algo?</strong> Un monitor que satura, un actuador que llega al tope, un tono que no llega. Son las ramas del firmware que casi nunca se ejercitan en el laboratorio.</li>
+</ul>
+
+<h2>Herramientas</h2>
+
+<p>Para el modelo promediado no hace falta más que un lenguaje con números y gráficos: Python con NumPy, MATLAB u Octave. Para el de forma de onda conviene no empezar de cero.</p>
+
+<ul>
+<li><a href="https://github.com/edsonportosilva/OptiCommPy"><strong>OptiCommPy</strong></a>, una biblioteca abierta en Python para simular enlaces ópticos, trae un Mach-Zehnder y un modulador IQ con $\Vpi$, los voltajes de bias de los dos hijos y del padre, y la extinción como parámetros. Usa la misma convención que estas páginas (el nulo en $V_b = -\Vpi$). No trae control de bias: el lazo hay que escribirlo.</li>
+<li>Los simuladores comerciales de sistemas ópticos (VPIphotonics, OptiSystem, INTERCONNECT de Ansys Lumerical) tienen moduladores con bias y, algunos, calefactores; en su documentación pública no aparecen ejemplos con el lazo de bias cerrado.</li>
+<li>Como ejemplo abierto de un controlador real, <a href="https://github.com/atomlaser-lab/iq-bias-control"><code>atomlaser-lab/iq-bias-control</code></a> implementa en una placa con FPGA el control de un modulador IQ, con demodulación de las dos primeras armónicas y un integrador matricial de 3×3 que desacopla los tres lazos. Trabaja en otro régimen (banda lateral única, tonos de megahertz), pero el esqueleto es el de este capítulo.</li>
+</ul>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>El DSP aporta al modelo las dos cosas que nadie más puede darle. La primera es la tabla de $C_1$ y $C_2$ para cada modo de operación, calculada sobre las muestras reales de salida, con su conformación, su preénfasis y su recorte. La segunda es la medición de verdad: el receptor del propio módulo, con la salida del transmisor realimentada, mide la portadora residual y el error de cuadratura con una precisión que ningún fotodiodo monitor alcanza. Un equipo de DSP que entrega esas dos cosas al equipo de firmware les ahorra la parte más incierta del modelo.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cuatro líneas</h2>
+<ul>
+<li>Entre el símbolo y la deriva hay catorce órdenes de magnitud. Se modela en tres niveles: forma de onda para obtener parámetros, promediado para los lazos, linealizado para las fórmulas.</li>
+<li>El modelo promediado es una cadena de bloques cortos: datos ($C_1$, $C_2$), planta, deriva, actuador, fotodiodo con ruido, conversor, y el firmware real.</li>
+<li>El ruido dominante en el monitor es la fluctuación de la propia señal, del orden de $1/R_s$ por hertz; la cuantización puede borrar las líneas en lugar de ensuciarlas.</li>
+<li>Cada parámetro tiene un experimento que lo fija, y la referencia final es la constelación medida por un receptor.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿Por qué no se puede simular el lazo con un modelo de forma de onda, y qué se pierde al promediar?</summary>
+<div><p>Un segundo de lazo son $2{,}4 \times 10^{11}$ símbolos, con varias muestras cada uno. Al promediar se pierde la fluctuación de la potencia símbolo a símbolo, que se repone como un ruido blanco de densidad conocida, y cualquier técnica que dependa de la señal rápida —la potencia de RF, la correlación con los datos— necesita sus propios promedios además de $C_1$ y $C_2$.</p></div>
+</details>
+<details><summary>El monitor entrega 20 µA de corriente media. ¿Cuánto vale el ruido de disparo, relativo a esa corriente, en 1 Hz? ¿Importa frente al de los datos, con 16QAM a 130 GBd?</summary>
+<div><p>$\sqrt{2 \times 1{,}6\times10^{-19} \times 20\times10^{-6}} = 2{,}5$ pA/√Hz, que respecto de 20 µA son −138 dB. El de los datos es $10\log_{10}(0{,}64/130\times10^{9}) = -113$ dB. El de disparo queda 25 dB abajo: no importa.</p></div>
+</details>
+<details><summary>En el registro de la deriva con el lazo cerrado, la orden del hijo I muestra un diente de sierra de unos pocos escalones del conversor. ¿Qué bloque del modelo lo explica?</summary>
+<div><p>La cuantización, del actuador o del monitor. Si el paso del actuador es más grande que el error que el lazo intenta corregir, el integrador alterna entre dos códigos vecinos: un ciclo límite. Si el conversor del monitor no ve los errores chicos, el bias vaga hasta que el error supera un escalón y entonces se corrige de golpe.</p></div>
+</details>
+<details><summary>El modelo dice que el lazo se engancha con el detector en cero y la portadora en −40 dB. El receptor de referencia mide −27 dB. ¿Dónde buscar?</summary>
+<div><p>En lo que hace que el cero del detector no coincida con el mínimo de portadora: la extinción finita de los hijos (capítulo 18), una señal de datos asimétrica por distorsión del driver o un nivel de continua en el conversor, o una fuga eléctrica del tono hacia la entrada del monitor, que el detector no distingue de un error real. El primer paso es mover el objetivo de cada hijo a mano y ver si la portadora medida baja.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+</body>
+</html>

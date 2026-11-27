@@ -29,7 +29,7 @@
 
 <h3>Cuánta precisión hace falta</h3>
 
-<p>Mucha. Si un hijo se aparta del nulo en un voltaje $\delta V$, deja pasar un campo constante proporcional a $\delta V$: una portadora residual. La norma la limita a −26 dB respecto de la señal. Haciendo la cuenta, eso exige sostener cada hijo dentro de <strong>entre el 1 y el 3 % de $\Vpi$</strong>, según la excursión que se use: unas decenas de milivolts, o pocos grados de fase óptica, de forma permanente y sin interrumpir el tráfico.</p>
+<p>Mucha. Si un hijo se aparta del nulo en un voltaje $\delta V$, deja pasar un campo constante proporcional a $\delta V$: una portadora residual. La norma la limita a −26 dB respecto de la señal. Haciendo la cuenta, eso exige sostener cada hijo dentro de <strong>alrededor del 1 % de $\Vpi$</strong> (entre 0,8 y 2,5 % según la excursión que se use): unas decenas de milivolts, o un par de grados de fase óptica, de forma permanente y sin interrumpir el tráfico.</p>
 
 <h2>La idea: mover un poquito y mirar</h2>
 
@@ -64,7 +64,7 @@ $$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{
 
 <h2>El padre es más difícil</h2>
 
-<p>Para los hijos, minimizar la potencia media ya orienta bastante. Para la fase del padre, no: si las señales I y Q son independientes, la potencia media de salida es la misma con el padre en 90°, en 80° o en 0°. Los dos campos se suman en potencia sea cual sea el ángulo.</p>
+<p>Para los hijos, minimizar la potencia media ya orienta bastante. Para la fase del padre, no: si las señales I y Q son independientes y los hijos están en su nulo, la potencia media de salida es la misma con el padre en 90°, en 80° o en 0°. Los dos campos se suman en potencia sea cual sea el ángulo.</p>
 
 <p>Lo que sí cambia es la <em>correlación</em> entre I y Q en la potencia instantánea: fuera de cuadratura aparece un término cruzado proporcional a $I \cdot Q \cdot \cos\theta$. Dos formas de detectarlo:</p>
 
@@ -80,7 +80,7 @@ $$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{
 <ul>
 <li>toma alrededor del 5 % de la luz de salida para uno o dos fotodiodos monitores;</li>
 <li>aplica dithers distinguibles (frecuencias distintas, o turnos en el tiempo) a cada bias;</li>
-<li>digitaliza la señal del monitor con un conversor lento y de mucha resolución (del orden de 24 bits, decenas de muestras por segundo);</li>
+<li>digitaliza la señal del monitor con un conversor de mucha resolución: de decenas de kilohertz si tiene que ver tonos de kilohertz, o muy lento (24 bits, decenas de muestras por segundo) en los diseños que reemplazan los tonos por pasos alternados;</li>
 <li>correlaciona con cada dither, calcula las seis señales de error y corre seis controladores proporcional-integral;</li>
 <li>actualiza los bias con conversores de 16 bits.</li>
 </ul>
@@ -106,11 +106,16 @@ $$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{
 </ul>
 </div>
 
+<div class="nota clave">
+<span class="rotulo">Para ir a fondo</span>
+<p>Este capítulo es el resumen. La <a href="17-abc-problema.html">parte VII</a> lo desarrolla en seis: por qué deriva cada plataforma y cuánto error se tolera, el modelo de lo que ve el monitor, las técnicas de detección, el diseño del lazo, cómo armar un modelo físico del controlador, y un <a href="22-abc-simulador.html">simulador</a> para experimentar.</p>
+</div>
+
 <section class="llevar">
 <span class="rotulo">Para llevarte</span>
 <h2>En cuatro líneas</h2>
 <ul>
-<li>El punto de trabajo deriva con la temperatura, el tiempo y la potencia óptica. Hay que sostenerlo dentro de un 1 a 3 % de $\Vpi$ con el enlace en servicio.</li>
+<li>El punto de trabajo deriva con la temperatura, el tiempo y la potencia óptica. Hay que sostenerlo dentro de alrededor del 1 % de $\Vpi$ con el enlace en servicio.</li>
 <li>Un dither lento sobre el bias, visto por un fotodiodo monitor, da una señal de error: la componente a $f$ se anula en el nulo y cambia de signo al cruzarlo.</li>
 <li>El padre no se puede ajustar por potencia media; se usa el batido entre los dithers de I y de Q.</li>
 <li>Seis lazos lentos en el microcontrolador del módulo. El DSP influye en ellos a través de la excursión, y puede generar los tonos y medir el resultado.</li>
@@ -121,10 +126,10 @@ $$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{
 <div><p>No: en el pico pasa lo mismo. Los distingue el <em>signo</em> de la componente a $2f$ (o el nivel de potencia media: mínimo en el nulo, máximo en el pico).</p></div>
 </details>
 <details><summary>¿Por qué no se puede fijar la fase del padre buscando un mínimo o un máximo de potencia media?</summary>
-<div><p>Porque con I y Q independientes la potencia media es $\overline{|E_I|^2} + \overline{|E_Q|^2}$ para cualquier ángulo: el término cruzado promedia cero. No hay extremo que buscar.</p></div>
+<div><p>Porque con I y Q independientes y los hijos en su nulo, la potencia media es $\overline{|E_I|^2} + \overline{|E_Q|^2}$ para cualquier ángulo: el término cruzado promedia cero. No hay extremo que buscar. (Con los hijos fuera del nulo sí aparece una dependencia, a través de sus portadoras residuales: capítulo 18.)</p></div>
 </details>
-<details><summary>Tu equipo sube la excursión de 0,5 a 0,9 $\Vpi$ y el control de bias tarda mucho más en converger y queda menos preciso. ¿Por qué podría ser?</summary>
-<div><p>La respuesta al dither está multiplicada por un factor que depende de la excursión de la señal de datos. Para una señal QAM con filtro de pulso, ese factor baja de alrededor de 0,85 a alrededor de 0,55 al pasar de 0,5 a 0,9 $\Vpi$: la ganancia del lazo cayó un tercio, y un controlador ajustado para la excursión anterior responde más lento. En el caso extremo de una señal binaria a excursión completa el factor llega a −1, y un lazo sin corregir se iría al pico en lugar del nulo.</p></div>
+<details><summary>Tu equipo sube el voltaje de pico de la señal de 0,5 a 0,9 $\Vpi$ y el control de bias tarda mucho más en converger y queda menos preciso. ¿Por qué podría ser?</summary>
+<div><p>La respuesta al dither está multiplicada por un factor que depende de la excursión de la señal de datos. Para una señal QAM con filtro de pulso, ese factor baja de alrededor de 0,84 a alrededor de 0,58 al pasar de 0,5 a 0,9 $\Vpi$ de pico: la ganancia del lazo cayó un 30 %, y un controlador ajustado para la excursión anterior responde más lento. En el caso extremo de una señal binaria a excursión completa el factor llega a −1, y un lazo sin corregir se iría al pico en lugar del nulo.</p></div>
 </details>
 </section>
 </main>
