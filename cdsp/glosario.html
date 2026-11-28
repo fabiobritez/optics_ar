@@ -20,9 +20,11 @@
 <dt>ADC, DAC</dt><dd>Conversores analógico-digital y digital-analógico. Cuatro de cada uno, entrelazados en el tiempo. <a href="06-frontend.html">Cap.&nbsp;6</a>, <a href="14-silicio.html">cap.&nbsp;14</a>.</dd>
 <dt>Aliasing</dt><dd>Solapamiento de las réplicas del espectro cuando se muestrea por debajo del ancho de banda. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
 <dt>ASE</dt><dd>Emisión espontánea amplificada: el ruido de los amplificadores ópticos. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
+<dt>AUI <span class="en">(attachment unit interface)</span></dt><dd>La interfaz eléctrica entre el equipo y el módulo: varios carriles PAM4. En 1600ZR, 8 de 212,5 Gb/s. <a href="19-host.html">Cap. 19</a>.</dd>
 <dt>Banda base, envolvente compleja</dt><dd>La señal $s = I + \j Q$ que modula a la portadora óptica; lo que procesa el DSP. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
 <dt>BER</dt><dd>Tasa de error de bits. Antes del FEC se tolera hasta ~2 × 10⁻²; después debe ser menor que 10⁻¹⁵. <a href="03-constelaciones.html">Cap.&nbsp;3</a>, <a href="11-fec.html">cap.&nbsp;11</a>.</dd>
 <dt>BPS <span class="en">(blind phase search)</span></dt><dd>Recuperación de fase que prueba varias fases y elige la de menor error. Sin realimentación. <a href="10-fase.html">Cap.&nbsp;10</a>.</dd>
+<dt>Carril físico, carril lógico</dt><dd>Los físicos son los pares de pistas del lado del host; los lógicos, las partes en que Ethernet reparte el flujo. En 1,6 T hay 8 físicos y 16 lógicos. <a href="19-host.html">Cap. 19</a>.</dd>
 <dt>CMA</dt><dd>Algoritmo de módulo constante: adapta el ecualizador a ciegas, sin necesitar la fase. <a href="09-ecualizador.html">Cap.&nbsp;9</a>.</dd>
 <dt>Código Gray</dt><dd>Asignación de bits en la que puntos vecinos difieren en un solo bit. <a href="03-constelaciones.html">Cap.&nbsp;3</a>, <a href="12-tx.html">cap.&nbsp;12</a>.</dd>
 <dt>Coherente liviano <span class="en">(coherent-lite)</span></dt><dd>Detección coherente simplificada para enlaces cortos, casi sin compensación de dispersión. <a href="17-escalar.html">Cap.&nbsp;17</a>.</dd>
@@ -32,6 +34,7 @@
 <dt>DBP <span class="en">(digital backpropagation)</span></dt><dd>Compensar la no linealidad simulando la fibra al revés. <a href="16-nolineal.html">Cap.&nbsp;16</a>.</dd>
 <dt>DD-LMS</dt><dd>Adaptación del ecualizador usando como referencia los símbolos decididos. <a href="09-ecualizador.html">Cap.&nbsp;9</a>.</dd>
 <dt>Demapeador blando</dt><dd>Bloque que convierte cada símbolo recibido en una LLR por bit. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>Desincronizador</dt><dd>En el extremo receptor, la memoria elástica y el lazo que reconstruyen el reloj del cliente a partir de las cuentas de relleno. <a href="20-cliente.html">Cap. 20</a>.</dd>
 <dt>DGD, PMD</dt><dd>Retardo diferencial de grupo entre polarizaciones y la dispersión por modo de polarización que produce. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
 <dt>Dispersión cromática</dt><dd>Retardo distinto para cada frecuencia; un filtro pasa-todo de fase parabólica. <a href="05-canal.html">Cap.&nbsp;5</a>, <a href="07-dispersion.html">cap.&nbsp;7</a>.</dd>
 <dt>Ecualizador adaptativo 2×2</dt><dd>Cuatro filtros en «mariposa» que separan las polarizaciones y siguen sus cambios. <a href="09-ecualizador.html">Cap.&nbsp;9</a>.</dd>
@@ -43,12 +46,20 @@
 <dt>FAW, TS</dt><dd>Palabra de alineación de trama y secuencia de entrenamiento: símbolos conocidos para sincronizar. <a href="13-trama.html">Cap.&nbsp;13</a>.</dd>
 <dt>FEC, oFEC, CFEC</dt><dd>Corrector de errores. oFEC es el de 800ZR y 1600ZR; CFEC, el de 400ZR. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
 <dt>Filtro adaptado</dt><dd>El filtro de recepción que maximiza la SNR; en el chip queda absorbido en el ecualizador. <a href="04-pulsos.html">Cap.&nbsp;4</a>.</dd>
+<dt>FlexO</dt><dd>Familia de tramas de la UIT que arma interfaces grandes juntando unidades de 100G. La trama del 1600ZR son 16 de ellas entrelazadas. <a href="20-cliente.html">Cap. 20</a>.</dd>
+<dt>Framer</dt><dd>Bloque que arma la trama de línea: alineación, numeración, estado y la cuenta del relleno. <a href="20-cliente.html">Cap. 20</a>.</dd>
 <dt>Gardner, Godard</dt><dd>Detectores de error de tiempo para la recuperación de reloj: en el tiempo con dos muestras por símbolo, y en frecuencia. <a href="08-reloj.html">Cap.&nbsp;8</a>.</dd>
 <dt>GMI, NGMI</dt><dd>Información mutua generalizada: los bits por símbolo que puede entregar un decodificador blando ideal. <a href="03-constelaciones.html">Cap.&nbsp;3</a>, <a href="15-medir.html">cap.&nbsp;15</a>.</dd>
+<dt>GMP <span class="en">(generic mapping procedure)</span></dt><dd>Forma de meter un flujo en un contenedor que corre con otro reloj: se avisa cuántos casilleros van llenos, y el relleno se reparte parejo. <a href="20-cliente.html">Cap. 20</a>.</dd>
 <dt>Híbrido de 90°</dt><dd>Dispositivo que mezcla la señal con el oscilador local para obtener I y Q. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
 <dt>ISI</dt><dd>Interferencia entre símbolos. <a href="04-pulsos.html">Cap.&nbsp;4</a>.</dd>
 <dt>Jitter</dt><dd>Temblor del reloj de muestreo; limita la SNR tanto más cuanto mayor es la frecuencia. <a href="06-frontend.html">Cap.&nbsp;6</a>.</dd>
+<dt>KP4, RS(544,514)</dt><dd>El corrector de errores de Ethernet en el lado del host: Reed-Solomon de decisión dura que corrige 15 símbolos de 10 bits por palabra. El módulo ZR lo termina. <a href="19-host.html">Cap. 19</a>.</dd>
 <dt>LLR</dt><dd>Relación de verosimilitud logarítmica: el valor blando de un bit, con signo y confianza. <a href="11-fec.html">Cap.&nbsp;11</a>.</dd>
+<dt>Local Fault</dt><dd>Señal de falla de Ethernet. Un módulo la genera hacia su host cuando detecta un defecto en la línea o cuando el otro extremo avisa que su cliente falló. <a href="20-cliente.html">Cap. 20</a>.</dd>
+<dt>MACsec</dt><dd>Cifrado de Ethernet trama por trama (IEEE 802.1AE). Opcional y propio de cada producto; agrega 24 a 32 bytes por trama. <a href="19-host.html">Cap. 19</a>.</dd>
+<dt>Mapper</dt><dd>Bloque que acomoda el flujo del cliente en la trama de línea y absorbe la diferencia entre los dos relojes. <a href="20-cliente.html">Cap. 20</a>.</dd>
+<dt>Marcador de alineación</dt><dd>Patrón conocido que Ethernet inserta en cada carril lógico para ponerlos en fase y en orden. El módulo los quita y los vuelve a generar. <a href="19-host.html">Cap. 19</a>.</dd>
 <dt>Matriz de Jones</dt><dd>Matriz 2×2 con que la fibra mezcla las dos polarizaciones. <a href="05-canal.html">Cap.&nbsp;5</a>.</dd>
 <dt>Modelo GN</dt><dd>La no linealidad de la fibra tratada como un ruido que crece con el cubo de la potencia. <a href="16-nolineal.html">Cap.&nbsp;16</a>.</dd>
 <dt>Muestras por símbolo</dt><dd>Cociente entre la frecuencia de muestreo y la tasa de símbolos. Mínimo teórico: $1+\beta$. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
@@ -70,12 +81,13 @@
 <dt>Tasa de símbolos, $\Rs$</dt><dd>Símbolos por segundo, en baudios. 236,4 GBd en 1600ZR. <a href="02-senales.html">Cap.&nbsp;2</a>.</dd>
 <dt>TED</dt><dd>Detector de error de tiempo de la recuperación de reloj. <a href="08-reloj.html">Cap.&nbsp;8</a>.</dd>
 <dt>Tono de reloj</dt><dd>La componente de sincronismo que lleva la señal en su banda de exceso. <a href="08-reloj.html">Cap.&nbsp;8</a>.</dd>
+<dt>Trama 1600ZR, trama DSP</dt><dd>Dos estructuras distintas. La trama DSP es de símbolos, con pilotos, y va fuera del corrector de errores (<a href="13-trama.html">cap. 13</a>). La trama 1600ZR es de bits, lleva al cliente y va adentro (<a href="20-cliente.html">cap. 20</a>).</dd>
 <dt>Viterbi-Viterbi</dt><dd>Estimador de fase que eleva a la cuarta potencia para borrar la modulación. <a href="10-fase.html">Cap.&nbsp;10</a>.</dd>
 <dt>ZR, ZR+</dt><dd>Interfaces coherentes normalizadas para unos 80 a 120 km (ZR) y sus versiones de mayor alcance (ZR+). <a href="01-mapa.html">Cap.&nbsp;1</a>.</dd>
 </dl>
 </main>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/katex/auto-render.min.js"></script>
-<script src="js/sitio.js?v=2"></script>
+<script src="js/sitio.js?v=3"></script>
 </body>
 </html>

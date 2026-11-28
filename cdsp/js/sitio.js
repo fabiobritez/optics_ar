@@ -9,13 +9,14 @@
     { id: 'III', titulo: 'La cadena de recepción' },
     { id: 'IV', titulo: 'La cadena de transmisión' },
     { id: 'V', titulo: 'Del algoritmo al chip' },
-    { id: 'VI', titulo: 'Avanzado' }
+    { id: 'VI', titulo: 'Avanzado' },
+    { id: 'VII', titulo: 'El resto del chip' }
   ];
 
   var CAPS = [
     { n: 1, parte: 'I', archivo: '01-mapa.html', titulo: 'El mapa',
       bajada: 'Qué hace un DSP coherente, bloque por bloque, y qué números tiene a 1,6 terabits por segundo.',
-      foco: ['fectx', 'map', 'pulso', 'pre', 'dac', 'adc', 'cd', 'reloj', 'eq', 'fase', 'dec', 'fecrx'] },
+      foco: ['host', 'trama', 'fectx', 'map', 'pulso', 'pre', 'dac', 'adc', 'cd', 'reloj', 'eq', 'fase', 'dec', 'fecrx', 'trama2', 'host2'] },
     { n: 2, parte: 'II', archivo: '02-senales.html', titulo: 'Señales complejas y muestreo',
       bajada: 'Banda base, I y Q, espectro y muestras: el idioma en que está escrito todo el chip.',
       foco: ['dac', 'adc'] },
@@ -66,13 +67,19 @@
       foco: ['dac', 'adc', 'cd', 'reloj', 'eq', 'fase'] },
     { n: 18, parte: 'VI', archivo: '18-recursos.html', titulo: 'Dónde recurrir',
       bajada: 'Libros, artículos, normas, conferencias y herramientas para seguir.',
-      foco: [] }
+      foco: [] },
+    { n: 19, parte: 'VII', archivo: '19-host.html', titulo: 'El lado del host',
+      bajada: 'La otra cara del chip: carriles eléctricos, un receptor por carril, el corrector de errores de Ethernet y el cifrado.',
+      foco: ['host', 'host2'] },
+    { n: 20, parte: 'VII', archivo: '20-cliente.html', titulo: 'Del cliente a la línea: mapper y framer',
+      bajada: 'Cómo se pasa del reloj del cliente al de la línea, qué lleva la trama, y la cuenta completa de 1600 a 1891 Gb/s.',
+      foco: ['trama', 'trama2'] }
   ];
 
   var CADENA = [
-    ['fectx', 'FEC'], ['map', 'Mapeo'], ['pulso', 'Pulso'], ['pre', 'Precomp.'], ['dac', 'DAC'],
+    ['host', 'Host'], ['trama', 'Framer'], ['fectx', 'FEC'], ['map', 'Mapeo'], ['pulso', 'Pulso'], ['pre', 'Precomp.'], ['dac', 'DAC'],
     ['canal', 'Fibra'], ['adc', 'ADC'], ['cd', 'Dispersión'], ['reloj', 'Reloj'],
-    ['eq', 'Ecualizador'], ['fase', 'Fase'], ['dec', 'Decisión'], ['fecrx', 'FEC']
+    ['eq', 'Ecualizador'], ['fase', 'Fase'], ['dec', 'Decisión'], ['fecrx', 'FEC'], ['trama2', 'Framer'], ['host2', 'Host']
   ];
 
   function crear(tag, cls, txt) {

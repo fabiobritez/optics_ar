@@ -11,7 +11,7 @@
 <table>
 <thead><tr><th class="num">#</th><th>Paso</th><th>Qué hace</th></tr></thead>
 <tbody>
-<tr><td class="num">1</td><td>Adaptación del cliente</td><td>Recibe 1,6 Tb/s de Ethernet, le saca su propio FEC y lo acomoda en una trama de transporte.</td></tr>
+<tr><td class="num">1</td><td>Adaptación del cliente</td><td>Recibe 1,6 Tb/s de Ethernet, le saca su propio FEC y lo acomoda en una trama de transporte que corre con el reloj de la línea, no con el del cliente (capítulos 19 y 20).</td></tr>
 <tr><td class="num">2</td><td>Verificación y relleno</td><td>Agrega un CRC para poder marcar bloques con errores, y relleno para alinear.</td></tr>
 <tr><td class="num">3</td><td>Aleatorizado</td><td>Suma una secuencia pseudoaleatoria: evita rachas largas y tonos en el espectro.</td></tr>
 <tr><td class="num">4</td><td>FEC</td><td>Ocho codificadores oFEC en paralelo (capítulo 11).</td></tr>
@@ -23,7 +23,7 @@
 </table>
 </div>
 
-<p>La última fila es la interesante. Hasta el paso 7 todos los fabricantes hacen exactamente lo mismo, bit por bit; es lo que permite que un módulo de un fabricante hable con el de otro. Del paso 8 en adelante, cada uno compite.</p>
+<p>La última fila es la interesante. Hasta el paso 7 todos los fabricantes hacen lo mismo, con el mismo formato bit por bit; es lo que permite que un módulo de un fabricante hable con el de otro. Del paso 8 en adelante, cada uno compite.</p>
 
 <h3>Las cuentas de la tasa</h3>
 
@@ -33,10 +33,11 @@
 <tbody>
 <tr><td>En la línea: $2 \times 4 \times \Rs$</td><td class="num"></td><td class="num">1891,3</td></tr>
 <tr><td>Sin pilotos</td><td class="num">× 63/64</td><td class="num">1861,7</td></tr>
-<tr><td>Sin entrenamiento ni alineación de trama</td><td class="num"></td><td class="num">1858,1</td></tr>
+<tr><td>Sin entrenamiento, alineación ni campos auxiliares</td><td class="num"></td><td class="num">1858,1</td></tr>
 <tr><td>Sin paridad del FEC</td><td class="num">× 3552/4096</td><td class="num">1611,3</td></tr>
 <tr><td>Sin CRC ni relleno: trama 1600ZR</td><td class="num"></td><td class="num">1610,0</td></tr>
-<tr><td>Datos del cliente</td><td class="num"></td><td class="num">1600</td></tr>
+<tr><td>Sin cabecera de trama ni relleno de mapeo: flujo de 257 bits del cliente</td><td class="num"></td><td class="num">1606,2</td></tr>
+<tr><td>Datos del cliente, sin la codificación de 257 bits</td><td class="num"></td><td class="num">1600</td></tr>
 </tbody>
 <caption>De la línea al cliente en 1600ZR, según las tablas de la norma. La eficiencia total es del 84,6 %; la del 800ZR es idéntica.</caption>
 </table>
@@ -113,7 +114,7 @@ $$00 \to -3,\qquad 01 \to -1,\qquad 11 \to +1,\qquad 10 \to +3.$$
 
 <div class="nota clave">
 <span class="rotulo">No cambia</span>
-<p>El orden de las operaciones, el mapeo Gray, el oFEC y la estructura de trama son los mismos en 800ZR y en 1600ZR: la norma nueva es, casi literalmente, la anterior al doble de velocidad. Lo que escala es la implementación de cada paso en paralelo.</p>
+<p>Desde el aleatorizado en adelante, el orden de las operaciones, el mapeo Gray, el oFEC y la trama de símbolos son los mismos en 800ZR y en 1600ZR: en esa parte, la norma nueva es casi literalmente la anterior al doble de velocidad, y lo que escala es la implementación de cada paso en paralelo. Lo que sí cambia es el cliente: el 800ZR admite varios y los multiplexa; el 1600ZR lleva uno solo, de 1,6 T (capítulo 20).</p>
 </div>
 
 <section class="llevar">
@@ -121,7 +122,7 @@ $$00 \to -3,\qquad 01 \to -1,\qquad 11 \to +1,\qquad 10 \to +3.$$
 <h2>En cuatro líneas</h2>
 <ul>
 <li>Transmisión: adaptar, aleatorizar, codificar, entrelazar, mapear, entramar; después filtro de pulso, precompensación y DAC, que no están normados.</li>
-<li>De 1891 Gb/s en la línea a 1600 de datos: 1,6 % en pilotos, 13 % en paridad, el resto en trama.</li>
+<li>De 1891 Gb/s en la línea a 1600 de datos: 1,6 % en pilotos, 13 % en paridad, y menos del 1 % entre tramas y la codificación propia de Ethernet.</li>
 <li>El conformado probabilístico usa más los puntos de baja energía: gana hasta 1 dB y, sobre todo, permite elegir la tasa de forma continua. Las normas ZR no lo usan; ZR+ y larga distancia, sí.</li>
 <li>El filtro de pulso queda definido por una máscara espectral; $\beta$ entre 0,06 y 0,27 para 1600ZR.</li>
 </ul>

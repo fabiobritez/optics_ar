@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El lado del host — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css?v=2">
+<script src="js/tema.js?v=2"></script>
+</head>
+<body>
+<main>
+<h1>El lado del host</h1>
+
+<p>Hasta acá el chip miraba hacia la fibra. Tiene otra cara, que mira hacia el equipo en el que está enchufado: un switch o un router, a unos veinte centímetros de cobre. Por ahí entran y salen los datos del cliente, y esa mitad del chip es, a su escala, otro enlace completo: tiene su propio receptor con conversores y ecualizador, su propio reloj y su propio corrector de errores.</p>
+
+<p>Este capítulo recorre esa mitad desde los pines hasta el punto donde el flujo del cliente queda limpio y listo para el mapper del capítulo 20. Lo que dice sobre lo que hace el módulo sale de los acuerdos 400ZR, 800ZR y 1600ZR de la OIF. Lo que dice sobre el receptor eléctrico por dentro y su consumo, de artículos de congresos de circuitos y de documentos marco de la OIF, que no son normas. Lo que dice sobre productos, de anuncios de sus fabricantes. Y donde hay una estimación propia, está dicha como tal.</p>
+
+<h2>Ocho carriles de cobre</h2>
+
+<p>La interfaz eléctrica entre el equipo y el módulo se llama AUI (<span class="en">attachment unit interface</span>), en su variante de chip a módulo. Es un conjunto de carriles diferenciales, todos con modulación PAM4: cuatro niveles, dos bits por símbolo.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Interfaz</th><th class="num">Carriles</th><th class="num">Por carril</th><th class="num">Símbolos por segundo</th><th>Dónde se usa</th></tr></thead>
+<tbody>
+<tr><td>400GAUI-8</td><td class="num">8</td><td class="num">53,125 Gb/s</td><td class="num">26,56 GBd</td><td>400ZR</td></tr>
+<tr><td>400GAUI-4, 800GAUI-8</td><td class="num">4 u 8</td><td class="num">106,25 Gb/s</td><td class="num">53,125 GBd</td><td>800ZR</td></tr>
+<tr><td>1.6TAUI-8</td><td class="num">8</td><td class="num">212,5 Gb/s</td><td class="num">106,25 GBd</td><td><strong>1600ZR</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Las tasas no son redondas porque incluyen lo que el host le agrega a los datos. Para 1,6 T: los 1600 Gb/s de Ethernet se codifican en bloques de 257 bits (por 257/256) y se protegen con el corrector de errores del host (por 544/514). Da exactamente 1700 Gb/s, que son 8 carriles de 212,5.</p>
+
+<p>Dos cosas que conviene saber de este enlace, porque contradicen la intuición:</p>
+
+<ul>
+<li><strong>No es corto en términos eléctricos.</strong> A estas frecuencias el cobre atenúa mucho: la norma de 106 Gb/s por carril contempla 16 dB de pérdida, y las demostraciones a 212 Gb/s trabajan con unos 30 dB entre un chip y el otro.</li>
+<li><strong>Tiene errores, por diseño.</strong> Se lo dimensiona para una tasa de error de bits del orden de $10^{-6}$ antes de corregir. El corrector la limpia.</li>
+</ul>
+
+<h2>Un receptor completo, en chico</h2>
+
+<p>A 106 Gb/s por carril conviven receptores analógicos y digitales. A 212 Gb/s, el receptor de cada carril es ya lo mismo que el módem óptico: <strong>un conversor seguido de procesamiento digital</strong>.</p>
+
+<ul>
+<li>Un ecualizador analógico de tiempo continuo y un amplificador de ganancia variable.</li>
+<li>Un <strong>ADC</strong> de 6 o 7 bits, a una muestra por símbolo.</li>
+<li>Un ecualizador digital: un filtro directo de decenas de coeficientes, uno realimentado corto y, a 212 Gb/s, detección por secuencia: elegir la serie de símbolos más probable en lugar de decidirlos de a uno.</li>
+<li>Una recuperación de reloj por carril.</li>
+</ul>
+
+<p>El transmisor hacia el host es más simple: un filtro de pocos coeficientes y un DAC de unos 7 bits.</p>
+
+<p>Como referencia de consumo: un transceptor de 224 Gb/s en 3 nm, publicado en 2024 para canales de mucha pérdida, gasta unos 3 pJ por bit <em>en su parte analógica</em>, que son alrededor de 0,6 W por carril; el procesamiento digital va aparte. Los enlaces de chip a módulo, con menos pérdida, deberían quedar por debajo; no hay una cifra publicada específica.</p>
+
+<p>La mejor manera de entender este bloque, viniendo del módem, es ponerlos lado a lado.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>En el módem óptico</th><th>En el lado del host</th><th>La diferencia</th></tr></thead>
+<tbody>
+<tr><td>4 conversores de 8 bits (capítulo 6)</td><td>8 conversores de 6 o 7 bits, uno por carril</td><td>La señal es real y en banda base: no hay I y Q ni dos polarizaciones.</td></tr>
+<tr><td>Compensación de dispersión (capítulo 7)</td><td>No existe</td><td>El «defecto» del cobre es pérdida que crece con la frecuencia. Memoria de decenas de símbolos, no de miles.</td></tr>
+<tr><td>Recuperación de reloj (capítulo 8)</td><td>Una por carril</td><td>La misma función, con otro reloj: el del host.</td></tr>
+<tr><td>Ecualizador 2×2 (capítulo 9)</td><td>Un filtro real por carril</td><td>Sin mezcla que deshacer: la diafonía entre carriles se tolera, no se cancela.</td></tr>
+<tr><td>Frecuencia y fase de la portadora (capítulo 10)</td><td>No existe</td><td>No hay láser ni oscilador local.</td></tr>
+<tr><td>Pilotos y trama de símbolos (capítulo 13)</td><td>Marcadores de alineación</td><td>Sirven para alinear carriles y palabras del corrector, no para estimar el canal.</td></tr>
+<tr><td>Decisión blanda y oFEC (capítulo 11)</td><td>Decisión dura y código Reed-Solomon</td><td>Un corrector corto, rápido y mucho más débil.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Un dato para dimensionarlo: en 1,6 T, los 8 conversores del host a 106 GS/s suman unos 850 GS/s. Los 4 del módem, alrededor de 1000. En muestras por segundo, las dos mitades del chip son del mismo orden. La del host las procesa con mucha menos aritmética.</p>
+
+<h2>De ocho carriles a un solo flujo</h2>
+
+<p>Entre los bits que entrega cada carril y el flujo del cliente hay una secuencia que la norma 1600ZR enumera paso por paso:</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th class="num">#</th><th>Paso</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Separar los carriles lógicos</td><td>Cada carril físico lleva dos carriles lógicos entrelazados por grupos de símbolos del corrector de errores (de 10 bits, no los de cuatro niveles del cable). De 8 físicos salen <strong>16 lógicos</strong>.</td></tr>
+<tr><td class="num">2</td><td>Enganchar los marcadores</td><td>Cada carril lógico lleva, cada tanto, un patrón conocido —un <span class="glosa">marcador de alineación</span>— que además dice qué número de carril es.</td></tr>
+<tr><td class="num">3</td><td>Alinear</td><td>Los carriles llegan con retardos distintos, por las pistas y por sus memorias. Se los pone en fase usando los marcadores.</td></tr>
+<tr><td class="num">4</td><td>Reordenar</td><td>Pueden llegar en cualquier orden físico. Se los acomoda por su número.</td></tr>
+<tr><td class="num">5</td><td>Corregir errores</td><td>Se decodifica el código del host. De paso se mide cuánto corrige.</td></tr>
+<tr><td class="num">6</td><td>Quitar los marcadores</td><td>Ya cumplieron su función. Antes se les extraen tres bits de estado que viajan en ellos.</td></tr>
+<tr><td class="num">7</td><td>Desaleatorizar</td><td>Se deshace el aleatorizado de Ethernet. Queda un flujo de bloques de 257 bits.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Lo que sale del paso 7, a 1606,23 Gb/s y con el reloj del host, es lo que recibe el mapper. En el otro sentido se hace todo al revés: aleatorizar, insertar marcadores nuevos, codificar, repartir en carriles.</p>
+
+<p>La distinción del paso 1 es la que más confunde al empezar. «Carril» nombra dos cosas: los <strong>físicos</strong>, que son pares de pistas (8 en 1,6 T), y los <strong>lógicos</strong>, que son subdivisiones del flujo (16). Los marcadores, la alineación y el reordenamiento son siempre de los lógicos.</p>
+
+<h2>El otro corrector de errores</h2>
+
+<p>El código del host es un Reed-Solomon, RS(544,514), que en la jerga se llama KP4. Trabaja con símbolos de 10 bits: cada palabra tiene 544, de los cuales 30 son de paridad, y corrige <strong>hasta 15 símbolos errados por palabra</strong>.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th></th><th class="num">Del host: RS(544,514)</th><th class="num">De línea: oFEC</th></tr></thead>
+<tbody>
+<tr><td>Sobrecarga</td><td class="num">5,8 %</td><td class="num">15,3 %</td></tr>
+<tr><td>Decisión</td><td class="num">dura</td><td class="num">blanda, iterativa</td></tr>
+<tr><td>Tasa de error que tolera a la entrada</td><td class="num">alrededor de $2\times10^{-4}$</td><td class="num">$2\times10^{-2}$</td></tr>
+<tr><td>Ganancia neta</td><td class="num">unos 6 a 7 dB</td><td class="num">más de 11 dB</td></tr>
+<tr><td>Latencia</td><td class="num">del orden de 100 ns</td><td class="num">fracciones de microsegundo</td></tr>
+</tbody>
+<caption>La ganancia del RS(544,514) está calculada para errores independientes. La latencia son estimaciones publicadas durante la redacción de la norma de 400G.</caption>
+</table>
+</div>
+
+<p>Son códigos para trabajos distintos. El de línea pelea contra el ruido de los amplificadores con la señal al límite. El del host limpia un enlace que ya anda razonablemente bien, sin gastar tiempo ni potencia.</p>
+
+<figure class="fig" id="fig-kp4">
+<figcaption><span class="rotulo">Figura 19.1</span> El corrector del host, visto como el del capítulo 11: un acantilado. Con la tasa de error de entrada para la que se diseña el enlace eléctrico, una palabra sin corregir es un suceso que no ocurre. Subila diez veces por encima del umbral y pasa a ocurrir todo el tiempo.</figcaption>
+</figure>
+
+<h3>Qué hace el módulo con él: lo termina</h3>
+
+<p>En un módulo ZR, el código del host <strong>se decodifica y se descarta</strong> al entrar. La línea viaja con su propio corrector, y en el otro extremo se genera un código de host nuevo para ese tramo de cobre. Dicho de otro modo: el RS(544,514) protege los veinte centímetros de cada punta, no la fibra. El que ve el router remoto no es el que mandó el router local.</p>
+
+<p>No es la única arquitectura posible. Las normas distinguen tres:</p>
+
+<ul>
+<li><strong>Compartido</strong>: un solo código de punta a punta, que acumula los errores de todos los tramos. Es lo que hace Ethernet con los módulos ópticos simples.</li>
+<li><strong>Terminado</strong>: cada tramo con su código. Es el caso de 400ZR, 800ZR y 1600ZR.</li>
+<li><strong>Concatenado</strong>: el código del host pasa sin tocarse, y el módulo le agrega por fuera otro, sencillo, para el tramo óptico. Es uno de los modos de la norma 800LR, y el de las interfaces ópticas de 200 Gb/s por carril de Ethernet.</li>
+</ul>
+
+<p>¿Por qué los ZR lo terminan? Porque el corrector de línea es mucho más fuerte y no gana nada llevando encima el del host, que serían 5,8 % de bits inútiles en la fibra. Y porque terminarlo permite <strong>medir cada tramo por separado</strong>: los errores que corrige el decodificador del host son errores del cobre, y los del oFEC son de la fibra.</p>
+
+<h3>Lo que el módulo avisa</h3>
+
+<ul>
+<li><strong>Si no puede corregir una palabra</strong>, marca como erróneos los bloques de 257 bits de las dos palabras entrelazadas con ella, y el que les sigue. Así un error del tramo eléctrico no se vuelve invisible al cruzar la línea: llega al otro extremo señalado como error. (La norma permite desactivar este marcado.)</li>
+<li><strong>Si corrige demasiado</strong>, puede señalar <em>degradación</em>. Es una función opcional, con umbrales programables sobre la tasa de error antes del corrector: uno de aviso y otro de exceso, cada uno con su valor de activación y de desactivación. El aviso viaja en la cabecera de la trama al otro extremo, cuyo módulo se lo entrega a su host en los marcadores; el host propio lo lee en los registros del módulo. Pasar el umbral de exceso ya se trata como una falla: se manda la señal de falla hacia la línea.</li>
+<li><strong>Si el host deja de mandar</strong>, el módulo no apaga la línea: transmite hacia el otro extremo una señal de falla de Ethernet, a la tasa correcta, dentro de una trama válida.</li>
+</ul>
+
+<h2>¿Hay una capa MAC en el chip?</h2>
+
+<p>En un módulo ZR tal como lo definen las normas, <strong>no</strong>. El chip nunca reconstruye tramas de Ethernet: trabaja con bloques de 257 bits, de los que no sabe dónde empieza ni termina cada trama. La norma 400ZR lo describe como dos capas físicas puestas espalda con espalda —una hacia el host, otra hacia la fibra— unidas por una interfaz lógica en la que no se agrega ni se quita nada.</p>
+
+<p>Una capa MAC, o al menos la capacidad de delimitar tramas, aparece cuando el chip hace algo que necesita verlas una por una. El caso principal es el cifrado.</p>
+
+<h2>MACsec</h2>
+
+<p>MACsec (IEEE 802.1AE) cifra y autentica cada trama de Ethernet entre dos puertos vecinos. A cada trama le agrega una etiqueta después de las direcciones, con un número de secuencia que impide repetir tramas viejas, y un código de autenticación al final. El contenido va cifrado con AES-GCM; las direcciones van en claro pero autenticadas.</p>
+
+<p>Dos aclaraciones sobre qué hace el chip y qué no:</p>
+
+<ul>
+<li><strong>Las claves no las negocia el chip.</strong> La autenticación y el acuerdo de claves corren en software de control, en el equipo o en un microcontrolador del módulo. El motor de datos solo recibe las claves de sesión y las usa.</li>
+<li><strong>Cómo llegan las claves a un módulo enchufable no está normalizado</strong> en la interfaz de gestión. Cada fabricante lo resuelve a su modo.</li>
+</ul>
+
+<h3>Dónde va, y lo que arrastra</h3>
+
+<p>En la arquitectura que describen quienes lo proponen, va entre el paso 7 de la tabla y el mapper. Para cifrar trama por trama hay que <strong>bajar</strong> de bloques de 257 bits a tramas —deshacer la codificación de bloques, encontrar los límites de cada trama— y después volver a <strong>subir</strong>. Es toda una pila de capa física adicional, de ida y de vuelta, con sus memorias. Por eso MACsec no es «un bloque más» en el chip: trae consigo media interfaz de Ethernet.</p>
+
+<h3>Lo que cuesta en tasa</h3>
+
+<p>La etiqueta y el código de autenticación suman entre 24 y 32 bytes por trama. Sobre tramas grandes es poco; sobre tramas chicas, mucho.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Tamaño de la trama</th><th class="num">64 bytes</th><th class="num">256</th><th class="num">512</th><th class="num">1518</th><th class="num">9000</th></tr></thead>
+<tbody>
+<tr><td>Capacidad útil que queda, con 32 bytes agregados</td><td class="num">72 %</td><td class="num">90 %</td><td class="num">94 %</td><td class="num">98 %</td><td class="num">99,6 %</td></tr>
+</tbody>
+<caption>Contando los 20 bytes de preámbulo y espacio entre tramas que Ethernet ya ocupa.</caption>
+</table>
+</div>
+
+<p>Y acá hay un problema que el capítulo siguiente deja ver: el contenedor de línea de un ZR tiene lugar exactamente para un cliente a tasa completa. Si el módulo agranda las tramas, lo que sale no entra, salvo que el host deje huecos. Las salidas posibles son que el host limite su tasa, que el módulo tenga memoria y le pida pausas, o que se descarten tramas. Cuál usa cada producto no está documentado en lo público.</p>
+
+<p>Un detalle que a 1,6 T deja de ser detalle: el número de secuencia original es de 32 bits. Con tramas mínimas a tasa completa, se agota en <strong>dos segundos y medio</strong>, y antes de eso hay que cambiar la clave. La variante con numeración de 64 bits es, a estas tasas, obligatoria en la práctica.</p>
+
+<h3>La alternativa: cifrar la trama de línea</h3>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th></th><th>MACsec</th><th>Cifrado de capa 1 (sobre la trama de línea)</th></tr></thead>
+<tbody>
+<tr><td>Qué cifra</td><td>El contenido de cada trama de Ethernet</td><td>Toda la carga de la trama de línea, sin mirar qué lleva</td></tr>
+<tr><td>Entre quiénes</td><td>Dos puertos Ethernet, que pueden estar más allá de los módulos</td><td>Los dos módulos de un enlace óptico</td></tr>
+<tr><td>Costo en tasa</td><td>24 a 32 bytes por trama</td><td>Ninguno: usa un espacio reservado de la cabecera</td></tr>
+<tr><td>Qué deja ver</td><td>Tamaños y ritmos de las tramas; tramas de control</td><td>Solo la alineación y la cabecera de la trama, sin cifrar pero autenticadas</td></tr>
+<tr><td>Qué exige</td><td>Reconstruir tramas en el chip</td><td>Que los dos extremos lo implementen igual</td></tr>
+<tr><td>Normalización</td><td>El cifrado, sí; dentro de un módulo coherente, no</td><td>Definido por la UIT para la familia FlexO; ningún acuerdo ZR lo activa</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>No compiten del todo: protegen tramos distintos, y hay productos que ofrecen los dos. La trama del 1600ZR ya tiene el lugar reservado para el cifrado de capa 1 —28 bytes por cada instancia de 100G—, y la norma lo deja en ceros.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Lo que dicen los fabricantes</span>
+<p>Ninguno de los acuerdos de la OIF define MACsec: donde existe, es una función propia de cada producto. A marzo de 2026 había anuncios de DSP coherentes de 800G y de 1,6 T con MACsec integrado en el chip, y de módulos de 800G con MACsec opcional más cifrado de capa 1. Otros fabricantes de sistemas ofrecen cifrado de capa 1 en sus equipos de línea desde hace años. Son afirmaciones comerciales: ninguna trae cifras de área, potencia o latencia.</p>
+</div>
+
+<h2>Herramientas de banco</h2>
+
+<p>El lado del host trae un juego de funciones de prueba que conviene conocer, porque son las que permiten partir un problema en dos.</p>
+
+<ul>
+<li><strong>Secuencias de prueba.</strong> Generadores y verificadores de secuencias pseudoaleatorias, del lado del host y del lado de la fibra, antes y después de cada corrector.</li>
+<li><strong>Lazos de prueba.</strong> La norma 1600ZR define seis, en distintos puntos de la cadena.</li>
+</ul>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Lazo</th><th>Dónde da la vuelta</th><th>Qué prueba</th></tr></thead>
+<tbody>
+<tr><td>Del lado host, en transmisión</td><td>Después de decodificar el código del host; se vuelve a codificar y sale hacia el host</td><td>Los carriles eléctricos y su corrector, sin nada más</td></tr>
+<tr><td>Del módem, en transmisión</td><td>Después de armar la trama de línea; se desarma y vuelve</td><td>Mapper y framer contra sí mismos</td></tr>
+<tr><td>Del lado de la fibra, en transmisión</td><td>Después del procesamiento de transmisión; entra al de recepción</td><td>Todo el módem digital, sin la óptica</td></tr>
+<tr><td>Del lado de la fibra, en recepción</td><td>Después de decodificar el corrector de línea; se recodifica y vuelve a la fibra</td><td>El enlace óptico, visto desde el otro extremo</td></tr>
+</tbody>
+<caption>Cuatro de los seis lazos del 1600ZR. Los otros dos son los equivalentes en recepción de los dos primeros.</caption>
+</table>
+</div>
+
+<ul>
+<li><strong>Monitores por carril.</strong> La interfaz de gestión define, para cada carril eléctrico, una relación señal a ruido calculada sobre el histograma de los cuatro niveles. Es el equivalente eléctrico de la SNR del módem (capítulo 15). Hay también histogramas de cuántos símbolos corrige el decodificador por palabra, que distinguen errores sueltos de ráfagas.</li>
+<li><strong>Ajuste de la ecualización.</strong> Hasta 106 Gb/s por carril, el enlace de chip a módulo no negocia nada: la ecualización se fija por la interfaz de gestión. A 212 Gb/s aparece un entrenamiento de enlace, en el que cada receptor le pide al transmisor de enfrente que ajuste su filtro.</li>
+</ul>
+
+<p>Junto con ese entrenamiento, el Ethernet de 1,6 T define una señal de «listo para enviar» que cada tramo usa durante el arranque. El 1600ZR tiene una particularidad con ella: el estado de esa señal en cada extremo <strong>se reenvía al otro</strong> por la cabecera de la trama de línea. El arranque de los dos lados host queda atado a través de la fibra, y el enlace no entra en servicio hasta que los dos terminan.</p>
+
+<h2>Cuánto pesa en el chip</h2>
+
+<p>Poco publicado. El único reparto de consumo que incluye esta parte, en un artículo de revisión de 2025, atribuye al conjunto «SerDes y FEC» el 13 % de un módulo 400ZR y el 21 % del chip de un 800LR proyectado, sin aclarar qué correctores cuenta. Para 1,6 T no hay datos. Lo que se puede decir es el orden de magnitud: ocho carriles en cada sentido a unos pocos picojoules por bit son algunos watts, en un módulo de alrededor de treinta. No es un bloque menor.</p>
+
+<h2>Hacia 3,2 T</h2>
+
+<ul>
+<li>Con los carriles actuales de 212 Gb/s harían falta <strong>16</strong>, y hay factores de forma previstos para eso.</li>
+<li>Los carriles de <strong>más de 400 Gb/s</strong> están en estudio: el IEEE abrió la convocatoria en marzo de 2026 y la OIF publicó un documento marco a fines de 2025. La modulación no está decidida —PAM4 a más de 200 GBd tropieza con los conectores, y se evalúan seis y ocho niveles—, y se discute si el RS(544,514) alcanza solo.</li>
+<li>No hay todavía un Ethernet de 3,2 T normalizado. Un módulo de esa capacidad probablemente lleve, al principio, dos clientes de 1,6 T.</li>
+</ul>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Para quien trabaja en el módem es fácil tratar el lado del host como una caja cerrada. Dos razones para no hacerlo. La primera, que es <strong>el origen del reloj del cliente</strong> y de buena parte de las alarmas que ve el usuario: cuando un cliente se queja, la pregunta es de qué lado del mapper está el problema, y los contadores de este capítulo son los que la contestan. La segunda, que a 212 Gb/s por carril ya usa las mismas herramientas que el módem —conversores, ecualizadores largos, detección por secuencia—, y los problemas de un lado se parecen cada vez más a los del otro.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La estructura: carriles físicos y lógicos, marcadores para alinear, un Reed-Solomon de decisión dura, y un módulo que lo termina y lo vuelve a generar del otro lado. Es la misma desde 400G.</p>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>La velocidad de cada carril —53, 106, 212 Gb/s y lo que venga—, y con ella la complejidad del receptor eléctrico; el entrenamiento de enlace, que aparece a 212 Gb/s; y si hay o no cifrado en el chip.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cinco líneas</h2>
+<ul>
+<li>El lado del host es otro enlace: 8 carriles PAM4 de 212,5 Gb/s en 1,6 T, cada uno con su conversor, su ecualizador y su reloj.</li>
+<li>Ocho carriles físicos son dieciséis lógicos, que se alinean y se ordenan con marcadores.</li>
+<li>El corrector del host, RS(544,514), protege el cobre de cada punta. El módulo ZR lo termina: lo decodifica al entrar y genera uno nuevo en el otro extremo.</li>
+<li>Un ZR normalizado no tiene capa MAC. MACsec la trae consigo, con su costo en tasa; el cifrado de capa 1 no, pero ninguna norma ZR lo activa.</li>
+<li>Los contadores y lazos de prueba de este lado sirven para saber si un problema es del cobre, del chip o de la fibra.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>¿De dónde sale que cada carril de 1,6 T lleve exactamente 212,5 Gb/s?</summary>
+<div><p>$1600 \times \tfrac{257}{256} \times \tfrac{544}{514} = 1700$ Gb/s, repartidos en 8 carriles. El primer factor es la codificación en bloques de 257 bits; el segundo, la paridad del RS(544,514). Con PAM4 son 106,25 GBd.</p></div>
+</details>
+<details><summary>Los bits corregidos por el decodificador del host suben mes a mes; los del corrector de línea no cambian. ¿Dónde mirar?</summary>
+<div><p>En el tramo eléctrico entre el equipo y el módulo: conector, pistas, ecualización de los carriles. El módulo termina el código del host, así que sus errores son solo los del cobre de esa punta. La fibra no tiene nada que ver.</p></div>
+</details>
+<details><summary>Un enlace de 1,6 T con MACsec lleva solo tramas de 64 bytes. ¿Cuánto tráfico puede mandar el host como máximo?</summary>
+<div><p>Cada trama ocupa en el cable 64 + 20 = 84 bytes sin cifrar y 64 + 32 + 20 = 116 cifrada. El host puede usar como mucho $84/116 = 72\,\%$ de la capacidad: el resto lo necesita el módulo para lo que agrega.</p></div>
+</details>
+<details><summary>Con esas mismas tramas, ¿cuánto dura un número de secuencia de 32 bits?</summary>
+<div><p>Pasan $1{,}6\times10^{12}/(116\times8) = 1{,}7\times10^{9}$ tramas por segundo. $2^{32}$ tramas se agotan en 2,5 segundos.</p></div>
+</details>
+<details><summary>En un módulo ZR, ¿el RS(544,514) que recibe el router remoto corrige errores de la fibra?</summary>
+<div><p>No. Es un código nuevo, generado por el módulo remoto después de que el corrector de línea limpió los errores de la fibra. Solo ve los errores del tramo eléctrico entre ese módulo y su router. Sería distinto en un esquema concatenado, donde el código del host viaja de punta a punta.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js?v=3"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap19.js"></script>
+</body>
+</html>

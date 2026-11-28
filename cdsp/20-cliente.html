@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Del cliente a la línea: mapper y framer — DSP coherente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css?v=2">
+<script src="js/tema.js?v=2"></script>
+</head>
+<body>
+<main>
+<h1>Del cliente a la línea: mapper y framer</h1>
+
+<p>El módem de los capítulos anteriores transporta bits de un extremo al otro. Falta decir <em>qué</em> bits. No son los que entran por los pines del host tal como vienen: entre el lado del host (capítulo 19) y el aleatorizado donde empieza el mapa del capítulo 1 hay dos bloques que no pelean contra ningún defecto de la fibra. El <span class="glosa">mapper</span> acomoda el flujo del cliente dentro de un contenedor que corre con otro reloj. El <span class="glosa">framer</span> arma ese contenedor: le pone alineación, numeración y un canal de avisos entre los dos extremos.</p>
+
+<p>Conviene despejar primero un malentendido. Un módulo coherente <strong>no es un cable</strong> por el que pasan los bits del host. Termina el corrector de errores del host, descarta sus marcadores de alineación, cambia de reloj y, en el otro extremo, vuelve a generar todo. Lo único que conserva intacto, bit por bit, son los bloques de 257 bits de Ethernet.</p>
+
+<p>Las estructuras y los números que siguen salen del texto de los acuerdos de la OIF: el 1600ZR como caso principal, el 400ZR como referencia más documentada y el 800ZR para comparar. Las interpretaciones —qué sugiere cada defecto, en qué orden buscar una falla, cuánto pesa cada cosa en el chip— son lectura nuestra de esas tablas, y están dichas como tales.</p>
+
+<h2>Tres problemas que no son del canal</h2>
+
+<h3>Dos relojes</h3>
+
+<p>El cliente llega con el reloj del equipo anfitrión, que puede apartarse de su valor nominal hasta <strong>±50 ppm</strong> en Ethernet de 1,6 T y de 800G, según la norma del IEEE (±100 ppm en las tasas de 100, 200 y 400G). La línea corre con una referencia local del módulo, de <strong>±20 ppm</strong>. Son dos osciladores distintos y nadie los sincroniza.</p>
+
+<p>¿Por qué no usar el reloj del cliente para la línea y ahorrarse el problema? Por tres razones:</p>
+
+<ul>
+<li>El láser, los conversores y todo el módem quedarían esclavos de un reloj que entra por el lado del host, con su jitter.</li>
+<li>No se podrían juntar en una misma portadora clientes con relojes independientes.</li>
+<li>Si el cliente se cae, se caería también el reloj de la línea, y con él el enganche del receptor del otro extremo.</li>
+</ul>
+
+<p>Hay una norma que eligió el otro camino, y sirve de contraejemplo: la 800LR, para enlaces cortos, ata la línea al reloj del cliente y no tiene mapper. El precio está escrito en su propio texto: no tiene supervisión de la interfaz, y si falla uno de sus dos clientes de 400G, no se transmite ninguno.</p>
+
+<h3>Tasas que no encajan</h3>
+
+<p>El contenedor se diseña <strong>un poco más grande</strong> que el cliente más rápido posible: en el 1600ZR, 364 ppm por encima del nominal. La diferencia se completa con relleno, y la cantidad de relleno cambia todo el tiempo, siguiendo la diferencia entre los dos relojes.</p>
+
+<h3>Supervisión</h3>
+
+<p>Ethernet no trae un lugar donde un extremo del enlace óptico le pueda decir al otro «no te recibo» o «mi cliente se cayó». El framer agrega ese lugar: una cabecera con alineación, numeración de tramas, estado del enlace y del cliente, tipo de carga, y la cuenta del relleno.</p>
+
+<p>En el 800ZR hay una cuarta función, el <strong>multiplexado</strong>: admite 8 clientes de 100G, 4 de 200G, 2 de 400G o uno de 800G. El 1600ZR, en su primera versión, transporta <strong>un solo cliente de 1,6 T</strong>.</p>
+
+<h2>Qué entra</h2>
+
+<p>Lo que entrega el lado del host, ya sin su corrector de errores, sin marcadores de alineación y desaleatorizado, es un flujo de <strong>bloques de 257 bits</strong> a 1606,23 Gb/s, con el reloj del cliente. El mapper no los interpreta ni los toca: la norma prohíbe expresamente insertar o quitar bloques de reposo de Ethernet (<span class="en">idle</span>) para acomodar la tasa. El transporte es transparente: lo que entra sale igual, y con la misma cadencia.</p>
+
+<h2>La trama: dieciséis tramas de 100G trenzadas</h2>
+
+<p>La estructura viene de la familia FlexO de la UIT, pensada para armar interfaces grandes juntando unidades de 100G. La unidad es esta:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Trama de 100G</th><th class="num">Tamaño</th></tr></thead>
+<tbody>
+<tr><td>Total</td><td class="num">128 filas de 5140 bits</td></tr>
+<tr><td>Cabecera</td><td class="num">1280 bits</td></tr>
+<tr><td>Carga</td><td class="num">2555 bloques de 257 bits (más 5 bits de relleno)</td></tr>
+<tr><td>Duración</td><td class="num">6,54 µs</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El 1600ZR usa <strong>16</strong> de estas. El flujo del cliente se reparte en ronda, un bloque de 257 bits para cada una, y después las 16 tramas se entrelazan de a 128 bits para formar una sola: la trama 1600ZR. De cada 512 bits, 511 son carga: ese es el factor 512/511 que aparece en la cuenta de tasas.</p>
+
+<p>Las 16 instancias <strong>no son 16 canales independientes</strong>. Son 16 trozos del mismo cliente, llenados en bloque y con la misma cuenta de relleno. Un defecto en una sola tumba al cliente entero.</p>
+
+<h3>Qué lleva la cabecera</h3>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Campo</th><th>Qué lleva</th><th>Para qué sirve</th></tr></thead>
+<tbody>
+<tr><td>FA</td><td>Un patrón fijo</td><td>Encontrar dónde empieza la trama.</td></tr>
+<tr><td>MFAS</td><td>Un contador de 0 a 255</td><td>Numerar las tramas: los demás campos se reparten en multitramas.</td></tr>
+<tr><td>STAT</td><td>Falla remota (RF), estado de mantenimiento</td><td>«No te estoy recibiendo»; «estoy en una prueba».</td></tr>
+<tr><td>CSTAT</td><td>Falla del cliente (CSF), degradación local y remota (LD, RD), estado del arranque del host</td><td>Avisarle al otro extremo lo que pasa del lado del host.</td></tr>
+<tr><td>PT</td><td>Tipo de carga</td><td>Distinguir tráfico Ethernet de una secuencia de prueba con trama.</td></tr>
+<tr><td>MSI</td><td>Qué instancia pertenece a qué cliente</td><td>Imprescindible con varios clientes; fijo con uno.</td></tr>
+<tr><td>JC1 a JC6</td><td>La cuenta del relleno</td><td>Que el otro extremo sepa dónde hay datos y dónde no.</td></tr>
+<tr><td>CRC-16</td><td>Verificación de la propia cabecera</td><td>No actuar sobre una cabecera dañada.</td></tr>
+</tbody>
+<caption>Campos principales de la cabecera de cada instancia en 1600ZR, según la norma. Hay además un espacio reservado para cifrado de la trama, que esta norma deja en ceros.</caption>
+</table>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Dos tramas distintas</span>
+<p>En el chip conviven dos estructuras a las que se llama «trama», y confundirlas es el error más común en esta zona. La <strong>trama DSP</strong> del capítulo 13 —pilotos, palabra de alineación, secuencias de entrenamiento— es de <em>símbolos</em>, vive fuera del corrector de errores y le sirve al receptor para engancharse. La <strong>trama 1600ZR</strong> de este capítulo es de <em>bits</em>, va <em>adentro</em> del corrector de errores y le sirve al cliente. Se alinean en momentos distintos del arranque, y cuando fallan tienen nombres distintos.</p>
+</div>
+
+<h2>GMP: el puente entre los dos relojes</h2>
+
+<p>El procedimiento se llama GMP (<span class="en">generic mapping procedure</span>) y la idea entra en una frase: el contenedor ofrece una cantidad fija de casilleros por vuelta —por <em>multitrama</em>, en el lenguaje de la norma—, y el mapper le avisa al otro extremo <strong>cuántos van llenos</strong>.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>En 1600ZR</th><th class="num">Valor</th></tr></thead>
+<tbody>
+<tr><td>Vuelta (multitrama de mapeo)</td><td class="num">4 tramas: 26,15 µs</td></tr>
+<tr><td>Casilleros por vuelta, $P_m$</td><td class="num">10 220</td></tr>
+<tr><td>Tamaño de un casillero</td><td class="num">4112 bits: 2,56 ns del cliente</td></tr>
+<tr><td>Casilleros con datos, $C_m$, con los dos relojes en su valor nominal</td><td class="num">10 216,28 en promedio</td></tr>
+<tr><td>Valores que toma $C_m$ en servicio</td><td class="num">10 215, 10 216 o 10 217</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>$C_m$ es un entero y la relación entre los dos relojes no lo es. Por eso $C_m$ <strong>alterna</strong> entre dos valores vecinos, de vuelta en vuelta, de modo que su promedio sea la relación exacta de tasas. Que cambie todo el tiempo es lo normal.</p>
+
+<p>El aviso viaja con una vuelta de adelanto: la cabecera de la multitrama $n$ dice dónde van a estar los datos en la $n+1$. El receptor no necesita guardar una multitrama entera para desarmarla.</p>
+
+<h3>Dónde va el relleno</h3>
+
+<p>Los tres o cuatro casilleros vacíos de cada vuelta no van juntos: se reparten lo más parejo posible, con una regla que los dos extremos calculan por su cuenta a partir de $C_m$. El casillero $j$ lleva datos si</p>
+
+$$(j \cdot C_m) \bmod P_m < C_m,$$
+
+<p>y relleno si no. Es un acumulador de fase: se suma $C_m$ en cada casillero, módulo $P_m$, y se escribe un dato salvo cuando el acumulador da la vuelta. El mismo circuito que un divisor fraccional o un oscilador controlado numéricamente.</p>
+
+<figure class="fig" id="fig-gmp">
+<figcaption><span class="rotulo">Figura 20.1</span> GMP en funcionamiento. En el primer panel, la cantidad de casilleros con datos en sesenta multitramas seguidas: alterna entre dos enteros, y su promedio es la relación exacta entre los relojes. En el segundo, dónde cae el relleno dentro de una multitrama. Mové el reloj del cliente y mirá cómo cambia la proporción entre los dos valores. La última lectura muestra que sesenta multitramas no alcanzan para conocer bien la diferencia de relojes: por eso el receptor promedia mucho más, y por eso existe la cuenta fina.</figcaption>
+</figure>
+
+<h3>La cuenta fina</h3>
+
+<p>$C_m$ solo no alcanza para reconstruir bien el reloj del cliente. Un casillero son 2,56 ns: si el receptor solo supiera cuántos casilleros llegaron, conocería la fase del cliente con esa incertidumbre, y el reloj que reconstruya temblaría en la misma medida.</p>
+
+<p>Por eso la cabecera lleva una segunda cuenta, en una unidad 32 veces más chica: 128,5 bits, que son <strong>80 ps</strong>. Dice cuánto sobró respecto del número entero de casilleros, y viaja acumulada, de modo que perder una lectura no desacomoda las siguientes. Las dos cuentas van protegidas con sus propios códigos de verificación. Si falla el de la cuenta fina, el receptor descarta ese valor y sigue con el anterior. La cuenta gruesa no se puede tratar así —usar un valor viejo desarmaría mal la vuelta siguiente—, y por eso viaja además con indicadores de si subió o bajó respecto de la vuelta anterior, que permiten reconstruirla.</p>
+
+<h2>Del otro lado: reconstruir el reloj del cliente</h2>
+
+<p>El extremo receptor tiene que entregarle al host un flujo de 257 bits con el reloj del cliente <em>original</em>, que nunca vio. Lo deduce de las dos cuentas. El bloque que lo hace se llama <span class="glosa">desincronizador</span>, y tiene dos partes:</p>
+
+<ul>
+<li>una <strong>memoria elástica</strong>, que recibe los bloques útiles a los saltos —a la cadencia de la línea, con huecos donde había relleno—;</li>
+<li>un <strong>lazo digital</strong>, que estima la frecuencia del cliente a partir de las cuentas y genera el reloj con que se vacía la memoria.</li>
+</ul>
+
+<p>Es un lazo de enganche de fase como cualquier otro, con el compromiso de siempre: angosto para filtrar los saltos de las cuentas, pero no tanto como para no seguir la deriva del oscilador remoto. Ninguno de los acuerdos fija su ancho de banda ni el jitter que puede dejar: es decisión de cada diseño.</p>
+
+<p>Cuando el enlace falla, el desincronizador pasa a un modo de retención. Durante un tiempo configurable entrega bloques de reposo de Ethernet con la frecuencia congelada en la última estimación; si la falla sigue, pasa a un reloj local nominal y manda la señal de falla.</p>
+
+<h2>La cuenta de tasas, completa</h2>
+
+<p>Con el mapper y el framer en su lugar se puede seguir el recorrido entero, de los 1600 Gb/s que le importan al cliente a los símbolos que salen por la fibra. Cada factor está en la norma.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Qué se agrega (o se quita)</th><th class="num">Factor</th><th class="num">Gb/s</th><th>Dónde</th></tr></thead>
+<tbody>
+<tr><td>Datos de Ethernet</td><td class="num"></td><td class="num">1600,000</td><td>Host</td></tr>
+<tr><td>Codificación en bloques de 257 bits</td><td class="num">257/256</td><td class="num">1606,250</td><td>Host</td></tr>
+<tr><td>Corrector de errores del host</td><td class="num">544/514</td><td class="num">1700,000</td><td>Los pines: 8 carriles de 212,5 Gb/s</td></tr>
+<tr><td>El módulo lo quita, junto con los marcadores de alineación</td><td class="num">514/544 × 81 919/81 920</td><td class="num">1606,230</td><td>Capítulo 19</td></tr>
+<tr><td>Relleno de GMP (valor nominal)</td><td class="num">10 220/10 216,28</td><td class="num">1606,815</td><td>Mapper</td></tr>
+<tr><td>Cabecera de la trama 1600ZR</td><td class="num">512/511</td><td class="num">1609,959</td><td>Framer</td></tr>
+<tr><td>Verificación (CRC) y relleno para el corrector</td><td class="num">37 296/37 265</td><td class="num">1611,298</td><td>Capítulo 12</td></tr>
+<tr><td>Paridad del corrector de línea</td><td class="num">128/111</td><td class="num">1858,074</td><td>Capítulo 11</td></tr>
+<tr><td>Alineación, entrenamiento y campos auxiliares</td><td class="num">513/512</td><td class="num">1861,703</td><td>Capítulo 13</td></tr>
+<tr><td>Pilotos</td><td class="num">64/63</td><td class="num">1891,254</td><td>Capítulo 13</td></tr>
+</tbody>
+<caption>De 1600 a 1891,25 Gb/s en 1600ZR, que con 8 bits por símbolo son 236,4067 GBd. Hasta la cuarta fila manda el reloj del cliente (±50 ppm); desde la quinta, el de la línea (±20 ppm).</caption>
+</table>
+</div>
+
+<p>Mirado como reparto de lo que viaja por la fibra:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>De los 1891,25 Gb/s de línea</th><th class="num">Gb/s</th><th class="num">%</th></tr></thead>
+<tbody>
+<tr><td>Datos de Ethernet</td><td class="num">1600,00</td><td class="num">84,60</td></tr>
+<tr><td>Paridad del corrector de línea</td><td class="num">246,78</td><td class="num">13,05</td></tr>
+<tr><td>Pilotos</td><td class="num">29,55</td><td class="num">1,56</td></tr>
+<tr><td>Codificación de 257 bits, propia de Ethernet</td><td class="num">6,23</td><td class="num">0,33</td></tr>
+<tr><td>Alineación, entrenamiento y auxiliares de la trama DSP</td><td class="num">3,63</td><td class="num">0,19</td></tr>
+<tr><td>Cabecera de la trama 1600ZR</td><td class="num">3,14</td><td class="num">0,17</td></tr>
+<tr><td>CRC y relleno para el corrector</td><td class="num">1,34</td><td class="num">0,07</td></tr>
+<tr><td>Relleno de GMP</td><td class="num">0,58</td><td class="num">0,03</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>El mapper y el framer juntos cuestan dos milésimas de la tasa. Su peso en el chip no está en los bits que agregan sino en lo que coordinan.</p>
+
+<h2>El orden, del host al conversor</h2>
+
+<p>La cadena de transmisión completa del 1600ZR, con los bloques de este capítulo y los del anterior delante de los del mapa:</p>
+
+<ol>
+<li>Recibir los 8 carriles del host; alinear y reordenar; corregir con el código del host; quitar marcadores; desaleatorizar. <em>(Capítulo 19.)</em></li>
+<li>Repartir el flujo de 257 bits en 16 partes de 100G.</li>
+<li><strong>Mapear con GMP.</strong> Acá se cambia de reloj.</li>
+<li><strong>Armar la trama</strong>: cabecera de las 16 instancias y entrelazado de a 128 bits.</li>
+<li>Agregar un CRC cada 41 120 bits y el relleno que ajusta el tamaño a los bloques del corrector.</li>
+<li>Aleatorizar. <em>Acá empieza el mapa del capítulo 1.</em></li>
+<li>Corrector de línea, con 8 codificadores en paralelo; entrelazado; mapeo a símbolos; trama DSP con pilotos; filtro de pulso; precompensación; conversores.</li>
+</ol>
+
+<p>El aleatorizado del paso 6 no es el de Ethernet. Aquel se deshace en el paso 1; este es otro, propio de la línea, que se reinicia al principio de cada grupo de bloques del corrector.</p>
+
+<p>En recepción el orden es el inverso, con un detalle que importa para entender las fallas: la trama DSP se encuentra <strong>antes</strong> del corrector de errores, porque marca dónde empiezan sus bloques; la trama 1600ZR se encuentra <strong>después</strong>, porque va protegida por él.</p>
+
+<p>El 400ZR, más antiguo, difiere en esta parte: usa otro corrector, formado por dos códigos en cascada, con el aleatorizado <em>entre</em> los dos y dos entrelazados en lugar de uno.</p>
+
+<h2>El arranque no termina en el corrector de errores</h2>
+
+<p>La secuencia de enganche del capítulo 13 terminaba cuando el corrector de errores empezaba a entregar bloques limpios. Para que haya tráfico faltan estos pasos:</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">#</th><th>Paso</th><th>Qué necesita</th></tr></thead>
+<tbody>
+<tr><td class="num">11</td><td>Desaleatorizar y verificar los CRC</td><td>Corrector enganchado</td></tr>
+<tr><td class="num">12</td><td>Alinear la trama 1600ZR (FA)</td><td>Bits sin errores</td></tr>
+<tr><td class="num">13</td><td>Alinear la multitrama (MFAS)</td><td>Trama alineada</td></tr>
+<tr><td class="num">14</td><td>Aceptar la cabecera: tipo de carga, estado del cliente remoto</td><td>Multitrama alineada y CRC-16 correcto</td></tr>
+<tr><td class="num">15</td><td>Desarmar el GMP: llenar la memoria elástica y enganchar el lazo del reloj del cliente</td><td>Cuentas de relleno válidas</td></tr>
+<tr><td class="num">16</td><td>Regenerar marcadores y código del host, y levantar los carriles hacia el host</td><td>Reloj del cliente estable</td></tr>
+</tbody>
+<caption>Continuación de la tabla de arranque del capítulo 13. En 1600ZR, además, el estado del arranque del lado host de cada extremo se le reenvía al otro por la cabecera, y el enlace no entra en servicio hasta que los dos terminan.</caption>
+</table>
+</div>
+
+<h2>Lo que falla acá, y cómo se ve</h2>
+
+<p>La norma define los defectos de esta capa con nombres precisos, que son los que aparecen en los registros de gestión del módulo.</p>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Defecto</th><th>Qué pasó</th><th>Qué sugiere</th></tr></thead>
+<tbody>
+<tr><td>dLOL</td><td>Se perdió la trama DSP durante 3 ms.</td><td>Problema del módem o de la fibra: capítulos 7 a 13.</td></tr>
+<tr><td>dLOF</td><td>No se encuentra la trama 1600ZR durante 3 ms.</td><td>Con el módem enganchado: los extremos no están en el mismo modo.</td></tr>
+<tr><td>dLOM</td><td>Se perdió la multitrama.</td><td>Lo mismo, o errores que el corrector no alcanzó a limpiar.</td></tr>
+<tr><td>dPLM</td><td>El tipo de carga no es el esperado.</td><td>El otro extremo quedó transmitiendo una secuencia de prueba.</td></tr>
+<tr><td>dMSIM</td><td>El reparto de clientes no coincide.</td><td>En 800ZR: perfiles distintos en cada punta.</td></tr>
+<tr><td>dCSF</td><td>El otro extremo avisa que su cliente falló.</td><td>El problema está en el host remoto, no en la óptica.</td></tr>
+<tr><td>dRF</td><td>El otro extremo avisa que no nos recibe.</td><td>Falla en el sentido de ida, visto desde acá.</td></tr>
+<tr><td>dLCK</td><td>El otro extremo está en mantenimiento.</td><td>Un lazo de prueba activo en la punta remota.</td></tr>
+</tbody>
+<caption>Los nombres y las definiciones son de la norma. La última columna es interpretación: lo que cada defecto suele indicar.</caption>
+</table>
+</div>
+
+<p>Ante casi todos, el módulo deja de entregarle al host lo que recibe y lo reemplaza por una señal de falla de Ethernet —<span class="en">Local Fault</span>—, o directamente silencia la salida. La excepción es dRF, que solo avisa: habla del otro sentido, y lo que se recibe está sano. Para dCSF, la acción es configurable. De ahí otro malentendido clásico: un <span class="en">Local Fault</span> en el host <strong>no dice que el módulo esté roto</strong>. Puede haberlo fabricado el propio módulo como reemplazo, por un defecto de línea o porque el extremo remoto avisó que su cliente se cayó.</p>
+
+<p>Hay además un aviso más suave. Si alguno de los dos correctores de errores —el del host o el de línea— está corrigiendo más de la cuenta, el módulo marca <strong>degradación</strong> en la cabecera y hacia el host. Sirve para que el equipo desvíe el tráfico antes de que el enlace se corte.</p>
+
+<h3>«La óptica está bien pero el cliente no levanta»</h3>
+
+<p>Un orden razonable para buscar, armado con las tablas de la norma:</p>
+
+<ol>
+<li><strong>¿La óptica está bien de verdad?</strong> Sin dLOL, con la tasa de error antes del corrector estable y por debajo del umbral, y <em>cero</em> bloques sin corregir. Con bloques sin corregir el host ve errores aunque la constelación sea linda.</li>
+<li><strong>dLOF o dLOM con el módem enganchado.</strong> Los extremos no están configurados igual: el módem encuentra los pilotos, pero lo que sale del corrector no tiene la trama esperada.</li>
+<li><strong>dPLM.</strong> El remoto quedó en modo de prueba.</li>
+<li><strong>dLCK.</strong> Hay un lazo de prueba puesto en la otra punta.</li>
+<li><strong>dCSF, o una señal de falla que llega desde el remoto.</strong> El problema es el host del otro lado. Y si lo que llega es dRF, es el remoto el que no recibe lo que mandamos.</li>
+<li><strong>El lado del host propio.</strong> Carriles sin alinear, corrector del host degradado, o, en 1600ZR, el arranque del host que no terminó en uno de los dos extremos.</li>
+<li><strong>El tiempo de retención.</strong> Un valor largo mantiene un flujo con apariencia sana durante una falla y despista.</li>
+<li><strong>Aislar con lazos de prueba.</strong> El lazo del lado host prueba solo los carriles y su corrector; el del módem prueba mapper y framer contra sí mismos; el del lado de la fibra prueba el módem. Y después, una secuencia de prueba con trama de punta a punta.</li>
+</ol>
+
+<h2>Hacia 3,2 T</h2>
+
+<p>No hay todavía una norma de 3,2 T coherente, así que esto es lectura de la estructura y no de un documento. El mapper escala sin cambios de concepto: el tamaño del casillero crece con la cantidad de instancias y la cantidad de casilleros por vuelta no cambia, de modo que $C_m$ sigue valiendo lo mismo. Lo que puede cambiar es el reparto. Si los primeros 3,2 T usan dos portadoras, el framer tendrá que partir un cliente entre las dos y volver a alinearlas en el otro extremo; la familia FlexO ya tiene los campos para eso, que el 1600ZR deja fijos. Y si vuelven los clientes múltiples, vuelve el multiplexado del 800ZR.</p>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>Esta es la frontera entre dos mundos del mismo chip. De un lado, lógica que corre con el reloj del cliente; del otro, todo el módem, con el de línea. El mapper es el <strong>cruce de dominio de reloj</strong> más importante del diseño, y sus memorias elásticas son chicas —unas pocas palabras de 4112 bits— porque el aviso de GMP llega con una vuelta de adelanto. Su aporte a la latencia se estima en decenas de nanosegundos, frente a las fracciones de microsegundo del corrector de línea. Para quien viene del módem, esta zona se depura distinto: no con constelaciones sino con contadores, estados de alineación y lazos de prueba. Cuando un enlace «anda» según la tasa de error pero no pasa tráfico, la respuesta casi siempre está en uno de los registros de esta capa.</p>
+</div>
+
+<div class="nota clave">
+<span class="rotulo">No cambia</span>
+<p>La separación en dos relojes, el relleno repartido con un acumulador, las dos cuentas —gruesa y fina— y la cabecera con avisos en los dos sentidos. Son los mismos mecanismos desde 400ZR, y vienen de las redes de transporte óptico de mucho antes.</p>
+</div>
+
+<div class="nota ojo">
+<span class="rotulo">Cambia con la tasa</span>
+<p>Cuántas instancias de 100G se trenzan (4, 8, 16), cuántos clientes se admiten y de qué tasas, la tolerancia del reloj del cliente (±100 ppm hasta 400G, ±50 ppm desde 800G) y el corrector de línea al que se adapta la trama.</p>
+</div>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cinco líneas</h2>
+<ul>
+<li>El módulo no es un cable: termina el corrector del host, cambia de reloj y vuelve a generar todo en el otro extremo. Lo que conserva son los bloques de 257 bits.</li>
+<li>El mapper GMP mete un flujo que corre con el reloj del cliente en un contenedor que corre con el de línea. Avisa cuántos casilleros van llenos; el número alterna entre dos enteros, y su promedio es la relación de tasas.</li>
+<li>El framer arma la trama 1600ZR con 16 tramas de 100G trenzadas y una cabecera con alineación, estado en los dos sentidos y la cuenta del relleno.</li>
+<li>La trama DSP se alinea antes del corrector de errores y la trama 1600ZR después. Cada una tiene sus propios defectos.</li>
+<li>De 1600 a 1891 Gb/s: el 84,6 % son datos. Mapper y framer cuestan dos milésimas.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>El reloj del cliente está en +50 ppm y el de línea en −20 ppm. ¿Qué valores toma $C_m$ en 1600ZR?</summary>
+<div><p>La relación de tasas es la nominal por $(1 + 50\times10^{-6})/(1 - 20\times10^{-6})$: $10\,216{,}2845 \times 1{,}00007 = 10\,216{,}9996$, apenas por debajo de 10 217. Casi todas las vueltas llevan 10 217 casilleros con datos y muy de vez en cuando 10 216. Es el extremo previsto por la norma.</p></div>
+</details>
+<details><summary>¿Por qué un casillero entero de incertidumbre es demasiado para reconstruir el reloj, y qué lo resuelve?</summary>
+<div><p>Un casillero son 2,56 ns del cliente. A 212,5 Gb/s por carril, un bit dura menos de 5 ps: el reloj reconstruido temblaría cientos de bits. La segunda cuenta, en unidades de 80 ps, reduce 32 veces ese error antes de que el lazo lo filtre.</p></div>
+</details>
+<details><summary>El módem está enganchado, el corrector no deja bloques sin corregir, y el módulo informa dLOF. ¿Dónde está el problema?</summary>
+<div><p>No en la fibra ni en el módem: los bits llegan limpios. Lo que no aparece es la trama esperada dentro de esos bits. Lo más probable es que los dos extremos no estén en el mismo modo de operación.</p></div>
+</details>
+<details><summary>Se desconecta el cable entre el router remoto y su módulo. ¿Qué ve el router de este lado, y por qué el enlace óptico no se entera?</summary>
+<div><p>El módulo remoto sigue transmitiendo una trama perfectamente válida, porque su línea corre con reloj propio; dentro de ella marca la falla del cliente (CSF). El módulo local la detecta (dCSF) y le entrega a su router una señal de falla de Ethernet. El módem nunca perdió el enganche.</p></div>
+</details>
+<details><summary>¿Qué fracción de la trama 1600ZR es cabecera, y cómo se relaciona con el factor 512/511?</summary>
+<div><p>Cada trama de 100G tiene 1280 bits de cabecera sobre 657 920: el 0,195 %, o uno de cada 514 bits. El factor de la cuenta de tasas es la trama sobre la carga útil: $657\,920/(2555\times257) = 2560/2555 = 512/511$. Incluye también los 5 bits de relleno fijo.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js?v=3"></script>
+<script src="js/graf.js"></script>
+<script src="js/figs/cap20.js"></script>
+</body>
+</html>

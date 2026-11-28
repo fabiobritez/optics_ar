@@ -34,9 +34,63 @@
 
 <p>Los cuatro primeros son distorsiones <em>deterministas</em>: se pueden deshacer casi por completo si se las estima bien. El quinto es aleatorio, y contra el ruido solo queda la redundancia. El transmisor, por su parte, prepara la señal para que todo eso sea posible: agrega esa redundancia, da forma al espectro e inserta marcas que ayudan al receptor a engancharse.</p>
 
+<h2>El chip entero</h2>
+
+<p>El mapa de este capítulo es el del <strong>módem</strong>: la parte del chip que pelea contra la fibra, y la que ocupa casi todo este sitio. Pero el chip tiene otra mitad, que mira hacia el equipo en el que está enchufado. Conviene verla antes de entrar al detalle, para saber de dónde vienen los «bits» que el mapa recibe por la izquierda y adónde van los que entrega.</p>
+
+<figure class="ancha">
+<div class="esquema desliza">
+<svg viewBox="0 0 1000 200" style="min-width:820px" role="img" aria-label="El chip completo, del equipo a la fibra: receptores de los carriles del host, alineación y corrector de errores del host, cifrado opcional, mapper y framer, y el módem. Los tres primeros corren con el reloj del cliente; el módem, con el de línea; el mapper está en la frontera.">
+  <defs>
+    <marker id="m-doble" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="punta"/></marker>
+  </defs>
+  <rect x="150" y="34" width="700" height="156" rx="8" fill="none" stroke="var(--eje)" stroke-dasharray="4 4"/>
+  <text class="rot" x="158" y="26">El chip · DSP coherente</text>
+  <rect class="caja" x="14" y="62" width="120" height="56" rx="8"/>
+  <text x="74" y="87" text-anchor="middle">Equipo</text><text class="chico" x="74" y="104" text-anchor="middle">switch o router</text>
+  <rect class="caja" x="166" y="62" width="120" height="56" rx="8"/>
+  <text x="226" y="87" text-anchor="middle">Carriles del host</text><text class="chico" x="226" y="104" text-anchor="middle">8 × 212,5 Gb/s</text>
+  <rect class="caja" x="302" y="62" width="120" height="56" rx="8"/>
+  <text x="362" y="87" text-anchor="middle">Alineación y FEC</text><text class="chico" x="362" y="104" text-anchor="middle">del host</text>
+  <rect class="caja" x="438" y="62" width="120" height="56" rx="8" stroke-dasharray="4 4"/>
+  <text x="498" y="87" text-anchor="middle">Cifrado</text><text class="chico" x="498" y="104" text-anchor="middle">MACsec, opcional</text>
+  <rect class="caja" x="574" y="62" width="120" height="56" rx="8"/>
+  <text x="634" y="87" text-anchor="middle">Mapper y framer</text><text class="chico" x="634" y="104" text-anchor="middle">cambio de reloj</text>
+  <rect class="caja foco" x="710" y="62" width="124" height="56" rx="8"/>
+  <text x="772" y="87" text-anchor="middle">Módem</text><text class="chico" x="772" y="104" text-anchor="middle">el mapa de abajo</text>
+  <rect class="caja" x="866" y="62" width="120" height="56" rx="8"/>
+  <text x="926" y="87" text-anchor="middle">Óptica</text><text class="chico" x="926" y="104" text-anchor="middle">y la fibra</text>
+  <path class="hilo" d="M138 90H162" marker-start="url(#m-doble)" marker-end="url(#m-doble)"/>
+  <path class="hilo" d="M286 90H302"/>
+  <path class="hilo" d="M422 90H438"/>
+  <path class="hilo" d="M558 90H574"/>
+  <path class="hilo" d="M694 90H710"/>
+  <path class="hilo" d="M838 90H862" marker-start="url(#m-doble)" marker-end="url(#m-doble)"/>
+  <text class="chico" x="362" y="136" text-anchor="middle">capítulo 19</text>
+  <text class="chico" x="634" y="136" text-anchor="middle">capítulo 20</text>
+  <text class="chico" x="772" y="136" text-anchor="middle">capítulos 2 a 18</text>
+  <path class="hilo" d="M166 152V158H630V152"/>
+  <text class="chico" x="398" y="176" text-anchor="middle">con el reloj del cliente (±50 ppm)</text>
+  <path class="hilo" d="M638 152V158H834V152"/>
+  <text class="chico" x="736" y="176" text-anchor="middle">con el reloj de línea (±20 ppm)</text>
+</svg>
+</div>
+<figcaption><span class="rotulo">Figura 1.1</span> El chip completo de un módulo 1600ZR, del equipo a la fibra. Los datos van en los dos sentidos. Este sitio desarrolla sobre todo el bloque «Módem».</figcaption>
+</figure>
+
+<ul>
+<li><strong>Carriles del host.</strong> Ocho pares de cobre con modulación de cuatro niveles. Cada uno tiene su propio receptor, con conversor y ecualizador: un enlace completo en chico.</li>
+<li><strong>Alineación y FEC del host.</strong> Pone en fase y en orden los carriles, y corrige los errores del cobre con el corrector de errores de Ethernet, que es otro, mucho más liviano que el de la fibra.</li>
+<li><strong>Cifrado.</strong> No siempre está. Cuando es MACsec, obliga al chip a reconstruir las tramas de Ethernet una por una.</li>
+<li><strong>Mapper y framer.</strong> Acomodan el flujo del cliente en la trama de línea. Acá se cambia de reloj: lo de la izquierda corre con el del equipo, y lo de la derecha, con uno propio del módulo.</li>
+<li><strong>Módem.</strong> Todo lo demás.</li>
+</ul>
+
+<p>Los primeros cuatro están en la última parte del sitio, capítulos 19 y 20. No tienen que ver con la fibra, pero son los que explican buena parte de lo que ve quien usa el módulo: de dónde viene el reloj, por qué hay dos correctores de errores, qué alarmas aparecen cuando un enlace «anda» y el tráfico no pasa.</p>
+
 <h2>La cadena completa</h2>
 
-<p>Tocá cualquier bloque para ver qué hace.</p>
+<p>Este es el módem por dentro. Los «bits» que entran por la izquierda son la trama que arma el framer. Tocá cualquier bloque para ver qué hace.</p>
 
 <figure class="fig ancha" id="fig-mapa">
 <div class="esquema desliza">
@@ -102,7 +156,7 @@
 </svg>
 </div>
 <div class="detalle-bloque" id="detalle-mapa" aria-live="polite"></div>
-<figcaption><span class="rotulo">Figura 1.1</span> Las dos cadenas de un DSP coherente. Arriba, transmisión, de izquierda a derecha. Abajo, recepción, de derecha a izquierda. El orden de los bloques de recepción varía algo entre diseños, y entre varios de ellos hay realimentaciones que el dibujo no muestra.</figcaption>
+<figcaption><span class="rotulo">Figura 1.2</span> Las dos cadenas de un DSP coherente. Arriba, transmisión, de izquierda a derecha. Abajo, recepción, de derecha a izquierda. El orden de los bloques de recepción varía algo entre diseños, y entre varios de ellos hay realimentaciones que el dibujo no muestra.</figcaption>
 </figure>
 
 <h2>Por qué en ese orden</h2>
@@ -134,7 +188,7 @@
 <tr><td>Período de símbolo</td><td class="num">4,23 ps</td><td>$1/\Rs$</td></tr>
 <tr><td>Formato</td><td class="num">DP-16QAM</td><td>8 bits por símbolo</td></tr>
 <tr><td>Tasa en la línea</td><td class="num">1891 Gb/s</td><td>$8 \times \Rs$</td></tr>
-<tr><td>Tasa de datos</td><td class="num">1610 Gb/s</td><td>El 85 %; el resto es FEC, pilotos y trama</td></tr>
+<tr><td>Datos del cliente</td><td class="num">1600 Gb/s</td><td>El 84,6 %; el resto es FEC, pilotos, tramas y codificación (capítulo 20)</td></tr>
 <tr><td>Ancho de banda óptico</td><td class="num">~260 GHz</td><td>$(1+\beta)\Rs$; canal de 300 GHz</td></tr>
 <tr><td>Frecuencia de Nyquist por carril</td><td class="num">118 GHz</td><td>$\Rs/2$; la señal llega hasta $(1+\beta)\Rs/2$, unos 130 GHz</td></tr>
 <tr><td>Muestreo de ADC y DAC</td><td class="num">240 a 300 GS/s</td><td>Poco más de una muestra por símbolo; los fabricantes no publican el valor</td></tr>
@@ -187,7 +241,7 @@
 </main>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/katex/auto-render.min.js"></script>
-<script src="js/sitio.js?v=2"></script>
+<script src="js/sitio.js?v=3"></script>
 <script src="js/graf.js"></script>
 <script src="js/figs/cap01.js"></script>
 </body>

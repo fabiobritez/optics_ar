@@ -14,7 +14,7 @@ for n in nombres:
     m = re.match(r'<!-- titulo: (.*?)(?: \| figs: (\S+))? -->\n', src)
     assert m, n
     cuerpo = src[m.end():]
-    pie = '</main>\n<script src="vendor/katex/katex.min.js"></script>\n<script src="vendor/katex/auto-render.min.js"></script>\n<script src="js/sitio.js?v=2"></script>\n'
+    pie = '</main>\n<script src="vendor/katex/katex.min.js"></script>\n<script src="vendor/katex/auto-render.min.js"></script>\n<script src="js/sitio.js?v=3"></script>\n'
     if m.group(2):
         pie += '<script src="js/graf.js"></script>\n<script src="js/figs/%s.js"></script>\n' % m.group(2)
     pie += '</body>\n</html>\n'

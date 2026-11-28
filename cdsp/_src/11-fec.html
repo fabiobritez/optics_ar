@@ -58,7 +58,7 @@ $$L = \ln\frac{P(\text{bit}=0 \mid y)}{P(\text{bit}=1 \mid y)}.$$
 
 <p>Es el código del 1600ZR, y vale la pena una idea de cómo está hecho. Los bits se acomodan en una estructura tal que <strong>cada bit pertenece a dos palabras de código distintas</strong>, cada una un código BCH corto de 256 bits (239 de datos más paridad), capaz de corregir unos pocos errores por sí solo. El decodificador itera: corrige lo que puede en un sentido, y las correcciones ayudan a las palabras que cruzan en el otro sentido, que a su vez corrigen más, y así. Las primeras pasadas usan los valores blandos; las últimas, ya casi sin errores, son duras y baratas.</p>
 
-<p>El código es el mismo desde los módulos de 400G. Lo que cambia con la tasa es cuántos hay: el 800ZR reparte los bits entre 4 codificadores en paralelo; el 1600ZR, entre 8.</p>
+<p>El código es el mismo desde los módulos OpenZR+ de 400G (el 400ZR usa otro, el CFEC de la tabla). Lo que cambia con la tasa es cuántos hay: el 800ZR reparte los bits entre 4 codificadores en paralelo; el 1600ZR, entre 8.</p>
 
 <h2>Entrelazar</h2>
 
