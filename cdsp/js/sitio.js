@@ -110,6 +110,7 @@
       if (l[0] === archivo) a.setAttribute('aria-current', 'page');
       nav.appendChild(a);
     });
+    if (window.Tema) nav.appendChild(window.Tema.boton());
     inn.appendChild(nav);
     b.appendChild(inn);
     document.body.insertBefore(b, document.body.firstChild);

@@ -27,6 +27,7 @@ style-other-site.txt       guía de estilo que siguen los dos sitios
 mzm/                       sitio del Mach-Zehnder (páginas escritas a mano)
   css/estilo.css           estilos
   js/sitio.js              navegación, índice de capítulos, render de ecuaciones
+  js/tema.js               botón de tema claro u oscuro (se carga en el <head>)
   js/graf.js               mini librería de gráficos SVG, sin dependencias
   js/figs/capNN.js         figuras interactivas de cada capítulo
   js/abc.js                modelo del control de bias que usa el simulador (cap. 22)

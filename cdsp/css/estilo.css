@@ -23,8 +23,10 @@
   --col: 760px; --ancha: 1020px;
   color-scheme: light dark;
 }
+/* Oscuro: por preferencia del sistema, salvo que se haya elegido claro a mano;
+   o por elección a mano (data-tema en <html>, lo pone js/tema.js). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="claro"]) {
     --fondo: #101219; --papel: #171a23; --tinta: #e9e7e2; --suave: #9ca3b4;
     --linea: #2a2e3b; --acento: #a9b9f2; --acento-fondo: #1e2440;
     --verde: #6cc39a; --verde-fondo: #16281f;
@@ -34,6 +36,17 @@
     --ref: #7c8496; --grilla: #222632; --eje: #3a3f4f;
   }
 }
+:root[data-tema="oscuro"] {
+  --fondo: #101219; --papel: #171a23; --tinta: #e9e7e2; --suave: #9ca3b4;
+  --linea: #2a2e3b; --acento: #a9b9f2; --acento-fondo: #1e2440;
+  --verde: #6cc39a; --verde-fondo: #16281f;
+  --ambar: #e0a84a; --ambar-fondo: #2b2212;
+  --rojo: #e98478; --rojo-fondo: #2e1a18;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --ref: #7c8496; --grilla: #222632; --eje: #3a3f4f;
+  color-scheme: dark;
+}
+:root[data-tema="claro"] { color-scheme: light; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
@@ -83,6 +96,18 @@ li::marker { color: var(--suave); }
 }
 .barra nav a:hover { color: var(--tinta); }
 .barra nav a[aria-current] { color: var(--tinta); border-bottom-color: var(--tinta); }
+/* Botón para pasar de claro a oscuro */
+.tema-btn {
+  display: inline-flex; align-items: center; gap: 6px; align-self: center;
+  font: 400 .8rem var(--sans); color: var(--suave);
+  background: none; border: 1px solid var(--linea); border-radius: 999px;
+  padding: 3px 10px 3px 8px; cursor: pointer;
+}
+.tema-btn:hover { color: var(--tinta); border-color: var(--suave); }
+.tema-btn:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.tema-btn svg { display: block; }
+.tema-suelto { max-width: var(--ancha); margin: 0 auto; padding: 14px 20px 0; display: flex; justify-content: flex-end; }
+@media (max-width: 640px) { .barra .tema-btn span { display: none; } .barra .tema-btn { padding: 5px; } }
 
 /* ——— Página ——— */
 main { max-width: var(--col); margin: 36px auto 0; padding: 0 20px 80px; }
@@ -291,6 +316,6 @@ dl.glosario dt .en { font-weight: 400; color: var(--suave); }
 dl.glosario dd { margin: 0; color: var(--tinta); }
 
 @media print {
-  .barra, .pie-nav, .fig-controles { display: none; }
+  .barra, .pie-nav, .fig-controles, .tema-suelto { display: none; }
   body { background: #fff; font-size: 11.5pt; }
 }
