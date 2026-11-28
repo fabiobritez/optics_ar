@@ -219,14 +219,14 @@ $$\frac{S_P(0)}{\langle P\rangle^2} = \frac{\kappa}{R_s}, \qquad \kappa = \frac{
 
 <p><code>potencia</code> es la ecuación de la planta; <code>ref_i</code> y <code>ref_q</code>, los dos tonos muestreados; <code>s_hijo</code> y <code>s_fase</code>, las pendientes que el controlador supone. Vale la pena mirar lo que <em>no</em> hay: ni un símbolo, ni un gigahertz. Los datos son dos números, y un segundo de lazo son sesenta y dos vueltas de ese bucle.</p>
 
-<p>El código completo no está en estas páginas sino en el repositorio, en la carpeta <a href="../modelos/abc/LEEME.md"><code>modelos/abc/</code></a>, para bajarlo, correrlo y modificarlo:</p>
+<p>El código completo no está en estas páginas sino en el repositorio del sitio, en la carpeta <a href="https://github.com/fabiobritez/optics_ar/tree/main/modelos/abc"><code>modelos/abc/</code></a>, para bajarlo, correrlo y modificarlo:</p>
 
 <ul>
-<li><a href="../modelos/abc/abc_modelo.py"><code>abc_modelo.py</code></a>: el modelo promediado completo, con extinción finita, conversor, retardo del actuador, deriva y eventos.</li>
-<li><a href="../modelos/abc/forma_de_onda.py"><code>forma_de_onda.py</code></a>: el modelo de forma de onda que calcula $C_1$, $C_2$ y el ruido de los datos, y que sirve para comprobar que el promediado no miente.</li>
-<li><a href="../modelos/abc/experimentos.py"><code>experimentos.py</code></a>: los experimentos del simulador del capítulo siguiente, listos para correr y con sus gráficos.</li>
-<li><a href="../modelos/abc/pruebas.py"><code>pruebas.py</code></a>: las pruebas que contrastan el modelo con cada fórmula de esta parte.</li>
-<li><a href="../modelos/abc/LEEME.md"><code>LEEME.md</code></a>: cómo usarlo, y una lista de ejercicios para extenderlo.</li>
+<li><a href="https://github.com/fabiobritez/optics_ar/blob/main/modelos/abc/abc_modelo.py"><code>abc_modelo.py</code></a>: el modelo promediado completo, con extinción finita, conversor, retardo del actuador, deriva y eventos.</li>
+<li><a href="https://github.com/fabiobritez/optics_ar/blob/main/modelos/abc/forma_de_onda.py"><code>forma_de_onda.py</code></a>: el modelo de forma de onda que calcula $C_1$, $C_2$ y el ruido de los datos, y que sirve para comprobar que el promediado no miente.</li>
+<li><a href="https://github.com/fabiobritez/optics_ar/blob/main/modelos/abc/experimentos.py"><code>experimentos.py</code></a>: los experimentos del simulador del capítulo siguiente, listos para correr y con sus gráficos.</li>
+<li><a href="https://github.com/fabiobritez/optics_ar/blob/main/modelos/abc/pruebas.py"><code>pruebas.py</code></a>: las pruebas que contrastan el modelo con cada fórmula de esta parte.</li>
+<li><a href="https://github.com/fabiobritez/optics_ar/blob/main/modelos/abc/LEEME.md"><code>LEEME.md</code></a>: cómo usarlo, y una lista de ejercicios para extenderlo.</li>
 </ul>
 
 <p>Con los valores por defecto —errores iniciales de 20 %, −15 % y 25°, ruido de −90 dB, tonos del 1 %, deriva errática de 0,1 % por raíz de segundo— da:</p>
