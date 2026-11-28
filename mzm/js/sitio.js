@@ -79,7 +79,10 @@
       foco: ['dsptx', 'driver', 'mod'] },
     { n: 22, parte: 'VII', archivo: '22-abc-simulador.html', titulo: 'Simulador de ABC',
       bajada: 'Un modulador IQ con deriva, ruido y tres lazos cerrados, para experimentar con todo lo anterior.',
-      foco: ['mod'] }
+      foco: ['mod'] },
+    { n: 23, parte: 'VII', archivo: '23-abc-portadora.html', titulo: 'Caso práctico: bajar la portadora',
+      bajada: 'Por qué cuesta tanto eliminar el pico de portadora residual de un transmisor coherente, y cómo se hace.',
+      foco: ['dsptx', 'mod', 'dsprx'] }
   ];
 
   var CADENA = [

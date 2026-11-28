@@ -5,7 +5,7 @@ Dos sitios estáticos, en español, pensados para quien trabaja del lado del DSP
 | Sitio | Carpeta | Contenido |
 |---|---|---|
 | El DSP coherente | [`cdsp/`](cdsp/index.html) | 18 capítulos: señales, ruido y Shannon, pulsos, el canal de fibra, la cadena de recepción bloque por bloque, transmisión, FEC, implementación en silicio, medición, no linealidad y el salto de 1,6 T a 3,2 T. |
-| El modulador Mach-Zehnder | [`mzm/`](mzm/index.html) | 22 capítulos: de la interferencia de dos haces al modulador IQ, el driver, lo que el DSP hace por ellos, alternativas, normas e industria, y una parte a fondo sobre el control automático de bias (caps. 17–22) con simulador. |
+| El modulador Mach-Zehnder | [`mzm/`](mzm/index.html) | 23 capítulos: de la interferencia de dos haces al modulador IQ, el driver, lo que el DSP hace por ellos, alternativas, normas e industria, y una parte a fondo sobre el control automático de bias (caps. 17–23) con simulador. |
 
 La portada común es [`index.html`](index.html).
 

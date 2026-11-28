@@ -14,7 +14,7 @@
 <main>
 <h1>ABC: qué hay que sostener</h1>
 
-<p>El <a href="10-bias.html">capítulo 10</a> contó el control automático de bias en una página: el punto de trabajo se corre, un tono piloto lo delata, un lazo lo corrige. Alcanza para ubicarse. No alcanza para diseñar uno, ni para depurarlo cuando el transmisor no cumple y alguien sospecha del bias. Esta parte abre ese capítulo en seis:</p>
+<p>El <a href="10-bias.html">capítulo 10</a> contó el control automático de bias en una página: el punto de trabajo se corre, un tono piloto lo delata, un lazo lo corrige. Alcanza para ubicarse. No alcanza para diseñar uno, ni para depurarlo cuando el transmisor no cumple y alguien sospecha del bias. Esta parte abre ese capítulo en siete:</p>
 
 <ul>
 <li><strong>Este capítulo</strong>: el problema. Qué hay que sostener, por qué se mueve y con cuánta precisión hay que sostenerlo.</li>
@@ -23,6 +23,7 @@
 <li><a href="20-abc-lazo.html"><strong>Capítulo 20</strong></a>: el lazo. Ganancia, ancho de banda, ruido, enganches falsos, arranque.</li>
 <li><a href="21-abc-modelo.html"><strong>Capítulo 21</strong></a>: cómo se arma un modelo físico para diseñar el controlador antes de tener el hardware.</li>
 <li><a href="22-abc-simulador.html"><strong>Capítulo 22</strong></a>: un simulador para probar todo lo anterior.</li>
+<li><a href="23-abc-portadora.html"><strong>Capítulo 23</strong></a>: un caso práctico. Por qué cuesta tanto bajar el pico de portadora, y cómo se hace.</li>
 </ul>
 
 <h2>El lazo completo, de un vistazo</h2>
@@ -241,7 +242,7 @@ $$E \;\propto\; \cos\!\tfrac{\varepsilon}{2}\;s \;-\; \j\,\sin\!\tfrac{\varepsil
 <tr><td>Cuadratura: 5° (el límite)</td><td class="num">27 dB</td><td class="num">0,2 dB</td><td class="num">0,6 dB</td></tr>
 <tr><td>Cuadratura: 10°</td><td class="num">21 dB</td><td class="num">0,7 dB</td><td class="num">3,2 dB</td></tr>
 </tbody>
-<caption>Penalidad estimada tratando el error como ruido gaussiano, en el umbral del corrector de errores (SNR requerida de 12,7 dB para 16QAM y 18,4 dB para 64QAM). Es una cota: un receptor que compense parte del error pierde menos.</caption>
+<caption>Penalidad estimada tratando el error como ruido gaussiano, en el umbral del corrector de errores (SNR requerida de 12,7 dB para 16QAM y 18,4 dB para 64QAM). Para la portadora, una simulación directa con el corrimiento agregado a la constelación da lo mismo. Un receptor que compense el error pierde mucho menos; uno que trabaje con un corrector más débil, a una tasa de error más baja, pierde más.</caption>
 </table>
 </div>
 
@@ -253,8 +254,8 @@ $$E \;\propto\; \cos\!\tfrac{\varepsilon}{2}\;s \;-\; \j\,\sin\!\tfrac{\varepsil
 
 <ul>
 <li><strong>El error de cuadratura estático, sí</strong>, si el receptor tiene un ecualizador que trate por separado $s$ y $s^{*}$ (un ecualizador real de 4×4 en lugar de uno complejo de 2×2) y lo aplica después de compensar la dispersión y de recuperar la portadora. Un ecualizador complejo común no puede: la imagen conjugada no es una operación lineal sobre $s$.</li>
-<li><strong>La portadora residual, en principio también</strong>: después de corregir la frecuencia y la fase, es una constante que se podría restar. Pero ya gastó potencia del transmisor y puede confundir a los estimadores de frecuencia y de fase que trabajan a ciegas.</li>
-<li><strong>Lo que varía, solo si el receptor lo sigue.</strong> El tono piloto y la deriva cambian en milisegundos o más: tiempo de sobra para un ecualizador que se adapta símbolo a símbolo. Pero las correcciones de desbalance entre I y Q suelen actualizarse mucho más despacio, o quedar fijas.</li>
+<li><strong>La portadora residual, también</strong>: después de corregir la frecuencia y la fase es un corrimiento fijo de la constelación, que se puede estimar y restar. El receptor de referencia del acuerdo 400ZR lo hace antes de calcular el EVM, y hay patentes que describen receptores que lo estiman sobre los pilotos (capítulo 23).</li>
+<li><strong>Lo que varía, solo si el receptor lo sigue.</strong> El tono piloto y la deriva cambian en milisegundos o más. Un bloque que estime y reste el corrimiento puede acompañarlos si se actualiza con esa rapidez; las correcciones de desbalance entre I y Q suelen actualizarse mucho más despacio, o quedar fijas.</li>
 <li><strong>La norma no deja contar con nada de esto.</strong> Los límites de −26 dB y ±5° son requisitos del transmisor, porque el receptor puede ser de otro fabricante.</li>
 </ul>
 

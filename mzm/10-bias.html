@@ -99,8 +99,8 @@ $$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{
 <span class="rotulo">En el chip</span>
 <p>Aunque el control de bias sea firmware, el DSP no es ajeno:</p>
 <ul>
-<li><strong>Puede generar los tonos.</strong> En lugar de sumar el dither en los electrodos de continua, se lo puede sintetizar digitalmente y mandarlo por el propio DAC de datos.</li>
-<li><strong>Ve el resultado.</strong> El DSP de recepción (del módulo remoto, o del propio en lazo cerrado) mide directamente la portadora residual y el error de cuadratura sobre la constelación: es el mejor sensor de bias que existe, aunque lento de realimentar.</li>
+<li><strong>Puede generar los tonos.</strong> En lugar de sumar el dither en los electrodos de continua, se lo puede sintetizar digitalmente y mandarlo por el propio DAC de datos, siempre que pase el acople en alterna de ese camino: como un tono de megahertz, o como una modulación lenta de la amplitud de la señal (capítulo 19).</li>
+<li><strong>Ve el resultado.</strong> El DSP de recepción del módulo remoto mide directamente la portadora residual y el error de cuadratura sobre la constelación: es el mejor sensor de bias que existe, aunque lento de realimentar. El del propio módulo, en lazo cerrado, ve bien la cuadratura; la portadora, no, si transmisor y oscilador local comparten el láser (capítulo 23).</li>
 <li><strong>Condiciona el lazo.</strong> La excursión, el formato y la predistorsión cambian la ganancia y hasta el signo de las señales de error.</li>
 <li><strong>Depende de él.</strong> Durante el arranque, el transmisor no puede emitir tráfico válido hasta que los seis lazos converjan; la secuencia de encendido del módulo coordina ambas cosas.</li>
 </ul>
@@ -108,7 +108,7 @@ $$P_{f} \;\propto\; -\sin\!\left(\pi\frac{v_b}{\Vpi}\right) J_1\!\left(\pi\frac{
 
 <div class="nota clave">
 <span class="rotulo">Para ir a fondo</span>
-<p>Este capítulo es el resumen. La <a href="17-abc-problema.html">parte VII</a> lo desarrolla en seis: por qué deriva cada plataforma y cuánto error se tolera, el modelo de lo que ve el monitor, las técnicas de detección, el diseño del lazo, cómo armar un modelo físico del controlador, y un <a href="22-abc-simulador.html">simulador</a> para experimentar.</p>
+<p>Este capítulo es el resumen. La <a href="17-abc-problema.html">parte VII</a> lo desarrolla en siete: por qué deriva cada plataforma y cuánto error se tolera, el modelo de lo que ve el monitor, las técnicas de detección, el diseño del lazo, cómo armar un modelo físico del controlador, un <a href="22-abc-simulador.html">simulador</a> para experimentar, y un caso práctico: <a href="23-abc-portadora.html">bajar la portadora</a>.</p>
 </div>
 
 <section class="llevar">

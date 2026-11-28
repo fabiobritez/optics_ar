@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caso práctico: bajar la portadora — Mach-Zehnder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gentium+Plus:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<main>
+<h1>Caso práctico: bajar la portadora</h1>
+
+<p>Es la queja más repetida en un banco de pruebas de transmisores coherentes: «no me baja el pico». En el centro del espectro aparece una línea fina que no debería estar, alguien mueve los bias hasta que se hunde, y a los diez minutos volvió. Este capítulo no agrega teoría: usa la de los seis anteriores para entender ese pico, por qué es tan terco, y en qué orden conviene atacarlo.</p>
+
+<h2>El pico</h2>
+
+<p>Un modulador coherente trabaja con cada hijo en el nulo para que la luz del láser, sin modular, se cancele. Lo que sale es solo señal, con promedio cero. Si algo hace que el campo de salida tenga un promedio <em>distinto</em> de cero, ese promedio es un tono fijo en la frecuencia del láser: la <span class="glosa">portadora residual</span>.</p>
+
+<p>La norma la define justamente así, sobre la constelación que entrega un receptor de referencia: el cuadrado del valor medio de I más el de Q, dividido por la potencia de la señal. La llama <span class="en">DC I-Q offset</span>.</p>
+
+$$\frac{P_{\text{portadora}}}{P_{\text{señal}}} = \frac{\bar{I}^{\,2} + \bar{Q}^{\,2}}{P_{\text{señal}}} \;\le\; -26\ \text{dB}$$
+
+<p>Vale la pena quedarse con esa imagen: <strong>la portadora es el centro de gravedad de la constelación</strong>. Si los puntos están corridos hacia un lado, hay portadora, y el corrimiento dice cuánta y en qué dirección.</p>
+
+<p>Tres detalles de la definición que importan en el banco:</p>
+
+<ul>
+<li>Se mide <strong>por polarización</strong>, después de separarlas. El límite de −26 dB vale para cada una.</li>
+<li>Se mide <strong>después de la recuperación de fase</strong>, es decir, en el marco del láser transmisor. Ahí la portadora es un corrimiento fijo de la constelación; antes de ese paso es un tono que gira.</li>
+<li>El acuerdo 400ZR describe un receptor de referencia que la <strong>resta antes de calcular el EVM</strong>: la portadora se informa aparte y ese EVM no la castiga. Si no se restara, −26 dB solos serían un 5 % de EVM. Los acuerdos de 800 y de 1600 copian la definición y los límites, sin ese detalle.</li>
+</ul>
+
+<p>Hay un segundo límite, de <strong>−20 dB «instantáneo»</strong>, con cualquier promedio de menos de 1 µs. La norma dice para qué está: deja lugar a los controles de bias del modulador. No dice, en cambio, con qué promedio se obtiene el valor «medio» de −26 dB; más abajo se ve por qué eso importa.</p>
+
+<h3>Por qué se ve como un pico</h3>
+
+<p>La señal reparte su potencia en todo su ancho de banda; la portadora la concentra en una línea. Un instrumento que mide con una resolución $B$ junta, en cada punto, la potencia que cae dentro de esa banda: de la señal toma solo la fracción $B/R_s$, y de la portadora, todo. La altura del pico sobre la señal es entonces</p>
+
+$$\text{pico sobre la señal} \approx \frac{P_{\text{portadora}}}{P_{\text{señal}}} \cdot \frac{R_s}{B}.$$
+
+<figure class="fig" id="fig-port-espectro">
+<figcaption><span class="rotulo">Figura 23.1</span> El espectro de un transmisor con portadora residual, visto con distintas resoluciones. Dejá la portadora en −26 dB y pasá de 12,5 GHz a 10 MHz: la portadora es la misma, y pasa de ser invisible a sobresalir casi 18 dB.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th>Con qué se mira</th><th class="num">Resolución</th><th class="num">Una portadora de −26 dB, a 236 GBd…</th></tr></thead>
+<tbody>
+<tr><td>Analizador de espectro óptico común</td><td class="num">12,5 GHz</td><td class="num">queda 13 dB bajo la señal: no se ve</td></tr>
+<tr><td>Analizador óptico de alta resolución</td><td class="num">100 MHz</td><td class="num">sobresale 8 dB</td></tr>
+<tr><td>Espectro calculado por el receptor coherente</td><td class="num">10 MHz</td><td class="num">sobresale 18 dB</td></tr>
+<tr><td>El mismo, con una captura más larga</td><td class="num">1 MHz</td><td class="num">sobresale 28 dB</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>De acá salen tres malentendidos frecuentes. El primero: «con el analizador óptico estaba bien y con el receptor apareció un pico». No apareció nada; se lo empezó a mirar con mil veces más resolución. Un analizador óptico común no sirve de criterio: que no muestre pico no prueba nada. El segundo es el inverso: si el pico <em>sí</em> se ve en un analizador común, la portadora es enorme —peor que −13 dB—, y eso no es un ajuste fino pendiente sino un lazo enganchado donde no debe, por ejemplo en un pico (capítulo 20). El tercero: «a esta tasa el pico es más alto que a la anterior». Con la misma portadora relativa, a 236 GBd el pico sobresale casi 6 dB más que a 64 GBd, porque la señal está más desparramada. <strong>La altura del pico no es la medida</strong>: depende del instrumento y de la tasa. La medida es el cociente de arriba.</p>
+
+<p>Un detalle más sobre dónde aparece. En el receptor coherente, la portadora del transmisor no cae en frecuencia cero sino en el centro del espectro de la señal recibida, que está corrido en la <em>diferencia de frecuencia</em> entre el láser transmisor y el oscilador local: cientos de megahertz, o gigahertz. Lo que cae exactamente en cero son los niveles de continua del propio receptor, que además casi no llegan al DSP porque el receptor está acoplado en alterna. Esa diferencia sirve para distinguirlos, y tiene una consecuencia incómoda que aparece más abajo.</p>
+
+<h2>De dónde sale, y de dónde no</h2>
+
+<div class="tabla-env ancha">
+<table>
+<thead><tr><th>Fuente</th><th>Sobre qué eje cae</th><th>Qué la anula</th></tr></thead>
+<tbody>
+<tr><td>El hijo I fuera de su nulo</td><td>Eje I</td><td>El bias de I</td></tr>
+<tr><td>El hijo Q fuera de su nulo</td><td>Eje Q</td><td>El bias de Q</td></tr>
+<tr><td>Extinción finita del hijo I</td><td>Eje Q: está en cuadratura con su señal</td><td>El bias de Q, corrido a propósito</td></tr>
+<tr><td>Extinción finita del hijo Q</td><td>Eje I</td><td>El bias de I, corrido a propósito</td></tr>
+<tr><td>El tono piloto del control</td><td>Los dos, oscilando</td><td>Nada: es el precio del control. Solo se achica</td></tr>
+<tr><td>Señal asimétrica (distorsión de orden par del driver)</td><td>El eje del hijo afectado</td><td>Su bias, pero el valor depende de la excursión. En las cuentas da menos de −45 dB</td></tr>
+<tr><td>Luz que llega a la salida sin pasar por el interferómetro (parásita por el sustrato, reflexiones)</td><td>Cualquier dirección</td><td>Los dos bias, pero el punto de cancelación se mueve con la temperatura</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Tan útil como la lista es lo que <strong>no</strong> está en ella:</p>
+
+<ul>
+<li><strong>El error de cuadratura del padre</strong> no crea portadora. Crea una imagen conjugada (capítulo 17) y, como se ve enseguida, complica el ajuste.</li>
+<li><strong>El desbalance de amplitud y el skew entre I y Q</strong> tampoco.</li>
+<li><strong>Un nivel de continua en el conversor o en el DSP</strong>, en la arquitectura habitual, tampoco: el camino de datos hasta el modulador está acoplado en alterna, y una continua no pasa. Lo único constante que llega a los electrodos es el bias. La excepción son los transmisores de silicio con el driver acoplado en continua: ahí el nivel de continua del driver sí corre el punto de trabajo, y es un error de bias más, que cambia con la temperatura y con la ganancia.</li>
+</ul>
+
+<p>La fila de la luz parásita es un mecanismo documentado —la luz que el interferómetro «apaga» no desaparece: se va al sustrato, y una parte puede volver a la salida— pero su efecto sobre la portadora de un modulador IQ no está cuantificado en lo publicado. Conviene tenerla como sospechosa cuando el punto óptimo se corre con la temperatura de un modo que el bias no explica.</p>
+
+<p>Una buena noticia sale de la tabla: toda fuga <strong>estática</strong>, venga de donde venga, es un número complejo fijo, y los dos bias alcanzan para cancelar cualquier número complejo. Si la portadora no baja, la causa no es que no se pueda. Es una de tres: el lazo persigue otra cosa, algo se mueve en el tiempo, o la medición engaña. El resto del capítulo son esas tres.</p>
+
+<h2>Dos perillas para un vector</h2>
+
+<p>La portadora es un número complejo: tiene una parte sobre el eje I y otra sobre el eje Q. Con errores chicos, y juntando las dos primeras filas de la tabla con las dos siguientes, el campo medio de salida es</p>
+
+$$\langle E \rangle \approx \frac{C_1}{2}\Big[\,(\theta_I - \gamma_Q) + \j\,(\theta_Q + \gamma_I)\Big],$$
+
+<p>con $\theta$ el error de bias de cada hijo y $\gamma = 10^{-\text{ER}/20}$ su fuga por extinción finita. Para anularlo hay que anular las dos partes:</p>
+
+$$\theta_I = \gamma_Q, \qquad \theta_Q = -\gamma_I.$$
+
+<p>Cada bias <strong>no</strong> va a su propio nulo: va adonde cancela la fuga del <em>otro</em> hijo. Con 25 dB de extinción, que es lo mínimo que piden los acuerdos de la OIF para los hijos de un modulador coherente, eso es un 3,6 % de $\Vpi$ fuera del nulo.</p>
+
+<figure class="fig" id="fig-port-diana">
+<figcaption><span class="rotulo">Figura 23.2</span> La portadora residual como un punto en el plano, con los círculos de −26 y −20 dB. El objetivo es el centro. Mové un bias por vez: uno corre el punto en horizontal y el otro en vertical. Después poné 10° de error de fase en el padre y volvé a intentarlo.</figcaption>
+</figure>
+
+<p>La figura muestra tres cosas que explican buena parte de las frustraciones:</p>
+
+<ul>
+<li><strong>Con el padre en 90°, las perillas son independientes.</strong> El bias de I mueve el punto sobre un eje y el de Q sobre el otro. Se anula una parte, después la otra, y listo.</li>
+<li><strong>Con el padre fuera de cuadratura, se cruzan un poco.</strong> El bias de I sigue moviendo el punto en horizontal, pero el de Q lo mueve en una dirección inclinada: la vertical, girada el error de fase $\varepsilon$. Al corregir Q se desacomoda algo I. No es grave si se sabe: corrigiendo primero Q y después I alcanza con una vuelta, y con 10° de error cada vuelta completa mejora unos 15 dB. Lo que desconcierta es dejar una componente en cero y encontrarla corrida después de tocar la otra perilla.</li>
+<li><strong>Si solo se mira la altura del pico, se trabaja a ciegas.</strong> La altura dice a qué distancia del centro está el punto, no en qué dirección. Hay que probar hacia un lado, ver si mejora, y volver. La constelación, en cambio, da el vector completo: cuánto falta en cada eje y con qué signo.</li>
+</ul>
+
+<h3>Lo que ningún bias quita</h3>
+
+<p>La fuga por extinción finita no es solo una constante. Es $\gamma\cos a$, y $\cos a$ depende de los datos: vale un poco menos cuando la señal es grande. Su promedio es la portadora, que el otro bias cancela. Lo que sobra, $\gamma(\cos a - C_1)$, es una deformación de la constelación que sigue a los datos y que no se va ni moviendo los bias ni restando la media en el receptor.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Extinción de los hijos</th><th class="num">Pico 0,6 $\Vpi$</th><th class="num">Pico 0,9 $\Vpi$</th></tr></thead>
+<tbody>
+<tr><td class="num">20 dB</td><td class="num">−29 dB</td><td class="num">−26 dB</td></tr>
+<tr><td class="num">25 dB</td><td class="num">−34 dB</td><td class="num">−31 dB</td></tr>
+<tr><td class="num">30 dB</td><td class="num">−39 dB</td><td class="num">−36 dB</td></tr>
+</tbody>
+<caption>Potencia de la deformación que queda, respecto de la señal, con la portadora anulada mediante los bias. Señal con pulsos de Nyquist; resultado del modelo.</caption>
+</table>
+</div>
+
+<p>La tabla incluye un efecto de segunda mano: el bias que se corre para cancelar la fuga del otro hijo agrega su propia deformación del mismo tipo, y las dos se suman. Por eso, si el receptor resta la portadora por su cuenta, dejar cada hijo en su nulo deforma 3 dB <em>menos</em> que anularla con los bias.</p>
+
+<p>Con 30 dB de extinción es un techo lejano. Con 20 dB y excursión alta está al nivel del límite de portadora que se estaba persiguiendo: por debajo de ahí, anular la media no mejora la señal. Hay al menos una patente de un fabricante de DSP que corrige esta deformación en el receptor, justamente para moduladores de silicio con poca extinción.</p>
+
+<h2>Por qué el control automático no la deja en cero</h2>
+
+<p>El control de bias no mide la portadora. Mide la potencia media en el fotodiodo monitor y la lleva a un mínimo (capítulos 18 y 19). Con extinción ideal, mínimo de potencia y portadora nula coinciden. Con extinción finita, no: el lazo se asienta en</p>
+
+$$\theta_{\text{lazo}} \approx \gamma\,\frac{C_1^2}{C_2} \qquad\text{y la portadora se anula en}\qquad \theta = \gamma.$$
+
+<p>La diferencia depende de la señal. Con poca excursión, $C_1^2/C_2 \approx 1$ y el lazo acierta casi exacto. Con más excursión se pasa de largo, y lo que queda es</p>
+
+$$\frac{P_{\text{portadora}}}{P_{\text{señal}}} \approx \frac{2\,C_1^2\,\gamma^2}{1 - C_2}\left(\frac{C_1^2}{C_2} - 1\right)^{2}.$$
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Extinción de los hijos</th><th class="num">Cada hijo en su propio nulo, pico 0,6 $\Vpi$</th><th class="num">Donde lo deja el lazo, pico 0,6 $\Vpi$</th><th class="num">Donde lo deja el lazo, pico 0,9 $\Vpi$</th></tr></thead>
+<tbody>
+<tr><td class="num">20 dB</td><td class="num">−11 dB</td><td class="num">−29 dB</td><td class="num">−24 dB</td></tr>
+<tr><td class="num">25 dB</td><td class="num">−16 dB</td><td class="num">−34 dB</td><td class="num">−29 dB</td></tr>
+<tr><td class="num">30 dB</td><td class="num">−21 dB</td><td class="num">−39 dB</td><td class="num">−34 dB</td></tr>
+<tr><td class="num">35 dB</td><td class="num">−26 dB</td><td class="num">−44 dB</td><td class="num">−39 dB</td></tr>
+</tbody>
+<caption>Portadora residual con los lazos funcionando perfectamente, sin ruido ni deriva, para una señal con pulsos de Nyquist. Resultado del modelo del capítulo 21, con la misma extinción en los dos hijos y el padre en 90°.</caption>
+</table>
+</div>
+
+<p>Dos lecturas. La primera columna dice que un control que lleve cada hijo a <em>su</em> nulo —por ejemplo, con un monitor en la salida complementaria de cada hijo— no cumple la norma ni con 30 dB de extinción. La segunda y la tercera dicen que el control por potencia de salida hace casi todo el trabajo solo, pero deja un resto que crece con la excursión y que, con moduladores justos de extinción, se come buena parte del margen.</p>
+
+<p>Ese resto no se va ajustando la ganancia ni esperando. Es un error <strong>sistemático</strong>: el lazo está exactamente donde quiere estar. Se corrige cambiándole el objetivo: en lugar de anular su señal de error, el lazo la lleva a un valor distinto de cero, calibrado contra una medición de verdad de la portadora. Hay patentes de fabricantes de DSP, de moduladores y de sistemas que describen justo eso: polarizar deliberadamente fuera del mínimo de potencia, unos pocos por ciento; combinar dos señales de error cuyos sesgos se cancelan, con un coeficiente distinto para cada formato; o medir en fábrica los corrimientos de I y de Q que minimizan la portadora y sumárselos al lazo para siempre.</p>
+
+<p>Cuánto pesa esto depende de la plataforma. Como orden de magnitud, lo publicado da más de 30 dB de extinción para los hijos de un modulador de fosfuro de indio, y más de 25 dB para los de silicio y los de niobato de película delgada.</p>
+
+<p>Como el corrimiento depende de $C_1^2/C_2$, <strong>depende del modo de operación</strong>. Un objetivo calibrado para un formato y una excursión no sirve tal cual para otros.</p>
+
+<h2>El tono pone un piso, y lo mueve</h2>
+
+<p>El tono piloto es un error de bias puesto a propósito. Con el punto de trabajo perfecto, la portadora no es cero: oscila al ritmo de los tonos, pasando por cero dos veces por ciclo.</p>
+
+<figure class="fig" id="fig-port-tono">
+<figcaption><span class="rotulo">Figura 23.3</span> La portadora residual a lo largo de un milisegundo, con un tono de 3 kHz en un hijo y otro de 5 kHz en el otro. Llevá los errores estáticos a cero: lo que queda es el piso que pone el tono. Después subí el tono a 2 %.</figcaption>
+</figure>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Tono en cada hijo</th><th class="num">Media de la potencia</th><th class="num">Pico</th></tr></thead>
+<tbody>
+<tr><td class="num">0,5 % de $\Vpi$</td><td class="num">−36 dB</td><td class="num">−33 dB</td></tr>
+<tr><td class="num">1 %</td><td class="num">−30 dB</td><td class="num">−27 dB</td></tr>
+<tr><td class="num">2 %</td><td class="num">−24 dB</td><td class="num">−21 dB</td></tr>
+</tbody>
+<caption>Portadora debida solo a los tonos, sin ningún error estático, con los dos tonos a la vez y señal de Nyquist de pico 0,6 $\Vpi$. Cada tono por separado aporta 3 dB menos, que es el valor del capítulo 19.</caption>
+</table>
+</div>
+
+<p>¿Contra qué límite se compara esto? Depende de qué se promedie, y la norma no lo aclara. El <em>campo</em> de un tono senoidal promedia exactamente cero: si el valor «medio» es el corrimiento promedio de la constelación en un tiempo largo, el tono no cuenta, y lo único que tiene que cumplir es el límite instantáneo de −20 dB. Es la lectura que mejor encaja con la frase de la norma sobre los controles de bias. La <em>potencia</em>, en cambio, no promedia cero, y es la que mide el daño a un receptor que no siga la oscilación: es la columna del medio.</p>
+
+<p>Con cualquiera de las dos lecturas la conclusión práctica es parecida. Tonos del 1 % entran cómodos. Tonos del 2 % llegan a −21 dB de pico: rozan el límite instantáneo sin dejar lugar para ningún error estático, y promedian una potencia que ya cuesta relación señal a ruido.</p>
+
+<p>El tono explica además un síntoma que desconcierta: <strong>el pico cambia de altura de una captura a la siguiente</strong>. Una captura del receptor dura microsegundos; un período del tono, una fracción de milisegundo. Cada captura es una foto de un instante distinto de la figura, y puede caer en un valle o en una cresta. No es que el bias esté inestable. Lo que mide cada captura es el valor instantáneo de la norma; para separar la parte fija hay que promediar el <em>vector</em> de muchas capturas repartidas en el tiempo, o congelar los tonos un momento y medir sin ellos.</p>
+
+<h2>El piso de la medición</h2>
+
+<p>Aun con un transmisor perfecto y sin tonos, el promedio de una cantidad finita de símbolos no da cero: da cero más un resto estadístico. Promediando $N$ símbolos de una señal de media nula, la «portadora» que se mide por puro azar es, en promedio,</p>
+
+$$\frac{P_{\text{portadora}}}{P_{\text{señal}}}\bigg|_{\text{piso}} \approx \frac{1}{N}.$$
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Símbolos promediados</th><th class="num">Piso medio</th><th class="num">Una de cada veinte mediciones supera</th></tr></thead>
+<tbody>
+<tr><td class="num">1 000</td><td class="num">−30 dB</td><td class="num">−25 dB</td></tr>
+<tr><td class="num">10 000</td><td class="num">−40 dB</td><td class="num">−35 dB</td></tr>
+<tr><td class="num">50 000</td><td class="num">−47 dB</td><td class="num">−42 dB</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Con bloques de mil símbolos —un tamaño habitual: es el que usa el procedimiento del 400ZR para procesar— el piso ya está en −30 dB, y una medición de cada veinte marca peor que −25 dB sin que haya nada mal. Para que el piso quede bien por debajo de una portadora de −40 dB hacen falta unos cuarenta mil símbolos, y aun así cada medición suelta baila varios decibeles; para acertar dentro de 1 dB con una sola hace falta del orden de un millón, o promediar muchas. Es la misma razón por la que, en un espectro, el piso de la señal es rugoso y un pico que apenas asoma puede ser una fluctuación.</p>
+
+<p>Y los datos tienen que ser de media cero de verdad. Un patrón de prueba corto, o una trama con encabezados o pilotos cuya media no es nula en la ventana que se promedia, fabrican una «portadora» que no está en el modulador.</p>
+
+<h2>Por qué empeora al bajar la excursión</h2>
+
+<p>La portadora se mide respecto de la señal. Un error de bias dado deja pasar siempre la misma luz; si la señal se achica, el cociente empeora.</p>
+
+<div class="tabla-env">
+<table>
+<thead><tr><th class="num">Pico de la señal</th><th class="num">Portadora con 1 % de error en un hijo</th></tr></thead>
+<tbody>
+<tr><td class="num">0,9 $\Vpi$</td><td class="num">−33,5 dB</td></tr>
+<tr><td class="num">0,6 $\Vpi$</td><td class="num">−30 dB</td></tr>
+<tr><td class="num">0,45 $\Vpi$</td><td class="num">−27,5 dB</td></tr>
+<tr><td class="num">0,3 $\Vpi$</td><td class="num">−24 dB</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Cada vez que la excursión baja a la mitad, la portadora relativa sube 6 dB, y el piso del tono sube con ella. Es la situación típica cuando se reduce la excursión para ganar linealidad, o al pasar a un formato con más factor de cresta: de un día para el otro «el pico está peor», sin que nadie haya tocado el bias. Y por el otro lado, al subir la excursión mejora el cociente pero el lazo se aleja más del mínimo de portadora (la tabla anterior). No hay una excursión en la que todo sea fácil.</p>
+
+<h2>Medir en lazo con el propio láser</h2>
+
+<p>En muchos módulos, un solo láser alimenta al transmisor y hace de oscilador local del receptor. Para probar el transmisor es tentador cerrar el lazo óptico sobre el propio módulo y mirar la constelación. Para casi todo, funciona. Para la portadora, no: con el mismo láser en los dos lados la diferencia de frecuencia es cero, la portadora del transmisor cae <strong>en continua</strong>, y ese es exactamente el lugar donde el receptor no ve —está acoplado en alterna, con un corte que puede llegar a 1 MHz— y donde se le mezclan sus propios niveles de continua. El número que salga puede no parecerse a lo que va a ver el receptor del otro extremo, y lo esperable es que marque de menos. Es un razonamiento a partir de cómo está hecho el receptor; no hay mediciones publicadas de cuánto se equivoca.</p>
+
+<p>La portadora se mide con un oscilador local <strong>independiente</strong>: otro láser, un analizador de modulación óptica, o un segundo módulo. Con un solo láser no hay manera de separarlos en frecuencia sin agregar un desplazador óptico, y correr la señal en frecuencia dentro del DSP no ayuda, porque la portadora no se mueve con ella.</p>
+
+<h2>En qué orden atacarlo</h2>
+
+<p>Lo que sigue es una receta armada con todo lo anterior, no un procedimiento normalizado: en lo publicado no hay una nota de aplicación que lo describa paso a paso.</p>
+
+<ol>
+<li><strong>Asegurar la medición.</strong> Oscilador local independiente; datos aleatorios largos; decenas de miles de símbolos; por polarización. Mové el oscilador local unos cientos de megahertz y mirá el espectro crudo, antes de corregir la diferencia de frecuencia: la portadora del transmisor se mueve <em>con</em> la señal, siempre en su centro; lo que es del receptor se queda en cero, y una imagen por desbalance del receptor se mueve en sentido contrario.</li>
+<li><strong>Separar lo fijo de lo que oscila.</strong> Congelá los tonos del control un momento y medí. Lo que queda es la portadora estática. Con los tonos puestos, la potencia media de muchas capturas es mayor; la diferencia es el aporte del tono.</li>
+<li><strong>Mirar la cuadratura.</strong> Si el padre está lejos de 90°, las dos perillas se cruzan, y conviene saberlo antes de empezar: se corrige primero Q y después I.</li>
+<li><strong>Medir el vector, no el pico.</strong> El promedio de la constelación da la portadora con módulo y dirección. La dirección solo sirve si el receptor resuelve, con los pilotos, la ambigüedad de un cuarto de vuelta de su recuperación de fase, y si se sabe hacia dónde mueve cada perilla. Si no, o si solo hay un espectro, hacé un barrido chico de los dos bias alrededor del punto del lazo: la portadora forma un cuenco, y su fondo dice cuánto y hacia dónde correr.</li>
+<li><strong>Mover los objetivos del lazo, no los bias.</strong> Si se mueve un bias a mano con el lazo cerrado, el lazo lo devuelve.</li>
+<li><strong>Repetir en los modos que importan.</strong> Otra excursión u otro formato cambian el corrimiento. Lo razonable es una tabla de objetivos por modo.</li>
+<li><strong>Volver a mirar con el módulo caliente, y otro día.</strong> Si el corrimiento óptimo cambia mucho con la temperatura, sospechá de la luz parásita o de una extinción que depende de la temperatura.</li>
+</ol>
+
+<h3>Dos polarizaciones</h3>
+
+<p>Las portadoras de X y de Y salen del mismo láser y tienen la misma frecuencia. En un espectro óptico se ve <strong>un solo pico</strong>, con la suma de las dos potencias, y no hay manera de saber cuánto pone cada una. La norma, en cambio, limita cada polarización por separado. Solo el receptor, después de separarlas, puede decir a cuál de los dos moduladores IQ hay que tocarle los bias.</p>
+
+<h3>¿Y si la resta el receptor?</h3>
+
+<p>Puede. Una patente de un fabricante de sistemas describe un receptor que estima el corrimiento de la constelación sobre los símbolos piloto y lo resta, con un seguimiento lo bastante rápido —decenas de kilohertz— como para acompañar también el tono del transmisor remoto. En sus simulaciones, hechas en condiciones más exigentes que las de la tabla del capítulo 17, la penalidad de una 64QAM con −25 dB de portadora baja de alrededor de 3 dB a un cuarto de decibel. Qué hacen los receptores de los productos no está publicado. Y no es un motivo para aflojar: la norma le exige los −26 dB al transmisor porque no sabe qué receptor va a tener enfrente.</p>
+
+<div class="nota ojo">
+<span class="rotulo">Ojo</span>
+<p>Hay un límite por debajo del cual seguir ajustando no tiene sentido. Con −26 dB la norma está cumplida; por debajo de −35 dB el efecto sobre la señal, en el umbral del corrector de errores, es de una décima de decibel o menos aun en 64QAM (capítulo 17). Perseguir un pico hasta −50 dB porque «se ve» en un espectro de mucha resolución es pelear contra el instrumento.</p>
+</div>
+
+<div class="nota">
+<span class="rotulo">En el chip</span>
+<p>El DSP tiene tres papeles en esta historia. <strong>No puede cancelar la portadora</strong> sumando una continua a los datos, porque el camino hasta el modulador está acoplado en alterna. <strong>Es el que mejor puede medirla</strong>: el promedio de los símbolos por polarización, después de la recuperación de fase, es exactamente la definición de la norma, y un registro que lo acumule sobre decenas de milisegundos convierte un ajuste a ciegas en dos correcciones directas. Con una condición que conviene no olvidar: en lazo sobre el propio módulo, con el mismo láser en transmisión y recepción, esa medición no vale. Y del lado de recepción, <strong>tiene que convivir con ella</strong>: tu receptor va a recibir transmisores ajenos con hasta −26 dB de portadora media y −20 dB instantánea, ubicada en el centro del espectro recibido y oscilando al ritmo de los tonos del otro. Estimarla sobre los pilotos y restarla, siguiendo esa oscilación, es un bloque chico que recupera casi toda la penalidad.</p>
+</div>
+
+<h2>Dónde seguir leyendo</h2>
+
+<ul>
+<li><strong>La definición y el receptor de referencia.</strong> OIF-400ZR, tabla del transmisor (filas del offset I-Q medio e instantáneo), la sección que define el offset y el apéndice sobre EVM, con los pasos del receptor de referencia. <a href="https://www.oiforum.com/technical-work/implementation-agreements-ias/">oiforum.com</a></li>
+<li><strong>El lazo corrido a propósito.</strong> ClariPhy (hoy Marvell), patente US 9 496 962: polarizar fuera del mínimo de potencia para cancelar la fuga por extinción finita. Futurewei, US 9 281 898: corrimientos de I y de Q medidos en fábrica y sumados al lazo. <a href="https://patents.google.com/patent/US9496962B1/en">Google Patents</a></li>
+<li><strong>Lo que el bias no quita.</strong> Marvell, patente US 12 470 300: compensación en el receptor de la deformación que deja un transmisor con poca extinción.</li>
+<li><strong>Restarla en el receptor.</strong> Cisco, patente US 9 967 027: estimación del offset del transmisor sobre los pilotos, con seguimiento del tono remoto. <a href="https://patents.google.com/patent/US9967027B2/en">Google Patents</a></li>
+<li><strong>Cómo la informa un instrumento.</strong> La ayuda del software de análisis vectorial de Keysight, entrada «IQ Offset»: es la distancia del centro de la constelación al origen, en dB.</li>
+</ul>
+
+<p>Vale la misma advertencia del capítulo anterior: las patentes cuentan lo que su autor reclama, no lo que mide un tercero.</p>
+
+<section class="llevar">
+<span class="rotulo">Para llevarte</span>
+<h2>En cinco líneas</h2>
+<ul>
+<li>La portadora residual es el centro de gravedad de la constelación. La altura del pico en un espectro depende de la resolución y de la tasa: no es la medida.</li>
+<li>Es un vector con dos componentes y se anula con dos perillas. Cada bias cancela, además de su propio error, la fuga por extinción del otro hijo.</li>
+<li>El control automático minimiza la potencia, no la portadora. Con extinción finita deja un resto sistemático que crece con la excursión, y que se corrige moviendo su objetivo.</li>
+<li>El tono piloto hace oscilar la portadora, y por eso el pico cambia de una captura a otra. La medición tiene su propio piso, $1/N$, y en lazo con el mismo láser directamente no vale.</li>
+<li>Bajar la excursión sube la portadora relativa 6 dB por cada mitad.</li>
+</ul>
+
+<h3>Comprobá</h3>
+<details><summary>A 130 GBd, un colega ve en el espectro del receptor (resolución de 10 MHz) un pico que sobresale 12 dB. ¿Cumple la norma?</summary>
+<div><p>La señal, en 10 MHz, está $10\log_{10}(130\times10^{9}/10^{7}) = 41$ dB por debajo de su potencia total. El pico está 12 dB más arriba: −29 dB respecto de la señal. Cumple, con 3 dB de margen, aunque el pico se vea enorme.</p></div>
+</details>
+<details><summary>Los dos hijos tienen 28 dB de extinción. ¿Cuánto hay que correr cada bias respecto de su nulo para anular la portadora, y hacia dónde lo lleva el lazo por su cuenta?</summary>
+<div><p>$\gamma = 10^{-28/20} = 0{,}04$ rad, que son 2,5 % de $\Vpi$: ese es el corrimiento que anula la portadora, con signos opuestos en I y en Q. El lazo va a $\gamma\,C_1^2/C_2$: con una señal de Nyquist de pico 0,6 $\Vpi$ eso es un 13 % más, 2,9 %. Queda una portadora de unos −37 dB.</p></div>
+</details>
+<details><summary>Con el lazo enganchado, alguien mueve a mano el voltaje de bias del hijo I para bajar el pico. Baja, y a los pocos segundos vuelve. ¿Por qué?</summary>
+<div><p>Porque el lazo está cerrado: para él, ese corrimiento es una perturbación, y la corrige. Lo que hay que mover es el objetivo del lazo —el valor al que lleva su señal de error—, no la salida del actuador.</p></div>
+</details>
+<details><summary>Diez capturas seguidas del receptor dan picos de portadora entre −27 dB y menos de −40 dB. ¿Está inestable el bias?</summary>
+<div><p>No necesariamente. Es lo que se espera con tonos piloto del 1 % y el bias perfecto: cada captura dura microsegundos y fotografía un instante distinto del ciclo de los tonos. El pico es de −27 dB, dentro del límite instantáneo, y la potencia promedia −30 dB.</p></div>
+</details>
+<details><summary>Un colega mide la portadora promediando bloques de 2000 símbolos y obtiene valores entre −28 y −40 dB. ¿Qué le dirías?</summary>
+<div><p>Que con 2000 símbolos el piso de la medición es $1/N = -33$ dB en promedio, con mucha dispersión de un bloque a otro. Está midiendo su estimador, no el transmisor. Con 50 000 símbolos el piso baja a −47 dB y recién ahí el número dice algo.</p></div>
+</details>
+<details><summary>Tu equipo baja la excursión de 0,6 a 0,3 $\Vpi$ para mejorar la linealidad, sin tocar nada más. ¿Qué le pasa a la portadora, al piso del tono y a la ganancia de los lazos?</summary>
+<div><p>La portadora que deja cada error de bias sube 6 dB respecto de la señal, y la del tono también: con tonos del 1 %, el pico pasa de −27 a −21 dB, al borde del límite instantáneo y sin lugar para ningún error estático. La ganancia de los lazos de los hijos sube, porque $C_2$ pasa de 0,78 a 0,94. Hay que achicar los tonos a la mitad y revisar las ganancias.</p></div>
+</details>
+</section>
+</main>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script src="js/sitio.js"></script>
+<script src="js/graf.js"></script>
+<script src="js/abc.js"></script>
+<script src="js/figs/cap23.js"></script>
+</body>
+</html>
