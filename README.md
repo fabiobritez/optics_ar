@@ -39,6 +39,8 @@ cdsp/                      sitio del DSP coherente
 modelos/abc/               modelo en Python del control de bias: para correr, probar y modificar
 ```
 
+Las páginas cargan `css/estilo.css`, `js/tema.js` y `js/sitio.js` con un sufijo `?v=N`. Si alguno de esos tres archivos cambia, hay que subir el número en todas las páginas (en `cdsp/`, en `_cabeza.txt` y `_armar.py`), para que los navegadores no sigan usando la copia vieja que tienen guardada.
+
 Para regenerar las páginas del sitio `cdsp/` después de editar `cdsp/_src/`:
 
 ```bash
